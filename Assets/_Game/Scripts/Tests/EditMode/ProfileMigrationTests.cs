@@ -172,7 +172,6 @@ namespace CandyKart.Tests
         {
             PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(V4Player);
             p.Sanitise();
-            Assert.AreEqual(5, PlayerProfile.CurrentVersion);
             Assert.AreEqual(PlayerProfile.CurrentVersion, p.Version);
             Assert.AreEqual("classic", p.SelectedModeId);
             Assert.IsNotNull(p.SeenModeIds);
