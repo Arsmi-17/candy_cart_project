@@ -194,3 +194,27 @@ Plan: `Docs/PRODUCTION_PLAN.md` §4–5. Economy model: `Docs/ECONOMY.md`.
 **Build order:** `RebuildAll` now runs `KartFxBuilder` first: frames, masks, tint material, `KartLook`. `UIKitBuilder` adds `KartLookImage` to every hero it builds.
 
 **Size note for M4.** The masks double the texture memory of the kart frames: about +2.5 MB for the 12 drive frames and +14 MB for the 48 hero frames, both CompressedHQ before Brotli. If the WebGL budget (under 8 MB) is tight at M4, the first lever is the hero loops: 24 frames at 576×528 could become 12 frames, or a smaller canvas.
+
+## 2026-12-28: M2 part 3, the Shop screen and XP UI
+
+**Layout.**
+- **Shop:** four tabs (Karts, Drivers, Trails, Boosts), a preview panel for the chosen card, and a scrolling grid of cards. In portrait the preview sits across the top above the grid. In landscape it is a tall panel on the left with the grid on the right.
+- **Grid width:** `ShopScreen.FitGrid` picks the column count from the viewport width (cards at least 150 px wide, at least 2 columns), so the same screen works on phones, tablets and desktop.
+- **Preview panel instead of the menu road:** the preview shows a kart on its own, not the live menu road behind the shop. It is cheaper, reads better on small screens, and needs no camera choreography. The kart in it uses the same tint shader as the game, so what you see is what you race.
+- **Trail preview:** the particles are drawn behind the kart, at its sides, as if it had just driven off. On the cards the particles are shown alone.
+- **Level and XP:**
+  - The main menu has a level chip and an XP bar: under the logo in portrait, under BEST in landscape.
+  - Game over shows "+N XP", or "LEVEL N!" on a level-up, as a sticker on the card's bottom-right edge. That spot clears the title and the NEW BEST ribbon in both layouts.
+
+**Cards are built at runtime.** One `Panel_ShopCard` prefab is instantiated per catalog entry, so adding an item to `ShopCatalog.asset` needs no UI work. `ShopCardView` paints one of these states:
+- equipped (tick)
+- owned
+- price
+- too expensive (price greyed)
+- locked by level (padlock, "LEVEL N")
+- locked by source ("DAY-7 CHEST")
+- boost level ("LV n / 5")
+
+**Short action labels:** EQUIP, BUY n, NEED n, UPGRADE n, MAXED and FULL, so they fit the narrowest card and the portrait preview button at the same font size.
+
+**Starter trail art:** Puffs now uses the starter puff sprite, so its card is not blank.

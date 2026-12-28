@@ -191,7 +191,7 @@ MonoBehaviour:
     primary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     secondary: {r: 1, g: 0.8901961, b: 0.93333334, a: 1}
     icon: {fileID: 0}
-    particle: {fileID: 0}
+    particle: {fileID: 21300000, guid: f9914cceb3f72ce479c5399f473e3beb, type: 3}
     rainbow: 0
   - id: trail_sprinkles
     displayName: SPRINKLES

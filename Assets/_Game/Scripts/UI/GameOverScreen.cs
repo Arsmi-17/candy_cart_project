@@ -24,6 +24,11 @@ namespace CandyKart.UI
         [SerializeField] private TMP_Text bestLabel;
         [SerializeField] private TMP_Text coinsLabel;
 
+        [Tooltip("\"+12 XP\", or the new level when the run levelled the player up.")]
+        [SerializeField] private TMP_Text xpLabel;
+        [SerializeField] private string xpFormat = "+{0} XP";
+        [SerializeField] private string levelUpFormat = "LEVEL {0}!";
+
         [Header("The mistake")]
         [Tooltip("Row that reads: sign said X, you hit Y.")]
         [SerializeField] private GameObject mistakeRow;
@@ -64,6 +69,8 @@ namespace CandyKart.UI
         private int _pendingBest;
         private bool _pendingNewBest;
         private int _pendingCoins;
+        private int _pendingXp;
+        private int _pendingLevelUp;   // the new level, or 0 when the run did not level up
         private CandyColorDef _signColour;
         private CandyColorDef _hitColour;
         private Coroutine _countUp;
@@ -117,6 +124,8 @@ namespace CandyKart.UI
             _pendingBest = result.BestPoints;
             _pendingNewBest = result.NewBest;
             _pendingCoins = result.Coins;
+            _pendingXp = result.Xp;
+            _pendingLevelUp = result.LeveledUp ? result.LevelAfter : 0;
             _adTakenThisRun = false;
             _adRequested = false;
 
@@ -133,6 +142,11 @@ namespace CandyKart.UI
             if (headlineLabel != null) headlineLabel.text = _pendingNewBest ? headlineNewBest : headlineNormal;
             if (bestLabel != null) bestLabel.text = $"BEST {_pendingBest}";
             if (coinsLabel != null) coinsLabel.text = $"+{_pendingCoins} COINS";
+
+            if (xpLabel != null)
+                xpLabel.text = _pendingLevelUp > 0
+                    ? string.Format(levelUpFormat, _pendingLevelUp)
+                    : string.Format(xpFormat, _pendingXp);
 
             ShowMistake();
             RefreshAdOffer();

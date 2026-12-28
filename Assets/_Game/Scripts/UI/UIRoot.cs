@@ -23,7 +23,7 @@ namespace CandyKart.UI
         [SerializeField] private ReviveScreen revive;
 
         [Header("Sub-screens reached from the menu")]
-        [SerializeField] private StubScreen shop;
+        [SerializeField] private ShopScreen shop;
         [SerializeField] private StubScreen modes;
         [SerializeField] private StubScreen missions;
         [SerializeField] private StubScreen leaderboard;
@@ -32,7 +32,7 @@ namespace CandyKart.UI
         [Tooltip("Zone banner; it lives above everything and is driven by events, not by state.")]
         [SerializeField] private ZoneBannerView zoneBanner;
 
-        private StubScreen _openSubScreen;
+        private UIScreen _openSubScreen;
 
         private void Awake()
         {
@@ -96,7 +96,7 @@ namespace CandyKart.UI
         /// <summary>Closes the open sub-screen and goes back to the menu.</summary>
         public void CloseSubScreen() => CloseSubScreen(instant: false);
 
-        private void OpenSubScreen(StubScreen screen)
+        private void OpenSubScreen(UIScreen screen)
         {
             if (screen == null) return;
 

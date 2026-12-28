@@ -197,6 +197,16 @@ namespace CandyKart.Dev
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shoot("shop");
 
+            // Every other tab, pressed the way a player would.
+            foreach (string tab in new[] { "DRIVERS", "TRAILS", "BOOSTS" })
+            {
+                GameObject button = GameObject.Find("Tab " + tab);
+                if (button == null) { Debug.LogError("[capture] no tab " + tab); continue; }
+                button.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Shoot("shop_" + tab.ToLowerInvariant());
+            }
+
             yield return new WaitForSecondsRealtime(0.5f);
             Debug.Log("[capture] done");
             Application.Quit(0);

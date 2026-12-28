@@ -30,6 +30,7 @@ namespace CandyKart.EditorTools
         // Trail id -> particle sprite (fx_trail_<name>.png; "puff" is the starter's fx_puff.png).
         private static readonly (string id, string particle, bool rainbow)[] TrailParticles =
         {
+            (StarterItems.Trail, "fx_puff", false),
             ("trail_sprinkles", "fx_trail_sprinkle", false),
             ("trail_bubbles", "fx_trail_bubble", false),
             ("trail_stars", "fx_trail_star", false),
