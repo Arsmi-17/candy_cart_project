@@ -20,6 +20,25 @@ Double Coins doubles both.
 The plan's targets are ~25 coins for a new player and ~80 for an engaged one, and the model hits both.
 At about 10 runs a day, an engaged player earns about **800 coins a day** from runs alone. Daily missions and the calendar (M3) add up to ~400 more.
 
+### Modes (M3)
+
+| Mode | Unlock | Coins | XP | Best kept |
+|---|---|---|---|---|
+| Classic | start | ×1 | points / 10 | `BestPoints` |
+| Zen | start | ×0.5 of the run's total (rounded down) | the 5 XP minimum (no points) | none |
+| Time Attack | LV 5 | ×1 | points / 10 | `BestTimeAttack` |
+| Daily Challenge | LV 3 | ×1, plus the tier chest on the day's first (ranked) try | points / 10 | today's ranked score |
+
+**Daily Challenge tier chest** (first try of the UTC day only; the try is spent as it starts):
+
+| Tier | Points | Chest |
+|---|---|---|
+| Bronze | 500 | 100 coins |
+| Silver | 1,500 | 200 coins |
+| Gold | 3,000 | 350 coins |
+
+The Daily runs on equal terms: no body perks, no boost upgrades, no head-start shield, no revive. Tune the thresholds in `Data/Modes/Mode_daily.asset` after the playtest: an engaged player's runs are ~800 points, so Silver should take a good run and Gold a great one.
+
 ## 2. Spending coins
 
 | Tab | Items | Price range | Total |
@@ -79,4 +98,5 @@ Analytics `run_end` events already carry `points`, `gates`, `coins`, `xp` and `l
 - **Median coins per run by run number** (runs 1–5 vs 6+). The target is within ±20% of the table in §1.
 - **Runs to level 5.** The target is 10–16.
 - **First purchase:** which item it is and after how many runs. Expect a 300-coin paint around runs 4–5, or the 500-coin Sky Scooter around runs 6–8.
+- **Mode mix:** share of runs per mode, and the Daily's tier distribution (ranked tries only).
 - **Body choice:** share of runs on each body, and coins per run on the Buggy vs the others (see the rounding note).

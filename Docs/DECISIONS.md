@@ -252,3 +252,39 @@ Plan: `Docs/PRODUCTION_PLAN.md` §4–5. Economy model: `Docs/ECONOMY.md`.
   1. Drive frames at half resolution: they show at about 200 px on screen but are 432×496.
   2. 8 drive frames per body instead of 12.
   3. A smaller hero canvas.
+
+## 2026-12-28: M3 part 1, modes
+
+Design: `Docs/superpowers/specs/2026-12-28-m3-modes-daily-design.md`. Plan: `Docs/superpowers/plans/2026-12-28-m3-part1-modes.md`.
+
+**Mode assets plus a rules class per mode.**
+- Each mode is a `ModeDef` asset (`Data/Modes`, built by `ModeBuilder`) listed in a `ModeSet`, Classic first.
+- Each run gets a fresh `IRunRules` (`ClassicRules`, `ZenRules`, `TimeAttackRules`, `DailyRules`). `GameManager` asks it about:
+  - a wrong gate: end the run, or bump
+  - scoring
+  - the clock
+  - revive, head start and perks
+  - the twists
+- We rejected two alternatives: flags with branches in the game loop, and a mode switch in `GameManager`. Both would tangle the run logic as modes grow (Brain Blitz, Party).
+- The bookkeeping a run does at its start and end lives in `ModeRecords`, so it is unit-tested:
+  - bests per mode
+  - the one ranked Daily try a day
+  - the tier chest
+
+**The four modes.**
+- **Zen:** no points and no game over. A wrong gate is a 0.6 s bump. FINISH in the pause card banks the run.
+- **Time Attack:** 60 s. A wrong gate bumps and costs 3 s; a Perfect adds 1 s.
+- **Daily Challenge:** today's road and a twist of the day: Icon Party, Shuffle Storm, Liar's Day or Avoid Rush.
+
+**The Daily is on equal terms.** It has no revive, no head start, no body perks, no boost upgrades and no gentler new-player lie ramp. It is the one mode built to be compared between players.
+
+**The ranked Daily try is spent when it starts.** Quitting and restarting cannot fish for a better ranked run on a road you now know. The cost: a crash or an app kill mid-run loses that day's ranked try.
+
+**Coin rates apply to the run's total.** A per-award rate (Zen's ×0.5, like the Buggy's ×1.1 before it) rounds 1-coin awards to nothing.
+
+**One seed deals one road.**
+- Twist rolls and road items now read the row's place in the deal (`DealCounter`) instead of the gates judged so far. Rows are dealt several gates ahead, so the old read depended on frame timing.
+- In steady play the deal score equals `Gates`, so Classic's twists arrive where they did.
+- Captures log a `[deal]` hash. Two Daily runs on the same date, at 390×844 and 1280×720, logged the same hash.
+
+**Most gates (`BestScore`) is a Classic record only.** A Zen run never ends, so it would inflate the distance record.
