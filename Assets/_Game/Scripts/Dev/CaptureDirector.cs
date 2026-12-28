@@ -114,6 +114,9 @@ namespace CandyKart.Dev
             Systems.PlayerProfile profile = Systems.SaveSystem.Profile;
             if (!string.IsNullOrEmpty(body)) { profile.OwnedItemIds.Add(body); profile.EquippedKartId = body; }
             if (!string.IsNullOrEmpty(paint)) { profile.OwnedItemIds.Add(paint); profile.EquippedPaintId = paint; }
+            // "-candymode zen": PLAY starts that mode (if the profile's level has unlocked it). Memory only.
+            string mode = CaptureDirector.Argument("-candymode");
+            if (!string.IsNullOrEmpty(mode)) profile.SelectedModeId = mode;
             Systems.KartAppearance.Refresh();
             yield return new WaitForSecondsRealtime(0.3f);
 

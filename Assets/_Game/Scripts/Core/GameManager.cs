@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using CandyKart.Data;
 using CandyKart.Gameplay;
+using CandyKart.Modes;
 using CandyKart.Systems;
 
 namespace CandyKart.Core
@@ -33,6 +34,8 @@ namespace CandyKart.Core
         [SerializeField] private PowerUpSet powerUpSet;
         [Tooltip("Shop catalog: power-up upgrades lengthen pickups. Optional: without it there are none.")]
         [SerializeField] private ShopCatalog shopCatalog;
+        [Tooltip("Every mode, Classic first. Optional: without it every run is Classic.")]
+        [SerializeField] private ModeSet modes;
 
         [Header("Scene wiring")]
         [SerializeField] private TrackScroller track;
@@ -62,6 +65,15 @@ namespace CandyKart.Core
         private ShopCatalog.ItemDef _body;
         /// <summary>Coins awarded this run before perks: Treasure Hunter pays its tenth on this total.</summary>
         private int _runBaseCoins;
+        /// <summary>Coins awarded this run before the mode's rate (Zen pays half of the run's total).</summary>
+        private int _runModeCoins;
+
+        private ModeDef _mode;
+        private IRunRules _rules = new ClassicRules();
+        private bool _ranked;
+        /// <summary>A Zen or Time Attack wrong gate: a short stun inside the Crashing state, then on.</summary>
+        private bool _bumping;
+        private const float BumpSeconds = 0.6f;
 
         // --- run state -------------------------------------------------------
 
@@ -88,6 +100,30 @@ namespace CandyKart.Core
         public PowerUpState PowerUps => _powerUps;
 
         public PowerUpSet PowerUpSet => powerUpSet;
+
+        public ModeSet Modes => modes;
+
+        /// <summary>The mode of the run being played (or last played).</summary>
+        public ModeDef CurrentMode => _mode;
+
+        /// <summary>The rules of the run being played. Classic outside a run.</summary>
+        public IRunRules Rules => _rules;
+
+        /// <summary>Whether this run is today's ranked Daily Challenge try.</summary>
+        public bool IsRankedRun => _ranked;
+
+        /// <summary>The mode PLAY starts: the saved choice, or Classic while it is locked.</summary>
+        public ModeDef SelectedMode =>
+            modes != null ? modes.Resolve(SaveSystem.Profile.SelectedModeId, PlayerLevel) : null;
+
+        /// <summary>Makes <paramref name="mode"/> the one PLAY starts. Locked modes are ignored.</summary>
+        public void SelectMode(ModeDef mode)
+        {
+            if (mode == null || !mode.IsUnlocked(PlayerLevel)) return;
+            SaveSystem.Profile.SelectedModeId = mode.id;
+            SaveSystem.Save();
+            GameEvents.RaiseModeChanged(mode);
+        }
         public ShopCatalog Catalog => shopCatalog;
 
         /// <summary>The player's level, from the saved lifetime XP.</summary>
@@ -134,6 +170,12 @@ namespace CandyKart.Core
             {
                 if (_state.IsMenuish()) return config.MenuSpeed;
                 if (_state == GameState.Playing) return RunSpeed;
+                if (_state == GameState.Crashing && _bumping)
+                {
+                    // A bump: dip and come back, the road never stops.
+                    float b = Mathf.Clamp01(_crashTimer / BumpSeconds);
+                    return _speedAtCrash * (1f - 0.65f * Mathf.Sin(b * Mathf.PI));
+                }
                 if (_state == GameState.Crashing)
                 {
                     // Bleed off speed over the impact so the stop reads as a skid. The
@@ -203,7 +245,14 @@ namespace CandyKart.Core
 
         private void Update()
         {
-            if (_state == GameState.Crashing)
+            if (_state == GameState.Crashing && _bumping)
+            {
+                _crashTimer += Time.deltaTime;
+                _rules.Tick(Time.deltaTime);
+                if (_rules.IsOver) FinishRun();
+                else if (_crashTimer >= BumpSeconds) EndBump();
+            }
+            else if (_state == GameState.Crashing)
             {
                 _crashTimer += Time.deltaTime;
                 if (_crashTimer >= config.CrashDuration)
@@ -240,6 +289,9 @@ namespace CandyKart.Core
                 _powerUps.Tick(Time.deltaTime, GameEvents.RaisePowerUpEnded);
                 float taffy = powerUpSet != null && _powerUps.IsActive(PowerUpKind.Taffy) ? powerUpSet.TaffySpeedScale : 1f;
                 _taffyScale = Mathf.MoveTowards(_taffyScale, taffy, Time.deltaTime * 1.2f);
+
+                _rules.Tick(Time.deltaTime);
+                if (_rules.IsOver) FinishRun();
             }
 
             // The scroller is the single source of "how far the world moved this
@@ -250,11 +302,32 @@ namespace CandyKart.Core
 
         // --- public verbs ----------------------------------------------------
 
-        /// <summary>Starts a run. Pass a seed to deal a known road (Daily Challenge, tests).</summary>
-        public void StartRun() => StartRun(null);
+        /// <summary>Starts a run of the selected mode.</summary>
+        public void StartRun() => StartRun(SelectedMode);
 
-        public void StartRun(int? seed)
+        /// <summary>Starts a run of the selected mode on a known road (tests, captures).</summary>
+        public void StartRun(int? seed) => StartRun(SelectedMode, seed);
+
+        /// <summary>
+        /// Starts a run of <paramref name="mode"/> (null = Classic rules). The Daily Challenge
+        /// always deals today's road; <paramref name="seed"/> picks the road for the others.
+        /// </summary>
+        public void StartRun(ModeDef mode, int? seed = null)
         {
+            if (_rules != null) _rules.TimeChanged -= OnRulesTimeChanged;
+            DateTime now = GameClock.UtcNow();
+            _mode = mode;
+            _rules = mode != null ? mode.CreateRules(now) : new ClassicRules();
+            _rules.TimeChanged += OnRulesTimeChanged;
+            _bumping = false;
+            _ranked = false;
+            if (_rules.Kind == ModeKind.Daily)
+            {
+                seed = DailyChallenge.Seed(now);
+                _ranked = ModeRecords.BeginDaily(SaveSystem.Profile, GameClock.DayNumber(now));
+                if (_ranked) SaveSystem.Save();
+            }
+
             Gates = 0;
             Points = 0;
             Combo = 0;
@@ -271,14 +344,17 @@ namespace CandyKart.Core
             _lessonScale = 1f;
             _taffyScale = 1f;
             _powerUps.Clear();
-            _body = KartAppearance.EquippedBody;
+            _body = _rules.AllowsPerks ? KartAppearance.EquippedBody : null;
             _runBaseCoins = 0;
+            _runModeCoins = 0;
             NewRandom(seed);
             _runSpeed = config.StartSpeed;
             _surgeLeft = 0f;
-            _bestAtRunStart = SaveSystem.Profile.BestPoints;
-            _newBestRaised = false;
-            _newPlayer = SaveSystem.Profile.RunsPlayed < config.NewPlayerRuns;
+            // NEW BEST! is called against the mode's own record; Zen and the Daily have none to beat.
+            _bestAtRunStart = _rules.Kind == ModeKind.TimeAttack ? SaveSystem.Profile.BestTimeAttack : SaveSystem.Profile.BestPoints;
+            _newBestRaised = _rules.Kind == ModeKind.Zen || _rules.Kind == ModeKind.Daily;
+            // The gentler first-runs lie ramp would make the Daily road differ between players.
+            _newPlayer = _rules.Kind != ModeKind.Daily && SaveSystem.Profile.RunsPlayed < config.NewPlayerRuns;
             _runStartedAt = Time.unscaledTime;
 
             dresser.Apply(zones.At(0), instant: true);
@@ -288,8 +364,23 @@ namespace CandyKart.Core
             SetState(GameState.Playing);
             GameEvents.RaiseZoneEntered(0, zones.At(0));
             GameEvents.RaiseZoneProgressChanged(0f);
-            UseHeadStartShield();
-            Analytics.Track("run_start", $"{{\"seed\":{RunSeed},\"runs\":{SaveSystem.Profile.RunsPlayed}}}");
+            if (_rules.AllowsHeadStart) UseHeadStartShield();
+            Analytics.Track("run_start",
+                $"{{\"seed\":{RunSeed},\"runs\":{SaveSystem.Profile.RunsPlayed},\"mode\":\"{ModeId}\",\"ranked\":{(_ranked ? "true" : "false")}}}");
+        }
+
+        private string ModeId => _mode != null ? _mode.id : "classic";
+
+        private void OnRulesTimeChanged(float delta) => GameEvents.RaiseTimeChanged(delta, _rules.TimeLeft);
+
+        /// <summary>Zen never ends on its own: FINISH (in pause) banks the run.</summary>
+        public void FinishZenRun()
+        {
+            if (_rules.Kind != ModeKind.Zen) return;
+            if (_state != GameState.Playing && _state != GameState.Paused && _state != GameState.Crashing) return;
+            Time.timeScale = 1f;
+            _bumping = false;
+            FinishRun();
         }
 
         /// <summary>Freezes the run. Ignored unless a run is actually playing.</summary>
@@ -412,6 +503,7 @@ namespace CandyKart.Core
 
         private bool ShouldOfferRevive()
         {
+            if (!_rules.AllowsRevive) return false;
             if (RevivesUsed >= config.RevivesPerRun) return false;
             if (Gates < config.ReviveMinGates) return false;
             return CanAffordRevive || ArsmiPlatform.CanShowRewardedAd;
@@ -482,8 +574,36 @@ namespace CandyKart.Core
                 return true;
             }
 
-            Crash(row, lane);
+            if (_rules.OnWrongGate() == WrongGateOutcome.Bump) Bump(row, lane);
+            else Crash(row, lane);
             return false;
+        }
+
+        /// <summary>
+        /// Zen and Time Attack: the wrong gate stuns the kart briefly and the run carries on a
+        /// little slower. The streak and combo go; power-ups stay.
+        /// </summary>
+        private void Bump(GateRow row, int laneHit)
+        {
+            _speedAtCrash = RunSpeed;
+            _surgeLeft = 0f;
+            Streak = 0;
+            Combo = 0;
+            _crashTimer = 0f;
+            _lieLessonRow = null;
+            _bumping = true;
+            _runSpeed = Mathf.Max(config.StartSpeed, _runSpeed - config.ZoneSpeedStep);
+            kart.PlayCrash();
+            SetState(GameState.Crashing);
+            GameEvents.RaiseGateMissed(row.SignColour, row.ColourInLane(laneHit));
+            Analytics.Track("gate_bumped", $"{{\"gates\":{Gates},\"mode\":\"{ModeId}\",\"twist\":\"{TwistName(row)}\"}}");
+        }
+
+        private void EndBump()
+        {
+            _bumping = false;
+            kart.Recover();
+            SetState(GameState.Playing);
         }
 
         private void AwardGate(GateRow row, bool shielded)
@@ -512,12 +632,13 @@ namespace CandyKart.Core
                 // the player had built going into this gate.
                 GateGrade grade = config.GradeFor(row.WindowLeftAtSettle(config.JudgeDistance));
                 int multiplier = Multiplier;
-                int gained = config.PointsFor(grade) * multiplier;
+                int gained = _rules.ScoresPoints ? config.PointsFor(grade) * multiplier : 0;
                 Points += gained;
+                _rules.OnGraded(grade);
                 if (GameConfig.GrowsCombo(grade)) Combo++;
                 BestMultiplierThisRun = Mathf.Max(BestMultiplierThisRun, Multiplier);
 
-                coins = PerkCoins(config.CoinsForGate(Gates) * CoinMultiplier);
+                coins = PerkCoins(ModeCoins(config.CoinsForGate(Gates) * CoinMultiplier));
                 CoinsThisRun += coins;
                 SaveSystem.Profile.AddCoins(coins);
 
@@ -579,10 +700,11 @@ namespace CandyKart.Core
         private void FinishRun()
         {
             _reviveAdPending = false;
+            _bumping = false;
             PlayerProfile profile = SaveSystem.Profile;
-            bool newBest = Points > profile.BestPoints;
-            if (newBest) profile.BestPoints = Points;
-            if (Gates > profile.BestScore) profile.BestScore = Gates;
+            ModeRecord record = ModeRecords.Finish(profile, _mode, Points, _ranked);
+            // Most gates is a Classic record: Zen never ends and Time Attack runs on a clock.
+            if (_rules.Kind == ModeKind.Classic && Gates > profile.BestScore) profile.BestScore = Gates;
             profile.RunsPlayed++;
             profile.TotalGatesCleared += Gates;
             if (BestStreakThisRun > profile.BestStreak) profile.BestStreak = BestStreakThisRun;
@@ -597,10 +719,11 @@ namespace CandyKart.Core
             SaveSystem.Flush();   // a new best reaches the player's account straight away
 
             SetState(GameState.GameOver);
-            GameEvents.RaiseRunEnded(new RunResult(Points, profile.BestPoints, newBest, Gates, CoinsThisRun,
-                BestMultiplierThisRun, xp, levelBefore, levelAfter));
+            GameEvents.RaiseRunEnded(new RunResult(Points, record.Best, record.NewBest, Gates, CoinsThisRun,
+                BestMultiplierThisRun, xp, levelBefore, levelAfter, ModeId, record.Ranked, record.Tier, record.ChestCoins));
+            if (record.ChestCoins > 0) GameEvents.RaiseCoinsChanged(profile.Coins, record.ChestCoins);
             Analytics.Track("run_end",
-                $"{{\"points\":{Points},\"gates\":{Gates},\"xp\":{xp},\"level\":{levelAfter},\"zone\":{ZoneIndex},\"coins\":{CoinsThisRun}," +
+                $"{{\"mode\":\"{ModeId}\",\"ranked\":{(record.Ranked ? "true" : "false")},\"tier\":\"{record.Tier}\",\"points\":{Points},\"gates\":{Gates},\"xp\":{xp},\"level\":{levelAfter},\"zone\":{ZoneIndex},\"coins\":{CoinsThisRun}," +
                 $"\"revives\":{RevivesUsed},\"seconds\":{Mathf.RoundToInt(Time.unscaledTime - _runStartedAt)}}}");
         }
 
@@ -632,6 +755,14 @@ namespace CandyKart.Core
 
         // --- road items ------------------------------------------------------
 
+        /// <summary>A coin award at the mode's rate, worked out on the run's total (ModeRecords.Coins).</summary>
+        private int ModeCoins(int baseCoins)
+        {
+            int coins = ModeRecords.Coins(baseCoins, _rules.CoinRate, _runModeCoins);
+            _runModeCoins += Mathf.Max(0, baseCoins);
+            return coins;
+        }
+
         /// <summary>A coin award after the body's perk, counted toward the run's base total.</summary>
         private int PerkCoins(int baseCoins)
         {
@@ -644,7 +775,7 @@ namespace CandyKart.Core
         public void CollectGumdrop()
         {
             if (_state != GameState.Playing || powerUpSet == null) return;
-            int coins = PerkCoins(powerUpSet.CoinsPerGumdrop * CoinMultiplier);
+            int coins = PerkCoins(ModeCoins(powerUpSet.CoinsPerGumdrop * CoinMultiplier));
             CoinsThisRun += coins;
             SaveSystem.Profile.AddCoins(coins);
             GameEvents.RaiseGumdropCollected(coins);
@@ -655,7 +786,8 @@ namespace CandyKart.Core
         public void CollectPowerUp(PowerUpSet.PowerUpDef def)
         {
             if (_state != GameState.Playing || def == null) return;
-            float bonus = ShopRules.BonusSeconds(SaveSystem.Profile, shopCatalog, def.kind);
+            // Boost upgrades are part of the Daily's equal terms: off there.
+            float bonus = _rules.AllowsPerks ? ShopRules.BonusSeconds(SaveSystem.Profile, shopCatalog, def.kind) : 0f;
             _powerUps.Activate(def.kind, PerkRules.Duration(def.kind, def.duration + bonus, _body));
 
             if (def.kind == PowerUpKind.Specs)
@@ -707,7 +839,7 @@ namespace CandyKart.Core
         public bool ShouldAvoid(int dealScore) => config.ShouldAvoid(dealScore, _rng, Twists);
 
         /// <summary>The run's twist overrides (the Daily's modifier), or null for the config ramps.</summary>
-        private Modes.TwistOverrides Twists => null;
+        private TwistOverrides Twists => _rules?.Twists;
 
         private bool ValidateWiring()
         {
