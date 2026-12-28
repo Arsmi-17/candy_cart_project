@@ -101,6 +101,16 @@ namespace CandyKart.Systems
         [Tooltip("The exclusive the last Day-7 chest gave, for the reveal.")]
         public string LastChestItemId = "";
 
+        [Header("Daily missions")]
+        [Tooltip("UTC day number the three missions were picked for; -1 = never.")]
+        public int MissionDayNumber = -1;
+        [Tooltip("Today's three missions: easy, medium, hard.")]
+        public List<MissionSlot> Missions = new List<MissionSlot>();
+        [Tooltip("The chest for finishing all three has been opened today.")]
+        public bool MissionChestClaimed;
+        [Tooltip("UTC day number of the last mission reroll; -1 = never.")]
+        public int RerollUsedDay = -1;
+
         [Tooltip("Profile v2 and older: the karts owned. Folded into OwnedItemIds on load; kept only " +
                  "so old saves still read.")]
         public List<string> OwnedKartIds = new List<string>();
@@ -228,5 +238,14 @@ namespace CandyKart.Systems
             ChallengeRankedPoints = Mathf.Max(0, ChallengeRankedPoints);
             ChallengeTier = Mathf.Clamp(ChallengeTier, 0, 3);
         }
+    }
+
+    /// <summary>One of today's missions in the save.</summary>
+    [Serializable]
+    public sealed class MissionSlot
+    {
+        public string TemplateId = "";
+        public int Progress;
+        public bool Claimed;
     }
 }
