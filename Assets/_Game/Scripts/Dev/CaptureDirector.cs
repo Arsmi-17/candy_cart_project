@@ -1,6 +1,8 @@
 using System.Collections;
 using System.IO;
 using CandyKart.Core;
+using CandyKart.Data;
+using CandyKart.Modes;
 using CandyKart.Gameplay;
 using CandyKart.UI;
 using UnityEngine;
@@ -49,6 +51,7 @@ namespace CandyKart.Dev
         public void Begin(string folder)
         {
             _folder = folder;
+            GateRowSpawner.LogDealHash = true;
             Directory.CreateDirectory(folder);
             StartCoroutine(Sequence());
         }
@@ -115,13 +118,20 @@ namespace CandyKart.Dev
             if (!string.IsNullOrEmpty(body)) { profile.OwnedItemIds.Add(body); profile.EquippedKartId = body; }
             if (!string.IsNullOrEmpty(paint)) { profile.OwnedItemIds.Add(paint); profile.EquippedPaintId = paint; }
             // "-candymode zen": PLAY starts that mode (if the profile's level has unlocked it). Memory only.
+            // Without it, Classic: a save left by an earlier mode capture must not change this sequence.
             string mode = CaptureDirector.Argument("-candymode");
-            if (!string.IsNullOrEmpty(mode)) profile.SelectedModeId = mode;
+            profile.SelectedModeId = string.IsNullOrEmpty(mode) ? "classic" : mode;
             Systems.KartAppearance.Refresh();
             yield return new WaitForSecondsRealtime(0.3f);
 
             yield return Shoot("menu");
             LogAudio("menu");
+
+            if (!string.IsNullOrEmpty(mode))
+            {
+                yield return ModeSequence(game);
+                yield break;
+            }
 
             game.StartRun();
             yield return new WaitForSecondsRealtime(1.3f);
@@ -227,7 +237,66 @@ namespace CandyKart.Dev
                 yield return Shoot("shop_" + tab.ToLowerInvariant());
             }
 
+            game.QuitToMenu();
+            yield return new WaitForSecondsRealtime(0.8f);
+            if (UIRoot.Instance != null) UIRoot.Instance.OpenModes();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shoot("modes");
+
             yield return new WaitForSecondsRealtime(0.5f);
+            Debug.Log("[capture] done");
+            Application.Quit(0);
+        }
+
+        /// <summary>
+        /// "-candymode zen|time_attack|daily": the Modes screen, then a run of that mode from its
+        /// card: driving, a wrong gate (a bump or the crash), and the game-over card. Zen is
+        /// finished from the pause card, the way a player banks a Zen run.
+        /// </summary>
+        private IEnumerator ModeSequence(GameManager game)
+        {
+            if (UIRoot.Instance != null) UIRoot.Instance.OpenModes();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shoot("modes");
+
+            ModeDef selected = game.SelectedMode;
+            yield return Press("Card " + System.Array.IndexOf(game.Modes.modes, selected), "mode_start");
+            yield return new WaitForSecondsRealtime(0.4f);
+            _autopilot = true;
+            yield return new WaitForSecondsRealtime(6f);
+            yield return Shoot("mode_run");
+            _autopilot = false;
+
+            yield return WaitForState(game, GameState.Crashing, 40f);
+            if (game.State == GameState.Crashing)
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+                yield return Shoot("mode_wrong_gate");
+            }
+            else Debug.LogError("[capture] no wrong gate");
+
+            if (game.Rules.Kind == ModeKind.Zen)
+            {
+                yield return WaitForState(game, GameState.Playing, 5f);
+                yield return new WaitForSecondsRealtime(1f);
+                game.PauseRun();
+                yield return new WaitForSecondsRealtime(0.7f);
+                yield return Shoot("mode_pause");
+                yield return Press("Quit", "mode_finish_pressed");
+            }
+
+            yield return WaitForState(game, GameState.GameOver, 90f);
+            if (game.State != GameState.GameOver) Debug.LogError("[capture] the mode run never ended");
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shoot("mode_gameover");
+
+            game.QuitToMenu();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shoot("mode_menu");
+            if (UIRoot.Instance != null) UIRoot.Instance.OpenModes();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shoot("modes_after");
+
             Debug.Log("[capture] done");
             Application.Quit(0);
         }

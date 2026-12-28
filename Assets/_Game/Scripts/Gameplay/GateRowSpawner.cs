@@ -58,6 +58,9 @@ namespace CandyKart.Gameplay
         /// <summary>The score the most recently dealt row rolled its twists at (see <see cref="DealCounter"/>).</summary>
         public int DealScore { get; private set; }
 
+        /// <summary>Logs the deal hash (development builds always; the capture harness turns it on too).</summary>
+        public static bool LogDealHash;
+
         /// <summary>Rows hashed into the dev log line that proves two machines dealt the same road.</summary>
         private const int HashedRows = 40;
 
@@ -84,6 +87,16 @@ namespace CandyKart.Gameplay
             {
                 if (instance.TryGetComponent(out GateRow row)) row.Place(config);
             }
+        }
+
+        private void OnEnable() => GameEvents.RunEnded += OnRunEnded;
+
+        private void OnDisable() => GameEvents.RunEnded -= OnRunEnded;
+
+        private void OnRunEnded(RunResult result)
+        {
+            if (Debug.isDebugBuild || LogDealHash)
+                Debug.Log($"[deal] run end: seed={GameManager.Instance?.RunSeed} rows={_dealtThisRun} gates={result.Gates} hash={_dealHash:X8}");
         }
 
         private void Update()
@@ -260,12 +273,12 @@ namespace CandyKart.Gameplay
         }
 
         /// <summary>
-        /// Development builds: folds the first rows of a run into one number and logs it, so two
+        /// Development builds and captures: folds the first rows of a run into one number and logs it, so two
         /// machines (or two window sizes) can prove they dealt the same seeded road.
         /// </summary>
         private void HashDeal(GameManager game, int targetLane, bool icon, bool avoid, bool shuffle)
         {
-            if (!Debug.isDebugBuild || _dealtThisRun >= HashedRows) return;
+            if (!(Debug.isDebugBuild || LogDealHash)) return;
             unchecked
             {
                 int h = _dealHash;
@@ -275,8 +288,8 @@ namespace CandyKart.Gameplay
                 h = h * 31 + DealScore;
                 _dealHash = h;
             }
-            if (++_dealtThisRun == HashedRows)
-                Debug.Log($"[deal] seed={game.RunSeed} rows={HashedRows} hash={_dealHash:X8}");
+            if (++_dealtThisRun % 10 == 0 && _dealtThisRun <= HashedRows)
+                Debug.Log($"[deal] seed={game.RunSeed} rows={_dealtThisRun} hash={_dealHash:X8}");
         }
 
         /// <summary>

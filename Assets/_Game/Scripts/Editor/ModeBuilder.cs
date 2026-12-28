@@ -96,19 +96,30 @@ namespace CandyKart.EditorTools
             return mode;
         }
 
+        /// <summary>
+        /// The icon kit's import settings (UIKitBuilder.FixImport), applied here so the sprite id
+        /// the mode assets point at is the final one: a later reimport with other settings would
+        /// replace it and leave the cards showing a white square.
+        /// </summary>
         private static void ImportIcon(string name)
         {
             string path = Icons + name + ".png";
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer == null) throw new Exception($"[modes] {path} missing: run Tools/make_mode_icons.py");
-            bool dirty = importer.textureType != TextureImporterType.Sprite || !importer.alphaIsTransparency ||
-                         importer.mipmapEnabled;
-            if (!dirty) return;
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter ti))
+                throw new Exception($"[modes] {path} missing: run Tools/make_mode_icons.py");
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.mipmapEnabled = false;
+            ti.alphaIsTransparency = true;
+            ti.spritePixelsPerUnit = 100f;
+            ti.filterMode = FilterMode.Bilinear;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.spriteBorder = Vector4.zero;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            var st = new TextureImporterSettings();
+            ti.ReadTextureSettings(st);
+            st.spriteMeshType = SpriteMeshType.FullRect;
+            ti.SetTextureSettings(st);
+            ti.SaveAndReimport();
         }
 
         private static void WireScene()

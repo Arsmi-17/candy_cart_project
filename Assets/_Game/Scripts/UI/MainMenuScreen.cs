@@ -43,6 +43,12 @@ namespace CandyKart.UI
         [Tooltip("Red dot on the daily button. Shown while there is something to collect.")]
         [SerializeField] private GameObject dailyBadge;
 
+        [Header("Modes")]
+        [Tooltip("NEW badge on the MODES tile: an unlocked mode not yet seen on the Modes screen.")]
+        [SerializeField] private GameObject modesBadge;
+        [Tooltip("Small tag on PLAY naming the mode it starts.")]
+        [SerializeField] private TMP_Text playModeLabel;
+
         protected override void Awake()
         {
             base.Awake();
@@ -58,12 +64,14 @@ namespace CandyKart.UI
         private void OnEnable()
         {
             GameEvents.CoinsChanged += OnCoinsChanged;
+            GameEvents.ModeChanged += OnModeChanged;
             SaveSystem.Reloaded += Refresh;   // the platform mirror brought newer progress
         }
 
         private void OnDisable()
         {
             GameEvents.CoinsChanged -= OnCoinsChanged;
+            GameEvents.ModeChanged -= OnModeChanged;
             SaveSystem.Reloaded -= Refresh;
         }
 
@@ -85,7 +93,15 @@ namespace CandyKart.UI
             }
             if (mutedSlash != null) mutedSlash.SetActive(profile.Muted);
             if (dailyBadge != null) dailyBadge.SetActive(true);
+            if (modesBadge != null) modesBadge.SetActive(ModesScreen.HasNewMode(game));
+            if (playModeLabel != null)
+            {
+                Data.ModeDef mode = game != null ? game.SelectedMode : null;
+                playModeLabel.text = mode != null ? mode.title : "CLASSIC";
+            }
         }
+
+        private void OnModeChanged(Data.ModeDef mode) => Refresh();
 
         private void OnCoinsChanged(int total, int delta)
         {

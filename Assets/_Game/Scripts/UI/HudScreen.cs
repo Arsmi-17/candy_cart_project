@@ -22,6 +22,20 @@ namespace CandyKart.UI
         [Header("Score")]
         [SerializeField] private TMP_Text scoreLabel;
         [SerializeField] private RectTransform scoreBadge;
+        [Tooltip("The bubble's caption: SCORE, or GATES in Zen (which scores nothing).")]
+        [SerializeField] private TMP_Text scoreCaption;
+
+        [Header("Mode")]
+        [Tooltip("Time Attack's clock pill.")]
+        [SerializeField] private GameObject timerChip;
+        [SerializeField] private TMP_Text timerLabel;
+        [SerializeField] private Image timerFace;
+        [SerializeField] private Color timerColour = new Color(0.18f, 0.77f, 1f);
+        [SerializeField] private Color timerLowColour = new Color(0.93f, 0.2f, 0.22f);
+        [Tooltip("Seconds left at which the clock turns red.")]
+        [SerializeField] private float timerLowSeconds = 10f;
+        [Tooltip("+1 / -3 popping off the clock.")]
+        [SerializeField] private ScorePopLabel timePop;
 
         [Header("Wallet and streak")]
         [SerializeField] private TMP_Text coinsLabel;
@@ -141,6 +155,8 @@ namespace CandyKart.UI
             GameEvents.CoinsChanged += OnCoinsChanged;
             GameEvents.PromptChanged += OnPromptChanged;
             GameEvents.ZoneProgressChanged += OnZoneProgress;
+            GameEvents.TimeChanged += OnTimeChanged;
+            GameEvents.ZoneEntered += OnZoneEntered;
         }
 
         private void OnDisable()
@@ -153,6 +169,8 @@ namespace CandyKart.UI
             GameEvents.CoinsChanged -= OnCoinsChanged;
             GameEvents.PromptChanged -= OnPromptChanged;
             GameEvents.ZoneProgressChanged -= OnZoneProgress;
+            GameEvents.TimeChanged -= OnTimeChanged;
+            GameEvents.ZoneEntered -= OnZoneEntered;
         }
 
         protected override void OnShown()
@@ -160,7 +178,10 @@ namespace CandyKart.UI
             GameManager game = GameManager.Instance;
             if (game != null && game.Config != null) _streakChipFrom = game.Config.StreakChipFromGates;
 
-            SetScore(game != null ? game.Points : 0, punch: false);
+            if (scoreCaption != null) scoreCaption.text = IsZen ? "GATES" : "SCORE";
+            SetScore(game != null ? (IsZen ? game.Gates : game.Points) : 0, punch: false);
+            if (timerChip != null) timerChip.SetActive(game != null && game.Rules.Kind == Modes.ModeKind.TimeAttack);
+            UpdateTimer();
             SetCombo(game != null ? game.Multiplier : 1);
             if (lieHint != null) lieHint.SetActive(false);
             if (coinsLabel != null) coinsLabel.text = Systems.SaveSystem.Profile.Coins.ToString();
@@ -195,8 +216,45 @@ namespace CandyKart.UI
 
         // --- event handlers ---------------------------------------------------
 
+        private static bool IsZen =>
+            GameManager.Instance != null && GameManager.Instance.Rules.Kind == Modes.ModeKind.Zen;
+
+        private void Update() => UpdateTimer();
+
+        private void UpdateTimer()
+        {
+            if (timerChip == null || !timerChip.activeSelf || timerLabel == null) return;
+            GameManager game = GameManager.Instance;
+            float left = game != null ? game.Rules.TimeLeft : 0f;
+            if (float.IsNaN(left)) return;
+            int whole = Mathf.CeilToInt(Mathf.Max(0f, left));
+            timerLabel.text = $"{whole / 60}:{whole % 60:00}";
+            if (timerFace != null) timerFace.color = left <= timerLowSeconds ? timerLowColour : timerColour;
+        }
+
+        private void OnTimeChanged(float delta, float left)
+        {
+            if (timePop == null || timerChip == null) return;
+            string text = delta > 0f ? $"+{Mathf.RoundToInt(delta)}" : $"-{Mathf.RoundToInt(-delta)}";
+            // From the pill's middle: its pivot is its right edge, which sits on the screen edge.
+            var rect = (RectTransform)timerChip.transform;
+            timePop.Play(text, rect.TransformPoint(rect.rect.center));
+        }
+
+        /// <summary>The run's first zone: name the mode (the Daily, its twist of the day).</summary>
+        private void OnZoneEntered(int index, ZoneDef zone)
+        {
+            GameManager game = GameManager.Instance;
+            if (index != 0 || game == null || gradePop == null || game.Rules.Kind == Modes.ModeKind.Classic) return;
+            string shout = game.Rules.Twists != null ? game.Rules.Twists.title + "!"
+                : game.CurrentMode != null ? game.CurrentMode.title : "";
+            Color colour = game.CurrentMode != null ? game.CurrentMode.colour : Color.white;
+            if (shout.Length > 0) gradePop.PlayInPlace(shout, colour);
+        }
+
         private void OnGateCleared(int gates, int streak)
         {
+            if (IsZen) SetScore(gates, punch: true);
             if (lieHint != null) lieHint.SetActive(false);
 
             // Hitting one gate is proof enough that steering was understood.
@@ -209,12 +267,13 @@ namespace CandyKart.UI
 
         private void OnGateGraded(GateScore score)
         {
-            SetScore(score.TotalPoints, punch: true);
+            bool zen = IsZen;
+            if (!zen) SetScore(score.TotalPoints, punch: true);
             GameManager game = GameManager.Instance;
             int next = game != null && game.Config != null ? game.Config.MultiplierFor(score.Combo) : 1;
             SetCombo(next);
 
-            if (scorePop != null && scoreBadge != null) scorePop.Play($"+{score.Points}", scoreBadge.position);
+            if (!zen && scorePop != null && scoreBadge != null) scorePop.Play($"+{score.Points}", scoreBadge.position);
             if (gradePop != null)
             {
                 string shout = GradeText(score.Grade);
