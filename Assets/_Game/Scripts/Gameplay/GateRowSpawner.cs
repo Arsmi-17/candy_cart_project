@@ -51,6 +51,15 @@ namespace CandyKart.Gameplay
         private readonly List<int> _colourBuffer = new List<int>(8);
         private PrefabPool _pool;
         private GateRow _currentPrompt;
+        private readonly DealCounter _deal = new DealCounter();
+        private int _dealtThisRun;
+        private int _dealHash;
+
+        /// <summary>The score the most recently dealt row rolled its twists at (see <see cref="DealCounter"/>).</summary>
+        public int DealScore { get; private set; }
+
+        /// <summary>Rows hashed into the dev log line that proves two machines dealt the same road.</summary>
+        private const int HashedRows = 40;
 
         /// <summary>
         /// The row the player is being asked to read right now, or null between rows.
@@ -121,6 +130,7 @@ namespace CandyKart.Gameplay
             {
                 DealOne(game, Mathf.Max(FurthestZ() + config.RowSpacing, config.JudgeDistance + config.RowSpacing));
             }
+            if (guard > 0) _deal.FillDone();
         }
 
         private float FurthestZ()
@@ -151,10 +161,12 @@ namespace CandyKart.Gameplay
 
             int targetLane = rng.Next(config.LaneCount);
             // Each twist arrives in its own zone (GameConfig), and late in a run they stack.
-            bool icon = game.ShouldShowIcon();
-            bool avoid = game.ShouldAvoid();
-            bool shuffle = game.ShouldShuffle();
-            row.Deal(palette, _colourBuffer, targetLane, !icon && game.ShouldSignLie(), rng, icon, avoid, shuffle);
+            DealScore = _deal.Next();
+            bool icon = game.ShouldShowIcon(DealScore);
+            bool avoid = game.ShouldAvoid(DealScore);
+            bool shuffle = game.ShouldShuffle(DealScore);
+            row.Deal(palette, _colourBuffer, targetLane, !icon && game.ShouldSignLie(DealScore), rng, icon, avoid, shuffle);
+            HashDeal(game, targetLane, icon, avoid, shuffle);
             _live.Add(row);
             RowDealt?.Invoke(row, previousZ);
         }
@@ -239,8 +251,32 @@ namespace CandyKart.Gameplay
             for (int i = 0; i < _live.Count; i++) _pool.Return(_live[i]);
             _live.Clear();
             _currentPrompt = null;
+            int gates = GameManager.Instance != null ? GameManager.Instance.Gates : 0;
+            _deal.Reset(gates);
+            DealScore = gates;
+            if (gates == 0) { _dealtThisRun = 0; _dealHash = 17; }
             PromptBecameCurrent?.Invoke(null);
             RowsReset?.Invoke();
+        }
+
+        /// <summary>
+        /// Development builds: folds the first rows of a run into one number and logs it, so two
+        /// machines (or two window sizes) can prove they dealt the same seeded road.
+        /// </summary>
+        private void HashDeal(GameManager game, int targetLane, bool icon, bool avoid, bool shuffle)
+        {
+            if (!Debug.isDebugBuild || _dealtThisRun >= HashedRows) return;
+            unchecked
+            {
+                int h = _dealHash;
+                for (int i = 0; i < _colourBuffer.Count; i++) h = h * 31 + _colourBuffer[i];
+                h = h * 31 + targetLane;
+                h = h * 31 + (icon ? 1 : 0) + (avoid ? 2 : 0) + (shuffle ? 4 : 0);
+                h = h * 31 + DealScore;
+                _dealHash = h;
+            }
+            if (++_dealtThisRun == HashedRows)
+                Debug.Log($"[deal] seed={game.RunSeed} rows={HashedRows} hash={_dealHash:X8}");
         }
 
         /// <summary>

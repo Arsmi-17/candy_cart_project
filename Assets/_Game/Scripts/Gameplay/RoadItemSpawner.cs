@@ -79,14 +79,15 @@ namespace CandyKart.Gameplay
             System.Random rng = game.Rng;
             float farZ = row.DistanceZ;
 
-            if (game.Gates >= set.GumdropFromGates && rng.NextDouble() < set.TrailChancePerGap)
+            int score = rows.DealScore;
+            if (score >= set.GumdropFromGates && rng.NextDouble() < set.TrailChancePerGap)
                 DealTrail(rng, previousZ, farZ);
 
             _gapsSincePowerUp++;
-            if (game.Gates >= set.PowerUpFromGates && _gapsSincePowerUp > set.MinGapsBetweenPowerUps &&
+            if (score >= set.PowerUpFromGates && _gapsSincePowerUp > set.MinGapsBetweenPowerUps &&
                 rng.NextDouble() < set.PowerUpChancePerGap)
             {
-                PowerUpSet.PowerUpDef def = set.Pick(game.Gates, rng);
+                PowerUpSet.PowerUpDef def = set.Pick(score, rng);
                 int lane = rng.Next(config.LaneCount);
                 if (def != null && def.icon != null)
                 {

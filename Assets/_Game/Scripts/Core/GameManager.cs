@@ -624,9 +624,9 @@ namespace CandyKart.Core
         /// The roll is always made, Truth Specs or not, so a pickup never shifts the rest of the
         /// seeded road; Specs only throws the answer away.
         /// </remarks>
-        public bool ShouldSignLie()
+        public bool ShouldSignLie(int dealScore)
         {
-            bool lie = config.ShouldMismatch(Gates, _rng, _newPlayer);
+            bool lie = config.ShouldMismatch(dealScore, _rng, _newPlayer, Twists);
             return lie && !_powerUps.IsActive(PowerUpKind.Specs);
         }
 
@@ -698,13 +698,16 @@ namespace CandyKart.Core
         }
 
         /// <summary>Rolls whether the next row asks with an icon. Called by the spawner.</summary>
-        public bool ShouldShowIcon() => config.ShouldShowIcon(Gates, _rng);
+        public bool ShouldShowIcon(int dealScore) => config.ShouldShowIcon(dealScore, _rng, Twists);
 
         /// <summary>Rolls whether the next row's doors swap places. Called by the spawner.</summary>
-        public bool ShouldShuffle() => config.ShouldShuffle(Gates, _rng);
+        public bool ShouldShuffle(int dealScore) => config.ShouldShuffle(dealScore, _rng, Twists);
 
         /// <summary>Rolls whether the next row asks the player to avoid a colour. Called by the spawner.</summary>
-        public bool ShouldAvoid() => config.ShouldAvoid(Gates, _rng);
+        public bool ShouldAvoid(int dealScore) => config.ShouldAvoid(dealScore, _rng, Twists);
+
+        /// <summary>The run's twist overrides (the Daily's modifier), or null for the config ramps.</summary>
+        private Modes.TwistOverrides Twists => null;
 
         private bool ValidateWiring()
         {
