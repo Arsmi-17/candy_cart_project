@@ -18,6 +18,7 @@ namespace CandyKart.EditorTools
         {
             KartFxBuilder.Rebuild();
             ModeBuilder.Rebuild();
+            DailyBuilder.Rebuild();
             UIKitBuilder.RebuildAll();
             SceneryBuilder.Rebuild();
             RoadItemBuilder.Rebuild();
