@@ -60,6 +60,8 @@ namespace CandyKart.Core
         private readonly PowerUpState _powerUps = new PowerUpState();
         /// <summary>The kart body this run plays with: its perk (PerkRules). Read at StartRun.</summary>
         private ShopCatalog.ItemDef _body;
+        /// <summary>Coins awarded this run before perks: Treasure Hunter pays its tenth on this total.</summary>
+        private int _runBaseCoins;
 
         // --- run state -------------------------------------------------------
 
@@ -270,6 +272,7 @@ namespace CandyKart.Core
             _taffyScale = 1f;
             _powerUps.Clear();
             _body = KartAppearance.EquippedBody;
+            _runBaseCoins = 0;
             NewRandom(seed);
             _runSpeed = config.StartSpeed;
             _surgeLeft = 0f;
@@ -514,7 +517,7 @@ namespace CandyKart.Core
                 if (GameConfig.GrowsCombo(grade)) Combo++;
                 BestMultiplierThisRun = Mathf.Max(BestMultiplierThisRun, Multiplier);
 
-                coins = PerkRules.Coins(config.CoinsForGate(Gates) * CoinMultiplier, _body);
+                coins = PerkCoins(config.CoinsForGate(Gates) * CoinMultiplier);
                 CoinsThisRun += coins;
                 SaveSystem.Profile.AddCoins(coins);
 
@@ -629,11 +632,19 @@ namespace CandyKart.Core
 
         // --- road items ------------------------------------------------------
 
+        /// <summary>A coin award after the body's perk, counted toward the run's base total.</summary>
+        private int PerkCoins(int baseCoins)
+        {
+            int coins = PerkRules.Coins(baseCoins, _body, _runBaseCoins);
+            _runBaseCoins += Mathf.Max(0, baseCoins);
+            return coins;
+        }
+
         /// <summary>A gumdrop reached the kart. Called by the road item spawner.</summary>
         public void CollectGumdrop()
         {
             if (_state != GameState.Playing || powerUpSet == null) return;
-            int coins = PerkRules.Coins(powerUpSet.CoinsPerGumdrop * CoinMultiplier, _body);
+            int coins = PerkCoins(powerUpSet.CoinsPerGumdrop * CoinMultiplier);
             CoinsThisRun += coins;
             SaveSystem.Profile.AddCoins(coins);
             GameEvents.RaiseGumdropCollected(coins);

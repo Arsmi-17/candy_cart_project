@@ -22,14 +22,30 @@ namespace CandyKart.Tests
         private static readonly ShopCatalog.ItemDef Luxe = Body("body_luxe", KartPerk.PowerUpLonger, 1.2f);
 
         [Test]
-        public void Buggy_adds_a_tenth_to_coins_rounded_up()
+        public void Buggy_adds_a_tenth_of_the_run_total()
         {
-            Assert.AreEqual(11, PerkRules.Coins(10, Buggy));
-            Assert.AreEqual(2, PerkRules.Coins(1, Buggy), "ceil(1.1): small awards round up");
-            Assert.AreEqual(0, PerkRules.Coins(0, Buggy));
-            Assert.AreEqual(10, PerkRules.Coins(10, Tub));
-            Assert.AreEqual(10, PerkRules.Coins(10, Luxe));
-            Assert.AreEqual(10, PerkRules.Coins(10, null));
+            Assert.AreEqual(11, PerkRules.Coins(10, Buggy, 0));
+            Assert.AreEqual(1, PerkRules.Coins(1, Buggy, 0), "1 coin is not doubled: the tenth carries over");
+            Assert.AreEqual(2, PerkRules.Coins(1, Buggy, 9), "the 10th coin of the run brings the extra one");
+            Assert.AreEqual(0, PerkRules.Coins(0, Buggy, 5));
+            Assert.AreEqual(10, PerkRules.Coins(10, Tub, 0));
+            Assert.AreEqual(10, PerkRules.Coins(10, Luxe, 30));
+            Assert.AreEqual(10, PerkRules.Coins(10, null, 0));
+        }
+
+        [Test]
+        public void Buggy_run_of_many_small_awards_pays_ten_percent()
+        {
+            // A 40-gate run: gates pay 1 + floor(g / 5), and 60 single gumdrops between them.
+            int baseSoFar = 0, paid = 0;
+            void Award(int coins) { paid += PerkRules.Coins(coins, Buggy, baseSoFar); baseSoFar += coins; }
+            for (int g = 1; g <= 40; g++)
+            {
+                Award(1 + g / 5);
+                if (g <= 30) { Award(1); Award(1); }
+            }
+            Assert.AreEqual(248, baseSoFar);
+            Assert.AreEqual(272, paid, "floor(248 x 1.1)");
         }
 
         [Test]

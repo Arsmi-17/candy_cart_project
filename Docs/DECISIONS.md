@@ -218,3 +218,37 @@ Plan: `Docs/PRODUCTION_PLAN.md` §4–5. Economy model: `Docs/ECONOMY.md`.
 **Short action labels:** EQUIP, BUY n, NEED n, UPGRADE n, MAXED and FULL, so they fit the narrowest card and the portrait preview button at the same font size.
 
 **Starter trail art:** Puffs now uses the starter puff sprite, so its card is not blank.
+
+## 2026-12-28: Kart bodies with perks, shared paints, layered heroes
+
+**Five kart bodies, each with one small perk.** Until now every kart was the same model in a different colour. Now the KARTS tab sells bodies built in Blender (`Tools/kart3d/build_kart.py`), and colour is a separate choice. Design: `Docs/superpowers/specs/2026-12-28-kart-bodies-design.md`; numbers in `ECONOMY.md`.
+
+**Rule change: cosmetics may carry perks, but perks never touch points.**
+- Perks act on coins, power-up durations or the start shield. Nothing else (`PerkRules` has only `Coins`, `Duration`, `StartsShielded`, pinned by `PerkTests`).
+- Score, grades, combo and multiplier are the same on every body, so leaderboards stay fair when online ranks arrive.
+- **Buggy coins are worked out on the run total** (×1.1 rounded down), not per award. Rounding each 1-coin award up would have paid +40–85% a run.
+- **The Pod's free shield** does not spend a bought Head-start Shield.
+
+**Paints and driver colours are shared by every body.**
+- The old kart items keep their ids (`kart_*`) and become paints. Saves move to profile v4: the old equipped kart becomes the paint, and each owned old kart grants the body it maps to (`LegacyKarts.BodyOf`).
+- The Drivers tab is gone. The KARTS preview has two swatch rows, KART (paints) and DRIVER. Tabs are now KARTS · TRAILS · BOOSTS.
+- Previews stack: pick a body, then a paint, then a driver colour, and the preview shows all three until you leave the tab.
+
+**Hero art is layered instead of one loop per look.**
+- Four UI layers: driver outline (a runtime shader), the body's back layer, one shared driver loop, and the body's front layer (the parts of the kart in front of the rider).
+- The hop and the dizzy roll are done in the UI, so five bodies need 24 driver frames plus 10 stills instead of 5 × 48 frames.
+- `KartHeroView` draws it everywhere: menu, game over, shop preview and shop cards.
+
+**Size, for M4.**
+- Kart art is now about 58 MB of the build's 103 MB of uncompressed textures:
+
+  | Part | Size |
+  |---|---|
+  | Drive loops (5 × 12 frames) | 12.4 MB |
+  | Hero layers | 16.9 MB |
+  | Masks | 29.1 MB |
+
+- The levers for the WebGL budget, in order:
+  1. Drive frames at half resolution: they show at about 200 px on screen but are 432×496.
+  2. 8 drive frames per body instead of 12.
+  3. A smaller hero canvas.

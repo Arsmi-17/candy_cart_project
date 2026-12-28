@@ -10,11 +10,18 @@ namespace CandyKart.Systems
     /// </summary>
     public static class PerkRules
     {
-        /// <summary>Coins after the body's perk: Treasure Hunter adds perkValue, rounded up.</summary>
-        public static int Coins(int baseCoins, ShopCatalog.ItemDef body)
+        /// <summary>
+        /// Coins after the body's perk. Treasure Hunter pays perkValue on the run's total, not per
+        /// award: most awards are 1 coin, and rounding each one up would double them. So an award
+        /// pays what moves the run from floor(before x value) to floor((before + base) x value).
+        /// <paramref name="runBaseBefore"/> is the coins awarded earlier this run, before perks.
+        /// </summary>
+        public static int Coins(int baseCoins, ShopCatalog.ItemDef body, int runBaseBefore)
         {
             if (baseCoins <= 0 || body == null || body.perk != KartPerk.CoinBonus) return baseCoins;
-            return Mathf.CeilToInt(baseCoins * body.perkValue - 1e-4f);
+            int before = Mathf.Max(0, runBaseBefore);
+            return Mathf.FloorToInt((before + baseCoins) * body.perkValue + 1e-4f)
+                 - Mathf.FloorToInt(before * body.perkValue + 1e-4f);
         }
 
         /// <summary>How long a power-up lasts after the body's perk.</summary>

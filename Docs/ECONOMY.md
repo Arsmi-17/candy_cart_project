@@ -24,19 +24,34 @@ At about 10 runs a day, an engaged player earns about **800 coins a day** from r
 
 | Tab | Items | Price range | Total |
 |---|---|---|---|
-| Karts | 6 recolours (+1 calendar-exclusive) | 500 – 2,500 | 6,800 |
-| Drivers | 5 helmet tints | 400 – 2,000 | 5,300 |
+| Karts: bodies | 4 bodies with perks (+ the starter Tub) | 500 – 2,500 | 4,800 |
+| Karts: paints | 6 paints (+1 calendar-exclusive), shared by every body | 300 – 1,200 | 3,400 |
+| Karts: driver colours | 5 helmet tints, shown as the DRIVER swatch row | 400 – 2,000 | 5,300 |
 | Trails | 6 | 600 – 3,000 | 9,700 |
 | Boosts | 4 power-ups × 5 levels (250 / 500 / 1,000 / 2,000 / 4,000) | 250 – 4,000 | 31,000 |
 | Consumable | Head-start Shield (max 5 held) | 150 | — |
 | Run | Revive | 50 | — |
 
-Cosmetics cost 21,800 coins in all, about 27 days for an engaged player on runs alone. Boosts are the long tail: 31,000 coins, about 39 days.
-Week 1 has five items at 600 or less, which meets the plan's "one common item a day in week 1" target.
+Cosmetics cost 23,200 coins in all, about 29 days for an engaged player on runs alone. Boosts are the long tail: 31,000 coins, about 39 days.
+Week 1 has seven items at 600 or less, which meets the plan's "one common item a day in week 1" target.
 
 Upgrades add a share of the power-up's base duration: +10 / 20 / 30 / 45 / 60%, rounded to half seconds.
 Taffy goes from 8 s to 13 s, Magnet from 10 s to 16 s, Double from 15 s to 24 s, and Specs from 8 s to 13 s.
 Upgrades never change scoring, so the leaderboards stay fair.
+
+### Kart body perks
+
+Each body carries one small perk. Perks touch coins, durations or the start shield, **never points**, so leaderboards stay fair. All values live on the item in `ShopCatalog` (`perk`, `perkValue`); the rules are in `PerkRules`.
+
+| Body | Price / level | Perk | Value | Effect |
+|---|---|---|---|---|
+| Candy Classic (Tub) | starter | All-rounder | — | none |
+| Sky Scooter | 500 / L1 | Gumdrop Grabber | ×1.30 | Coin Magnet lasts 30% longer (applied after boost upgrades: Magnet L5 16 s → 20.8 s) |
+| Berry Buggy | 800 / L2 | Treasure Hunter | ×1.10 of the run | coins ×1.1 on the run's total, rounded down (a 40-gate run: 248 → 272) |
+| Mochi Pod | 1,000 / L5 | Bubble Guard | — | starts every run shielded; a bought Head-start Shield is not spent |
+| Licorice Luxe | 2,500 / L12 | Sweet Tooth | ×1.20 | every timed power-up lasts 20% longer |
+
+**Buggy rounding note.** The tenth is worked out on the run's running total, not per award. Most awards are 1 coin (early gates, every gumdrop), and rounding each one up would have doubled them: about +40–85% a run instead of +10%. Now the extra coin lands on every 10th base coin.
 
 ## 3. XP and levels
 
@@ -47,13 +62,13 @@ Only the lifetime XP is saved; the level is always worked out from it.
 
 | Level | Lifetime XP | Engaged runs (~80 XP each) | What it unlocks |
 |---|---|---|---|
-| 2 | 160 | 2 | Berry Buggy, Splash, Bubbles |
-| 3 | 380 | 5 | Sunny |
+| 2 | 160 | 2 | Berry Buggy, Sunny paint, Splash, Bubbles |
+| 3 | 380 | 5 | Sunny driver |
 | 4 | 660 | 8 | Stars trail |
-| 5 | 1,000 | 13 | Mochi Max (the plan also puts Time Attack here, M3) |
-| 8 | 2,380 | 30 | Plum Pod |
+| 5 | 1,000 | 13 | Mochi Pod, Mochi Lilac paint (the plan also puts Time Attack here, M3) |
+| 8 | 2,380 | 30 | Plum paint |
 | 10 | 3,500 | 44 | Cocoa, Rainbow trail |
-| 12 | 5,060 | 63 | Licorice Luxe |
+| 12 | 5,060 | 63 | Licorice Luxe, Licorice paint |
 | 15 | 7,700 | 96 | Licorice Smoke |
 | 30 | 29,000 | ~360 | (cap) |
 
@@ -63,4 +78,5 @@ Analytics `run_end` events already carry `points`, `gates`, `coins`, `xp` and `l
 
 - **Median coins per run by run number** (runs 1–5 vs 6+). The target is within ±20% of the table in §1.
 - **Runs to level 5.** The target is 10–16.
-- **First purchase:** which item it is and after how many runs. Expect a 500-coin kart around runs 6–8.
+- **First purchase:** which item it is and after how many runs. Expect a 300-coin paint around runs 4–5, or the 500-coin Sky Scooter around runs 6–8.
+- **Body choice:** share of runs on each body, and coins per run on the Buggy vs the others (see the rounding note).

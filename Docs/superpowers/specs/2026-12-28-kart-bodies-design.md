@@ -140,3 +140,5 @@ The user approved the five shapes from the lineup (`Logs/kart_bodies_lineup.png`
 - **Front layer.** The front still is the body's render multiplied by "how much of the rider the body hides". That is the rider's coverage minus the rider's coverage with the body as a holdout, taken as the maximum over sampled frames.
 - **Motion.** The renders use a fixed camera. The happy hop and the dizzy roll were camera moves, so they become a 2D transform on the hero root. Wheels in the hero are static.
 - **Shared scale.** All bodies share one drive camera frame and one hero camera frame, so the rider is the same size in every kart. Each drive sprite's pivot comes from its own tyre line.
+
+**Change after build (2026-12-28):** the Buggy's ×1.10 is applied to the run's coin total (rounded down), not rounded up per award. Per-award rounding turned every 1-coin gumdrop into 2, which is +40–85% a run, not +10%.
