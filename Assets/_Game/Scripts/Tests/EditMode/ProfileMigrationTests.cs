@@ -160,5 +160,64 @@ namespace CandyKart.Tests
             Assert.AreEqual(3, back.BoostLevel(PowerUpKind.Magnet));
             Assert.AreEqual(0, back.BoostLevel(PowerUpKind.Taffy));
         }
+    
+
+        private const string V4Player =
+            "{\"version\":4,\"BestPoints\":2500,\"RunsPlayed\":30,\"coins\":900,\"TotalXp\":3000," +
+            "\"OwnedItemIds\":[\"body_tub\",\"kart_classic\",\"body_pod\"],\"EquippedKartId\":\"body_pod\"," +
+            "\"EquippedPaintId\":\"kart_classic\"}";
+
+        [Test]
+        public void V4_gains_mode_fields_with_defaults()
+        {
+            PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(V4Player);
+            p.Sanitise();
+            Assert.AreEqual(5, PlayerProfile.CurrentVersion);
+            Assert.AreEqual(PlayerProfile.CurrentVersion, p.Version);
+            Assert.AreEqual("classic", p.SelectedModeId);
+            Assert.IsNotNull(p.SeenModeIds);
+            Assert.AreEqual(0, p.SeenModeIds.Count);
+            Assert.AreEqual(0, p.BestTimeAttack);
+            Assert.AreEqual(-1, p.ChallengeDayNumber, "no Daily has been ranked yet");
+            Assert.AreEqual(0, p.ChallengeRankedPoints);
+            Assert.AreEqual(0, p.ChallengeTier);
+            Assert.AreEqual(2500, p.BestPoints);
+            Assert.AreEqual(900, p.Coins);
+            Assert.AreEqual("body_pod", p.EquippedKartId);
+        }
+
+        [Test]
+        public void V5_bad_values_are_repaired()
+        {
+            var p = new PlayerProfile
+            {
+                SelectedModeId = "", BestTimeAttack = -5, ChallengeRankedPoints = -1, ChallengeTier = 9,
+                ChallengeDayNumber = -40, SeenModeIds = null,
+            };
+            p.Sanitise();
+            Assert.AreEqual("classic", p.SelectedModeId);
+            Assert.AreEqual(0, p.BestTimeAttack);
+            Assert.AreEqual(0, p.ChallengeRankedPoints);
+            Assert.AreEqual(3, p.ChallengeTier);
+            Assert.AreEqual(-1, p.ChallengeDayNumber);
+            Assert.IsNotNull(p.SeenModeIds);
+        }
+
+        [Test]
+        public void V5_round_trips()
+        {
+            var p = new PlayerProfile { SelectedModeId = "zen", BestTimeAttack = 1234, ChallengeDayNumber = 361,
+                ChallengeRankedPoints = 1800, ChallengeTier = 2 };
+            p.SeenModeIds.Add("zen");
+            p.Sanitise();
+            PlayerProfile back = JsonUtility.FromJson<PlayerProfile>(JsonUtility.ToJson(p));
+            back.Sanitise();
+            Assert.AreEqual("zen", back.SelectedModeId);
+            Assert.AreEqual(1234, back.BestTimeAttack);
+            Assert.AreEqual(361, back.ChallengeDayNumber);
+            Assert.AreEqual(1800, back.ChallengeRankedPoints);
+            Assert.AreEqual(2, back.ChallengeTier);
+            CollectionAssert.AreEqual(new[] { "zen" }, back.SeenModeIds);
+        }
     }
 }
