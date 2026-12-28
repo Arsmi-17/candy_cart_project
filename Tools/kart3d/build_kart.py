@@ -370,14 +370,42 @@ def torus(name, major, minor, loc, rot, key, **kw):
 
 
 # ---------------------------------------------------------------------------------------------
-# The kart.  X right, Y forward (away from camera), Z up.  Wheels sit on z = 0.
+# The karts.  X right, Y forward (away from camera), Z up.  Wheels sit on z = 0.
+# One rider, shared by every body: the seat is always at SEAT, so the rider's rig, animation and
+# helmet are the same whatever the body. Each body only has to put a cockpit, a steering wheel
+# (or handlebars) and wheels around that point.
 # ---------------------------------------------------------------------------------------------
-def build():
+BODIES = ("tub", "scooter", "buggy", "pod", "luxe")
+SEAT = (0, -0.15, 1.10)   # rider torso centre
+R90Y = (0, math.radians(90), 0)
+R90X = (math.radians(90), 0, 0)
+
+
+def wheel(P, name, outer, minor, loc, width_scale, hub):
+    """A tyre and its lemon hub. Names Wheel<name> / Hub<name> are what rig() spins."""
+    P(tyre(f"Wheel{name}", outer, minor, loc, width_scale))
+    P(cyl(f"Hub{name}", hub, minor * width_scale * 1.6, loc, R90Y, "lemon", bevel=0.03, outline=0.018))
+
+
+def steering_wheel(P):
+    P(torus("Steering", 0.20, 0.04, (0, 0.38, 1.02), (math.radians(60), 0, 0), "ink", outline=0.0))
+
+
+def flat_ring(name, major, minor, loc, scale, key, **kw):
+    """A torus squashed into an oval (cockpit rims, the pod's bumper)."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, location=loc,
+                                     major_segments=64, minor_segments=16)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = scale
+    apply_scale(o)
+    return finish(o, key, **kw)
+
+
+def build_tub():
+    """Candy Classic: low, wide, rounded like a bath toy; chunky rear wheels."""
     parts = []
     P = parts.append
-    R90Y = (0, math.radians(90), 0)
-    R90X = (math.radians(90), 0, 0)
-
     # Wheels: chunky rear, smaller front; lemon hubs on the outside.
     for sx in (-1, 1):
         P(tyre(f"WheelRear{sx}", 0.44, 0.19, (sx * 0.98, -0.62, 0.44), 1.15))
@@ -398,20 +426,139 @@ def build():
         P(cyl(f"Exhaust{sx}", 0.075, 0.30, (sx * 0.22, -1.15, 0.26), R90X, "chrome", bevel=0.02, outline=0.02))
     # Seat back, grape, behind the rider.
     P(box("SeatBack", (0.72, 0.20, 0.30), (0, -0.50, 0.84), "seat", bevel=0.09, segs=6))
-    # Steering wheel, peeking over the rider's shoulder.
-    P(torus("Steering", 0.20, 0.04, (0, 0.38, 1.02), (math.radians(60), 0, 0), "ink", outline=0.0))
+    steering_wheel(P)
+    # Front: headlights and a cream bumper on the nose.
+    for sx in (-1, 1):
+        P(cyl(f"HeadLight{sx}", 0.10, 0.05, (sx * 0.33, 1.61, 0.44), R90X, "lemon", bevel=0.02, outline=0.02))
+    P(box("FrontBumper", (0.90, 0.12, 0.12), (0, 1.62, 0.29), "white", bevel=0.05, segs=4))
+    return parts
 
+
+def build_scooter():
+    """Sky Scooter: slim deck, one big front wheel under a leg shield, handlebars, little twin rear wheels."""
+    parts = []
+    P = parts.append
+    for sx in (-1, 1):
+        wheel(P, f"Rear{sx}", 0.36, 0.16, (sx * 0.78, -0.70, 0.36), 1.05, 0.18)
+    wheel(P, "Front0", 0.44, 0.17, (0, 1.20, 0.44), 1.25, 0.20)
+    # Mudguard over the front wheel and the fork up to the shield.
+    P(box("Mudguard", (0.50, 0.86, 0.14), (0, 1.20, 0.94), "body", bevel=0.06, segs=4, tint="kart"))
+    for sx in (-1, 1):
+        P(cyl(f"Fork{sx}", 0.045, 0.62, (sx * 0.20, 1.05, 0.62), (math.radians(-18), 0, 0), "chrome", outline=0.016))
+    # Deck and the round rump the rider sits on.
+    P(box("Deck", (0.96, 2.00, 0.28), (0, -0.05, 0.50), "body", bevel=0.13, segs=5, stripe=("white", 0.11), tint="kart"))
+    P(ball("Rump", 0.50, (0, -0.72, 0.70), "body", scale=(1.02, 0.85, 0.62), stripe=("white", 0.11), tint="kart"))
+    P(box("Seat", (0.66, 0.50, 0.12), (0, -0.40, 0.86), "seat", bevel=0.05, segs=4))
+    # Leg shield in front of the rider, with one big round headlight.
+    P(box("Shield", (0.86, 0.20, 0.66), (0, 0.58, 0.86), "body", bevel=0.09, segs=5, stripe=("white", 0.11), tint="kart"))
+    P(cyl("HeadLight0", 0.15, 0.06, (0, 0.69, 0.92), R90X, "lemon", bevel=0.02, outline=0.02))
+    # Windscreen: a little aqua visor on the shield (kept low so the front view still shows the face).
+    P(box("Windscreen", (0.70, 0.05, 0.30), (0, 0.66, 1.30), "aqua", bevel=0.02, segs=3))
+    # Handlebars: a chrome bar with cream grips where the rider's hands are.
+    P(capsule("Handlebar", (-0.52, 0.42, 1.14), (0.52, 0.42, 1.14), 0.045, "chrome", outline=0.016))
+    for sx in (-1, 1):
+        P(ball(f"Grip{sx}", 0.075, (sx * 0.56, 0.42, 1.14), "white", scale=(1.4, 1, 1)))
+    # Back: tail light and one exhaust.
+    P(cyl("TailLight0", 0.11, 0.05, (0, -1.13, 0.72), R90X, "lemon", bevel=0.02, outline=0.02))
+    P(cyl("Exhaust1", 0.07, 0.34, (0.32, -1.02, 0.30), R90X, "chrome", bevel=0.02, outline=0.02))
+    return parts
+
+
+def build_buggy():
+    """Berry Buggy: balloon tyres, raised open chassis, side roll bars, a spare on the back."""
+    parts = []
+    P = parts.append
+    for sx in (-1, 1):
+        wheel(P, f"Rear{sx}", 0.54, 0.23, (sx * 0.90, -0.70, 0.54), 1.28, 0.24)
+        wheel(P, f"Front{sx}", 0.46, 0.20, (sx * 0.86, 1.05, 0.46), 1.22, 0.20)
+    P(box("Chassis", (1.16, 2.10, 0.34), (0, 0.12, 0.64), "body", bevel=0.15, segs=5, stripe=("white", 0.12), tint="kart"))
+    P(box("Nose", (0.86, 0.56, 0.24), (0, 1.36, 0.60), "body", bevel=0.10, segs=4, stripe=("white", 0.12), tint="kart"))
+    # Skid plate under the belly: shows the clearance.
+    P(box("Skid", (0.80, 1.60, 0.08), (0, 0.15, 0.42), "tread", bevel=0.03, segs=2))
+    # Side roll bars: arches beside the rider, never across the helmet.
+    for sx in (-1, 1):
+        x = sx * 0.62
+        P(capsule(f"BarBack{sx}", (x, -0.66, 0.80), (x, -0.42, 1.46), 0.055, "lemon", outline=0.018))
+        P(capsule(f"BarTop{sx}", (x, -0.42, 1.46), (x, 0.40, 1.28), 0.055, "lemon", outline=0.018))
+        P(capsule(f"BarFront{sx}", (x, 0.40, 1.28), (x, 0.62, 0.80), 0.055, "lemon", outline=0.018))
+        # Exhaust stacks behind.
+        P(cyl(f"Stack{sx}", 0.07, 0.56, (sx * 0.40, -1.00, 0.98), (0, 0, 0), "chrome", bevel=0.02, outline=0.02))
+    # Spare wheel on the back (does not spin: not named Wheel*).
+    P(torus("SpareTyre", 0.22, 0.12, (0, -1.10, 0.80), R90X, "tyre"))
+    P(cyl("SpareHub", 0.13, 0.16, (0, -1.10, 0.80), R90X, "lemon", bevel=0.02, outline=0.018))
+    # Bull bar and roof-style spotlights on the nose.
+    P(capsule("BullBar", (-0.52, 1.66, 0.56), (0.52, 1.66, 0.56), 0.06, "white", outline=0.018))
+    for sx in (-1, 1):
+        P(cyl(f"HeadLight{sx}", 0.12, 0.07, (sx * 0.32, 1.52, 0.80), R90X, "lemon", bevel=0.02, outline=0.02))
+    P(box("SeatBack", (0.72, 0.20, 0.30), (0, -0.50, 0.90), "seat", bevel=0.09, segs=6))
+    steering_wheel(P)
+    return parts
+
+
+def build_pod():
+    """Mochi Max: a round egg of a car, tiny wheels, a squishy cream bumper ring all round."""
+    parts = []
+    P = parts.append
+    for sx in (-1, 1):
+        wheel(P, f"Rear{sx}", 0.27, 0.12, (sx * 0.76, -0.62, 0.27), 1.0, 0.13)
+        wheel(P, f"Front{sx}", 0.27, 0.12, (sx * 0.72, 0.82, 0.27), 1.0, 0.13)
+    P(ball("Shell", 1.0, (0, 0.08, 0.56), "body", scale=(0.82, 1.32, 0.46), stripe=("white", 0.13), tint="kart"))
+    P(flat_ring("Bumper", 1.0, 0.10, (0, 0.08, 0.42), (0.86, 1.36, 1.0), "white"))
+    P(flat_ring("CockpitRim", 0.48, 0.06, (0, -0.12, 0.97), (1.0, 1.12, 1.0), "white"))
+    # Big round headlight "eyes" and a round tail light.
+    for sx in (-1, 1):
+        P(cyl(f"HeadLight{sx}", 0.13, 0.05, (sx * 0.30, 1.30, 0.64), (math.radians(80), 0, 0), "lemon", bevel=0.02, outline=0.02))
+    P(cyl("TailLight0", 0.12, 0.05, (0, -1.22, 0.62), (math.radians(100), 0, 0), "lemon", bevel=0.02, outline=0.02))
+    P(cyl("Exhaust1", 0.07, 0.28, (0.30, -1.18, 0.32), R90X, "chrome", bevel=0.02, outline=0.02))
+    # Antenna with a lemon ball, beside the rider.
+    P(cyl("Antenna", 0.025, 0.80, (0.42, -0.86, 1.25), (math.radians(-12), 0, 0), "chrome", outline=0.012))
+    P(ball("AntennaBall", 0.09, (0.42, -0.94, 1.66), "lemon"))
+    steering_wheel(P)
+    return parts
+
+
+def build_luxe():
+    """Licorice Luxe: long and low, side pods, long nose, a rear wing on struts."""
+    parts = []
+    P = parts.append
+    for sx in (-1, 1):
+        wheel(P, f"Rear{sx}", 0.46, 0.21, (sx * 0.94, -0.85, 0.46), 1.22, 0.22)
+        wheel(P, f"Front{sx}", 0.32, 0.14, (sx * 0.84, 1.40, 0.32), 1.1, 0.15)
+    P(box("Chassis", (1.24, 2.90, 0.34), (0, 0.15, 0.48), "body", bevel=0.16, segs=6, stripe=("white", 0.10), tint="kart"))
+    P(box("Nose", (0.78, 0.86, 0.22), (0, 1.86, 0.37), "body", bevel=0.10, segs=5, stripe=("white", 0.10), tint="kart"))
+    for sx in (-1, 1):
+        P(capsule(f"Pod{sx}", (sx * 0.78, -0.60, 0.52), (sx * 0.78, 0.85, 0.50), 0.19, "body", tint="kart"))
+    P(flat_ring("CockpitRim", 0.46, 0.065, (0, -0.12, 0.68), (1.0, 1.25, 1.0), "white"))
+    # Rear wing on two struts, with cream end plates.
+    P(box("Wing", (1.78, 0.36, 0.08), (0, -1.40, 1.20), "body", bevel=0.03, segs=3, tint="kart"))
+    for sx in (-1, 1):
+        P(box(f"EndPlate{sx}", (0.06, 0.44, 0.30), (sx * 0.90, -1.40, 1.12), "white", bevel=0.025, segs=3))
+        P(cyl(f"Strut{sx}", 0.04, 0.56, (sx * 0.34, -1.36, 0.92), (0, 0, 0), "chrome", outline=0.014))
+        P(capsule(f"TailLight{sx}", (sx * 0.22, -1.30, 0.52), (sx * 0.52, -1.28, 0.52), 0.06, "lemon", outline=0.018))
+        P(cyl(f"Exhaust{sx}", 0.065, 0.30, (sx * 0.16, -1.32, 0.30), R90X, "chrome", bevel=0.02, outline=0.02))
+        P(capsule(f"HeadLight{sx}", (sx * 0.12, 2.27, 0.40), (sx * 0.30, 2.20, 0.40), 0.05, "lemon", outline=0.016))
+    steering_wheel(P)
+    return parts
+
+
+BUILDERS = {"tub": build_tub, "scooter": build_scooter, "buggy": build_buggy, "pod": build_pod, "luxe": build_luxe}
+
+
+def build_rider():
+    parts = []
+    P = parts.append
+    R90X_ = R90X
     # Rider: chibi proportions, big helmet.
-    P(ball("Torso", 0.40, (0, -0.15, 1.10), "aqua", scale=(1.0, 0.85, 1.05)))
+    P(ball("Torso", 0.40, SEAT, "aqua", scale=(1.0, 0.85, 1.05)))
     # Left arm on the wheel, right arm up waving a lollipop.
     P(capsule("ArmL", (-0.34, -0.08, 1.24), (-0.22, 0.28, 1.06), 0.11, "aqua"))
     P(capsule("ArmR", (0.34, -0.10, 1.28), (0.70, -0.05, 1.70), 0.11, "aqua"))
     P(ball("Glove", 0.13, (0.74, -0.05, 1.78), "white"))
     P(cyl("LollyStick", 0.03, 0.55, (0.78, -0.05, 2.04), (0, math.radians(-8), 0), "white", outline=0.015))
-    P(cyl("Lolly", 0.25, 0.08, (0.82, -0.06, 2.38), R90X, "lemon", bevel=0.03))
-    P(torus("LollySwirl", 0.14, 0.035, (0.82, -0.115, 2.38), R90X, "body", outline=0.0))
+    P(cyl("Lolly", 0.25, 0.08, (0.82, -0.06, 2.38), R90X_, "lemon", bevel=0.03))
+    P(torus("LollySwirl", 0.14, 0.035, (0.82, -0.115, 2.38), R90X_, "body", outline=0.0))
     P(ball("LollyDot", 0.05, (0.82, -0.12, 2.38), "body", outline=0.0))
-    P(torus("LollySwirlF", 0.14, 0.035, (0.82, -0.005, 2.38), R90X, "body", outline=0.0))
+    P(torus("LollySwirlF", 0.14, 0.035, (0.82, -0.005, 2.38), R90X_, "body", outline=0.0))
     P(ball("LollyDotF", 0.05, (0.82, 0.0, 2.38), "body", outline=0.0))
     # Helmet: mint dome, cream racing stripe front-to-back, pink ear pads, lemon pompom.
     P(ball("Helmet", 0.56, (0, -0.12, 1.80), "mint", scale=(1.0, 0.98, 0.95), stripe=("white", 0.11), tint="helmet"))
@@ -436,12 +583,12 @@ def build():
     P(ball("Mouth", 0.07, (0, 0.455, 1.64), "ink", scale=(1.0, 0.3, 0.6), outline=0.0))
     P(ball("Tongue", 0.035, (0, 0.472, 1.625), "body", scale=(1.0, 0.3, 0.6), outline=0.0))
     P(torus("MouthO", 0.035, 0.013, (0, 0.455, 1.63), (math.radians(90), 0, 0), "ink", outline=0.0))
-
-    # Front: headlights and a cream bumper on the nose.
-    for sx in (-1, 1):
-        P(cyl(f"HeadLight{sx}", 0.10, 0.05, (sx * 0.33, 1.61, 0.44), R90X, "lemon", bevel=0.02, outline=0.02))
-    P(box("FrontBumper", (0.90, 0.12, 0.12), (0, 1.62, 0.29), "white", bevel=0.05, segs=4))
     return parts
+
+
+def build(body="tub"):
+    """The body's parts, then the rider's (the tub kept its original part order: body first)."""
+    return BUILDERS[body]() + build_rider()
 
 
 def light_and_camera(parts):
@@ -517,10 +664,9 @@ def rig():
     rigs["lolly"] = pivot("LollyGrip", (0.76, -0.05, 1.80), pick("LollyStick", "Lolly", "LollySwirl", "LollyDot", "LollySwirlF", "LollyDotF"))
     rigs["lolly"].parent = rigs["arm"]
     rigs["lolly"].matrix_parent_inverse = rigs["arm"].matrix_world.inverted()
-    for n in ("Rear", "Front"):
-        for sx in (-1, 1):
-            w, h = O[f"Wheel{n}{sx}"], O[f"Hub{n}{sx}"]
-            rigs["wheels"].append(pivot(f"Axle{n}{sx}", w.location.copy(), [w, h]))
+    for w in [o for o in O if o.name.startswith("Wheel")]:
+        suffix = w.name[len("Wheel"):]
+        rigs["wheels"].append(pivot(f"Axle{suffix}", w.location.copy(), [w] + pick(f"Hub{suffix}")))
     return rigs
 
 
@@ -537,12 +683,21 @@ def pose(rigs, t):
         a.rotation_euler = (spin, 0, 0)
 
 
-def render_frames(out_dir, rigs):
+def kart_name(body):
+    """Sprite name stem of a body's drive loop; the tub keeps the pre-bodies name."""
+    return "kart_classic" if body == "tub" else f"kart_{body}"
+
+
+def hero_name(body, mood):
+    return f"hero_{mood}" if body == "tub" else f"hero_{body}_{mood}"
+
+
+def render_frames(out_dir, rigs, body="tub", frames=None):
     os.makedirs(out_dir, exist_ok=True)
     paths = []
-    for i in range(FRAMES):
+    for i in range(frames or FRAMES):
         pose(rigs, i / FRAMES)
-        path = os.path.join(out_dir, f"kart_classic_{PASS}_{i:02d}.png")
+        path = os.path.join(out_dir, f"{kart_name(body)}_{PASS}_{i:02d}.png")
         bpy.context.scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
         paths.append(path)
@@ -646,7 +801,7 @@ def pose_hero(rigs, cam, i, mood):
             O[n].scale = (1, 1, 1)
 
 
-def render_hero(out_dir, rigs, parts, mood):
+def render_hero(out_dir, rigs, parts, mood, body="tub", frames=None):
     sc = bpy.context.scene
     game_cam = sc.camera
     cam = bpy.data.objects.get("HeroCam") or hero_camera(parts)
@@ -659,9 +814,9 @@ def render_hero(out_dir, rigs, parts, mood):
     key.rotation_quaternion = Vector(HERO_LIGHT).normalized().to_track_quat("-Z", "Y")
     os.makedirs(out_dir, exist_ok=True)
     paths = []
-    for i in range(HERO_FRAMES):
+    for i in range(frames or HERO_FRAMES):
         pose_hero(rigs, cam, i, mood)
-        path = os.path.join(out_dir, f"hero_{mood}_{PASS}_{i:02d}.png")
+        path = os.path.join(out_dir, f"{hero_name(body, mood)}_{PASS}_{i:02d}.png")
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
         paths.append(path)
@@ -675,33 +830,39 @@ def render_hero(out_dir, rigs, parts, mood):
     return paths
 
 
-def main(do_render=True, passes=PASSES):
+def main(do_render=True, passes=PASSES, body="tub", frames=None, moods=("happy", "dizzy")):
     global PASS
     rigs = parts = None
     for which in passes:
         PASS = which
         reset()
-        parts = build()
+        parts = build(body)
         light_and_camera(parts)
         rigs = rig()
         set_mood("happy")
         if not do_render:
             continue
         out = args_out()
-        for p in render_frames(out, rigs):
+        for p in render_frames(out, rigs, body, frames):
             print("[kart3d] wrote", p)
-        for mood in ("happy", "dizzy"):
-            render_hero(out, rigs, parts, mood)
+        for mood in moods:
+            render_hero(out, rigs, parts, mood, body, frames)
             print("[kart3d] wrote hero", mood, PASS)
     return rigs, parts
 
 
-def args_passes():
+def arg(flag, default=None):
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    if "--passes" in argv:
-        return tuple(argv[argv.index("--passes") + 1].split(","))
-    return PASSES
+    return argv[argv.index(flag) + 1] if flag in argv else default
+
+
+def args_passes():
+    v = arg("--passes")
+    return tuple(v.split(",")) if v else PASSES
 
 
 if __name__ == "__main__":
-    main(do_render="--no-render" not in sys.argv, passes=args_passes())
+    # --body tub|scooter|buggy|pod|luxe   --frames N (first N frames only, for previews)
+    # --moods happy,dizzy
+    main(do_render="--no-render" not in sys.argv, passes=args_passes(), body=arg("--body", "tub"),
+         frames=int(arg("--frames", 0)) or None, moods=tuple(arg("--moods", "happy,dizzy").split(",")))
