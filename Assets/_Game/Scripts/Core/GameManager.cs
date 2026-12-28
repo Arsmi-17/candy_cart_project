@@ -58,6 +58,8 @@ namespace CandyKart.Core
         private float _runStartedAt;
         private float _taffyScale = 1f;
         private readonly PowerUpState _powerUps = new PowerUpState();
+        /// <summary>The kart body this run plays with: its perk (PerkRules). Read at StartRun.</summary>
+        private ShopCatalog.ItemDef _body;
 
         // --- run state -------------------------------------------------------
 
@@ -267,6 +269,7 @@ namespace CandyKart.Core
             _lessonScale = 1f;
             _taffyScale = 1f;
             _powerUps.Clear();
+            _body = KartAppearance.EquippedBody;
             NewRandom(seed);
             _runSpeed = config.StartSpeed;
             _surgeLeft = 0f;
@@ -511,7 +514,7 @@ namespace CandyKart.Core
                 if (GameConfig.GrowsCombo(grade)) Combo++;
                 BestMultiplierThisRun = Mathf.Max(BestMultiplierThisRun, Multiplier);
 
-                coins = config.CoinsForGate(Gates) * CoinMultiplier;
+                coins = PerkRules.Coins(config.CoinsForGate(Gates) * CoinMultiplier, _body);
                 CoinsThisRun += coins;
                 SaveSystem.Profile.AddCoins(coins);
 
@@ -630,7 +633,7 @@ namespace CandyKart.Core
         public void CollectGumdrop()
         {
             if (_state != GameState.Playing || powerUpSet == null) return;
-            int coins = powerUpSet.CoinsPerGumdrop * CoinMultiplier;
+            int coins = PerkRules.Coins(powerUpSet.CoinsPerGumdrop * CoinMultiplier, _body);
             CoinsThisRun += coins;
             SaveSystem.Profile.AddCoins(coins);
             GameEvents.RaiseGumdropCollected(coins);
@@ -642,7 +645,7 @@ namespace CandyKart.Core
         {
             if (_state != GameState.Playing || def == null) return;
             float bonus = ShopRules.BonusSeconds(SaveSystem.Profile, shopCatalog, def.kind);
-            _powerUps.Activate(def.kind, def.duration + bonus);
+            _powerUps.Activate(def.kind, PerkRules.Duration(def.kind, def.duration + bonus, _body));
 
             if (def.kind == PowerUpKind.Specs)
             {
@@ -659,14 +662,22 @@ namespace CandyKart.Core
         }
 
         /// <summary>
-        /// Puts up a Sprinkle Shield bought in the shop as the run starts. One per run; it is spent
-        /// (and saved) the moment it goes up, so quitting the run does not hand it back.
+        /// Puts up a Sprinkle Shield as the run starts: free with the Bubble Pod's perk, otherwise
+        /// one bought in the shop. A bought one is spent (and saved) the moment it goes up, so
+        /// quitting the run does not hand it back; with the pod's own shield up, none is spent.
         /// </summary>
         private void UseHeadStartShield()
         {
             PlayerProfile profile = SaveSystem.Profile;
             PowerUpSet.PowerUpDef shield = powerUpSet != null ? powerUpSet.Find(PowerUpKind.Shield) : null;
-            if (profile.HeadStartShields <= 0 || shield == null) return;
+            if (shield == null) return;
+            if (PerkRules.StartsShielded(_body))
+            {
+                _powerUps.Activate(PowerUpKind.Shield, 0f);
+                GameEvents.RaisePowerUpCollected(shield);
+                return;
+            }
+            if (profile.HeadStartShields <= 0) return;
 
             profile.HeadStartShields--;
             SaveSystem.Save();

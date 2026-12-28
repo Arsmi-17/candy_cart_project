@@ -7,8 +7,8 @@ namespace CandyKart.Gameplay
     /// <summary>
     /// Dresses the in-game kart in the equipped (or previewed) look. The frames are the detail
     /// pass with the tint mask as a secondary texture, drawn by "Candy Kart/Kart Tint (Sprite)";
-    /// this sets the body and helmet colours through a property block, and the exhaust's
-    /// particle and colours from the trail.
+    /// this sets the body and helmet colours through a property block, the body's drive loop
+    /// (KartBodySet), and the exhaust's particle and colours from the trail.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class KartLook : MonoBehaviour
@@ -22,14 +22,20 @@ namespace CandyKart.Gameplay
         [Tooltip("Particle used when the trail has none of its own (the starter puffs).")]
         [SerializeField] private Sprite defaultParticle;
 
+        [Tooltip("Every body's drive loop: the equipped body's plays on this renderer.")]
+        [SerializeField] private KartBodySet bodies;
+
         private SpriteRenderer _renderer;
         private MaterialPropertyBlock _block;
         private ShopCatalog.ItemDef _trailShown;
+        private KartBodySet.BodyArt _bodyShown;
+        private SpriteFrameAnimator _frames;
         private bool _trailApplied;
 
         private void Awake()
         {
             _renderer = GetComponent<SpriteRenderer>();
+            _frames = GetComponent<SpriteFrameAnimator>();
             _block = new MaterialPropertyBlock();
         }
 
@@ -50,6 +56,14 @@ namespace CandyKart.Gameplay
             _block.SetColor(KartColorId, look.Kart);
             _block.SetColor(HelmetColorId, look.Helmet);
             _renderer.SetPropertyBlock(_block);
+
+            KartBodySet.BodyArt art = bodies != null ? bodies.Find(look.BodyId) : null;
+            if (art != null && art != _bodyShown && art.driveFrames.Length > 0)
+            {
+                _bodyShown = art;
+                if (_frames != null) _frames.SetFrames(art.driveFrames);
+                else _renderer.sprite = art.driveFrames[0];
+            }
 
             if (_trailApplied && look.Trail == _trailShown) return;
             _trailShown = look.Trail;

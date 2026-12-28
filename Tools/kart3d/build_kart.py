@@ -586,9 +586,16 @@ def build_rider():
     return parts
 
 
+RIDER_NAMES = set()
+
+
 def build(body="tub"):
     """The body's parts, then the rider's (the tub kept its original part order: body first)."""
-    return BUILDERS[body]() + build_rider()
+    kart = BUILDERS[body]()
+    rider = build_rider()
+    RIDER_NAMES.clear()
+    RIDER_NAMES.update(o.name for o in rider)
+    return kart + rider
 
 
 def light_and_camera(parts):
@@ -607,27 +614,16 @@ def light_and_camera(parts):
     cam = bpy.data.objects.new("Cam", cam_d)
     sc.collection.objects.link(cam)
     sc.camera = cam
-    el = math.radians(CAM_ELEVATION_DEG)
-    view = Vector((0, math.cos(el), -math.sin(el)))  # camera looks forward (+Y) and down
+    view = drive_view()
     cam.rotation_mode = "QUATERNION"
     cam.rotation_quaternion = view.to_track_quat("-Z", "Y")
 
-    # Fit: project every evaluated vertex into camera space and frame it with a margin.
-    dg = bpy.context.evaluated_depsgraph_get()
+    # Fit: every body shares one frame (frames.json), so the rider is the same size in all of them.
     right = cam.rotation_quaternion @ Vector((1, 0, 0))
     up = cam.rotation_quaternion @ Vector((0, 1, 0))
-    xs, ys = [], []
-    for o in parts:
-        ev = o.evaluated_get(dg)
-        me = ev.to_mesh()
-        mw = o.matrix_world
-        for v in me.vertices:
-            w = mw @ v.co
-            xs.append(w.dot(right))
-            ys.append(w.dot(up))
-        ev.to_mesh_clear()
-    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    x0, x1, y0, y1 = shared_extents("drive") or extents(parts, cam.rotation_quaternion)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    w, h = x1 - x0, y1 - y0
     aspect = RENDER_PX[0] / RENDER_PX[1]
     margin = 1.16  # head-room for the waving arm
     # ortho_scale spans the longer side of the frame.
@@ -636,6 +632,59 @@ def light_and_camera(parts):
     cam.location = centre - view * 20.0
     cam_d.clip_end = 100
     return cam
+
+
+FRAMES_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd(),
+                           "frames.json")
+
+
+def drive_view():
+    el = math.radians(CAM_ELEVATION_DEG)
+    return Vector((0, math.cos(el), -math.sin(el)))  # camera looks forward (+Y) and down
+
+
+def extents(parts, quat):
+    """(min x, max x, min y, max y) of the parts' evaluated vertices in a camera's right/up axes."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    right = quat @ Vector((1, 0, 0))
+    up = quat @ Vector((0, 1, 0))
+    xs, ys = [], []
+    for o in parts:
+        if o.name not in bpy.data.objects:
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        for v in me.vertices:
+            w = o.matrix_world @ v.co
+            xs.append(w.dot(right))
+            ys.append(w.dot(up))
+        ev.to_mesh_clear()
+    return min(xs), max(xs), min(ys), max(ys)
+
+
+def shared_extents(view):
+    import json
+    if not os.path.exists(FRAMES_JSON):
+        return None
+    return tuple(json.load(open(FRAMES_JSON))[view])
+
+
+def measure_frames():
+    """Builds every body, unions their extents per view and writes frames.json."""
+    import json
+    union = {}
+    views = {"drive": drive_view().to_track_quat("-Z", "Y"),
+             "hero": Vector(HERO_VIEW).normalized().to_track_quat("-Z", "Y")}
+    for body in BODIES:
+        reset()
+        parts = build(body)
+        for name, quat in views.items():
+            e = extents(parts, quat)
+            u = union.get(name)
+            union[name] = e if u is None else (min(u[0], e[0]), max(u[1], e[1]), min(u[2], e[2]), max(u[3], e[3]))
+            print(f"[kart3d] {body} {name}: " + ", ".join(f"{v:.3f}" for v in e))
+    json.dump({k: [round(v, 4) for v in e] for k, e in union.items()}, open(FRAMES_JSON, "w"), indent=2)
+    print("[kart3d] wrote", FRAMES_JSON, union)
 
 
 def pivot(name, loc, children):
@@ -736,22 +785,11 @@ def hero_camera(parts):
     view = Vector(HERO_VIEW).normalized()
     cam.rotation_mode = "QUATERNION"
     cam.rotation_quaternion = view.to_track_quat("-Z", "Y")
-    dg = bpy.context.evaluated_depsgraph_get()
     right = cam.rotation_quaternion @ Vector((1, 0, 0))
     up = cam.rotation_quaternion @ Vector((0, 1, 0))
-    xs, ys = [], []
-    for o in parts:
-        if o.name not in bpy.data.objects:
-            continue
-        ev = o.evaluated_get(dg)
-        me = ev.to_mesh()
-        for v in me.vertices:
-            w = o.matrix_world @ v.co
-            xs.append(w.dot(right))
-            ys.append(w.dot(up))
-        ev.to_mesh_clear()
-    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    x0, x1, y0, y1 = shared_extents("hero") or extents(parts, cam.rotation_quaternion)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    w, h = x1 - x0, y1 - y0
     aspect = HERO_PX[0] / HERO_PX[1]
     cam_d.ortho_scale = (max(w / aspect, h) if aspect < 1 else max(w, h * aspect)) * 1.22
     cam.location = right * cx + up * cy - view * 20.0
@@ -760,7 +798,8 @@ def hero_camera(parts):
     return cam
 
 
-def pose_hero(rigs, cam, i, mood):
+def pose_hero(rigs, cam, i, mood, fixed=False):
+    """fixed=True (layered heroes): the camera never moves; the hop and the roll are done in the UI."""
     tau = 2 * math.pi
     t = i / HERO_FRAMES
     up = cam.rotation_quaternion @ Vector((0, 1, 0))
@@ -770,8 +809,9 @@ def pose_hero(rigs, cam, i, mood):
     O = bpy.data.objects
     if mood == "happy":
         w = 2 * tau * t                                    # two bob / wave cycles per loop
-        cam.location = base - up * HERO_BOUNCE * abs(math.sin(w))  # kart hops = camera dips
-        cam.rotation_quaternion = Vector(HERO_VIEW).normalized().to_track_quat("-Z", "Y")
+        if not fixed:
+            cam.location = base - up * HERO_BOUNCE * abs(math.sin(w))  # kart hops = camera dips
+            cam.rotation_quaternion = Vector(HERO_VIEW).normalized().to_track_quat("-Z", "Y")
         head.location.z = 1.32 + HEAD_BOB * math.sin(w)
         head.rotation_euler = (0, math.radians(HEAD_ROLL_DEG) * math.sin(w), math.radians(4) * math.sin(w * 0.5))
         rigs["arm"].rotation_euler = (0, math.radians(HERO_WAVE_DEG) * math.sin(w + 0.6), 0)
@@ -789,8 +829,9 @@ def pose_hero(rigs, cam, i, mood):
         roll = math.radians(7) + math.radians(3) * math.sin(w)          # kart slumped on one side
         q = Vector(HERO_VIEW).normalized().to_track_quat("-Z", "Y")
         from mathutils import Quaternion
-        cam.rotation_quaternion = Quaternion(fwd, roll) @ q
-        cam.location = base
+        if not fixed:
+            cam.rotation_quaternion = Quaternion(fwd, roll) @ q
+            cam.location = base
         head.location.z = 1.28
         head.rotation_euler = (math.radians(7) * math.sin(w), math.radians(7) * math.cos(w), math.radians(5) * math.sin(w))
         rigs["arm"].rotation_euler = (0, math.radians(62) + math.radians(5) * math.sin(w + 1.0), 0)
@@ -830,6 +871,89 @@ def render_hero(out_dir, rigs, parts, mood, body="tub", frames=None):
     return paths
 
 
+# --- Layered heroes ------------------------------------------------------------------------------
+# One driver loop per mood, shared by every body, plus per body: one still of the kart (the back
+# layer; the front layer is cut from it in finish_sprite.py) and a few occlusion samples, which
+# are the rider rendered with the kart as a holdout. Rider coverage minus that = where the kart
+# hides the rider = where the kart's front layer goes.
+OCCLUSION_FRAMES = (0, 4, 8, 12, 16, 20)
+
+
+def hero_setup(body):
+    reset()
+    parts = build(body)
+    light_and_camera(parts)
+    rigs = rig()
+    sc = bpy.context.scene
+    cam = hero_camera(parts)
+    sc.camera = cam
+    sc.render.resolution_x, sc.render.resolution_y = HERO_PX
+    key = bpy.data.objects["Key"]
+    key.rotation_quaternion = Vector(HERO_LIGHT).normalized().to_track_quat("-Z", "Y")
+    set_mood("happy")
+    pose(rigs, 0.0)
+    rider = [o for o in parts if o.name in RIDER_NAMES]
+    kart = [o for o in parts if o.name not in RIDER_NAMES]
+    return rigs, cam, rider, kart
+
+
+def shoot(out_dir, name):
+    path = os.path.join(out_dir, name + ".png")
+    bpy.context.scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    return path
+
+
+def render_hero_layers(out_dir, body, passes, driver=False, frames=None, moods=("happy", "dizzy")):
+    global PASS
+    os.makedirs(out_dir, exist_ok=True)
+    for which in passes:
+        PASS = which
+        rigs, cam, rider, kart = hero_setup(body)
+        # Back layer: the kart alone (wheels at rest).
+        for o in rider:
+            o.hide_render = True
+        print("[kart3d] wrote", shoot(out_dir, f"hero_{body}_body_{PASS}"))
+        for o in rider:
+            o.hide_render = False
+        set_mood("happy")   # un-hiding the rider showed both faces; put the happy one back
+        # Shared driver loops: the rider alone.
+        if driver:
+            for o in kart:
+                o.hide_render = True
+            for mood in moods:
+                set_mood(mood)
+                for i in range(frames or HERO_FRAMES):
+                    pose_hero(rigs, cam, i, mood, fixed=True)
+                    shoot(out_dir, f"hero_driver_{mood}_{PASS}_{i:02d}")
+                set_mood("happy")
+                for n in ("EyeL", "EyeR"):
+                    bpy.data.objects[n].scale = (1, 1, 1)
+                print("[kart3d] wrote driver", mood, PASS)
+            for o in kart:
+                o.hide_render = False
+        # Occlusion samples (raw only): the rider with the kart as a holdout. First a full frame
+        # (rider + kart, happy frame 0), which finish_sprite.py checks the stacked layers against.
+        if PASS == "raw":
+            pose_hero(rigs, cam, 0, "happy", fixed=True)
+            shoot(out_dir, f"hero_{body}_full_{PASS}")
+            bpy.context.scene.eevee.taa_render_samples = 16
+            for o in kart:
+                mats = o.data.materials
+                mats[0] = holdout_mat()
+                if len(mats) > 1:
+                    mats[1] = holdout_mat(outline=True)
+            for mood in moods:
+                set_mood(mood)
+                for i in OCCLUSION_FRAMES:
+                    pose_hero(rigs, cam, i, mood, fixed=True)
+                    shoot(out_dir, f"hero_{body}_occl_{mood}_{i:02d}")
+                set_mood("happy")
+                for n in ("EyeL", "EyeR"):
+                    bpy.data.objects[n].scale = (1, 1, 1)
+            print("[kart3d] wrote occlusion", body)
+
+
 def main(do_render=True, passes=PASSES, body="tub", frames=None, moods=("happy", "dizzy")):
     global PASS
     rigs = parts = None
@@ -861,8 +985,14 @@ def args_passes():
     return tuple(v.split(",")) if v else PASSES
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--measure" in sys.argv:
+    measure_frames()
+elif __name__ == "__main__" and "--hero-layers" in sys.argv:
+    # --body X [--driver]: the kart still + occlusion samples, and with --driver the shared loops.
+    render_hero_layers(args_out(), arg("--body", "tub"), args_passes(), driver="--driver" in sys.argv,
+                       frames=int(arg("--frames", 0)) or None)
+elif __name__ == "__main__":
     # --body tub|scooter|buggy|pod|luxe   --frames N (first N frames only, for previews)
     # --moods happy,dizzy
     main(do_render="--no-render" not in sys.argv, passes=args_passes(), body=arg("--body", "tub"),
-         frames=int(arg("--frames", 0)) or None, moods=tuple(arg("--moods", "happy,dizzy").split(",")))
+         frames=int(arg("--frames", 0)) or None, moods=tuple(m for m in arg("--moods", "happy,dizzy").split(",") if m))

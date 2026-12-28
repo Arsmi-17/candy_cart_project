@@ -4,12 +4,33 @@ using UnityEngine;
 
 namespace CandyKart.Data
 {
-    /// <summary>The shop's tabs (Docs/PRODUCTION_PLAN.md 5). Cosmetics carry no stats.</summary>
+    /// <summary>
+    /// What a cosmetic is. Kart = a body (its shape and perk); Paint = the kart's colour, shared by
+    /// every body; Driver = the helmet colour. Values are saved in the catalog asset: append only.
+    /// </summary>
     public enum ShopCategory
     {
         Kart,
         Driver,
         Trail,
+        Paint,
+    }
+
+    /// <summary>
+    /// A kart body's perk. Perks change coins, power-up durations or shields, never points, so the
+    /// leaderboards stay fair (Docs/superpowers/specs/2026-12-28-kart-bodies-design.md).
+    /// </summary>
+    public enum KartPerk
+    {
+        None,
+        /// <summary>Coin Magnet lasts perkValue times as long.</summary>
+        MagnetLonger,
+        /// <summary>Coins from gates and gumdrops times perkValue, rounded up.</summary>
+        CoinBonus,
+        /// <summary>Every run starts with a Sprinkle Shield up.</summary>
+        StartShield,
+        /// <summary>Every timed power-up lasts perkValue times as long.</summary>
+        PowerUpLonger,
     }
 
     /// <summary>Where an item comes from. Only shop items can be bought with coins.</summary>
@@ -27,15 +48,38 @@ namespace CandyKart.Data
     /// </summary>
     public static class StarterItems
     {
-        public const string Kart = "kart_classic";
+        public const string Kart = "body_tub";
+        public const string Paint = "kart_classic";
         public const string Driver = "driver_mascot";
         public const string Trail = "trail_none";
+
+        public static readonly ShopCategory[] Categories =
+            { ShopCategory.Kart, ShopCategory.Paint, ShopCategory.Driver, ShopCategory.Trail };
 
         public static string For(ShopCategory category) => category switch
         {
             ShopCategory.Kart => Kart,
+            ShopCategory.Paint => Paint,
             ShopCategory.Driver => Driver,
             _ => Trail,
+        };
+
+        public static bool IsStarter(string id) => id == Kart || id == Paint || id == Driver || id == Trail;
+    }
+
+    /// <summary>
+    /// Before kart bodies (profile v3 and older) every kart was the one body in a colour. Those ids
+    /// are paints now; each also stands for the body its colour was sold on, which old owners keep.
+    /// </summary>
+    public static class LegacyKarts
+    {
+        public static string BodyOf(string legacyKartId) => legacyKartId switch
+        {
+            "kart_sky" or "kart_minty" => "body_scooter",
+            "kart_berry" => "body_buggy",
+            "kart_mochi" or "kart_plum" => "body_pod",
+            "kart_licorice" or "kart_sugarstar" => "body_luxe",
+            _ => StarterItems.Kart,
         };
     }
 
@@ -60,9 +104,10 @@ namespace CandyKart.Data
             [Tooltip("Player level at which the item can be bought. 1 = from the start.")]
             [Min(1)] public int unlockLevel = 1;
 
-            [Tooltip("Karts: the body colour. Drivers: the helmet colour. Trails: the main particle colour.")]
+            [Tooltip("Paints: the body colour. Drivers: the helmet colour. Trails: the main particle colour. " +
+                     "Karts: the card's backdrop.")]
             public Color primary = Color.white;
-            [Tooltip("Karts: the trim. Drivers: the helmet stripe. Trails: the second particle colour.")]
+            [Tooltip("Paints: the trim. Drivers: the helmet stripe. Trails: the second particle colour.")]
             public Color secondary = Color.white;
             [Tooltip("Card art. Empty until the tintable renders exist; the card tints its kart instead.")]
             public Sprite icon;
@@ -71,6 +116,15 @@ namespace CandyKart.Data
             [Tooltip("Trails only: every particle a random hue (at the primary colour's saturation " +
                      "and brightness) instead of primary to secondary.")]
             public bool rainbow;
+
+            [Tooltip("Karts only: the body's perk. Never anything that changes points.")]
+            public KartPerk perk;
+            [Tooltip("Karts only: the perk's multiplier (1.3 = 30% longer / more). Unused by StartShield.")]
+            public float perkValue = 1f;
+            [Tooltip("Karts only: the perk's short name on the card, e.g. GUMDROP GRABBER.")]
+            public string perkName;
+            [Tooltip("Karts only: one line on what the perk does, for the preview.")]
+            public string perkLine;
         }
 
         [Serializable]

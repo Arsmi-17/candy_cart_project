@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using CandyKart.Data;
 
@@ -21,8 +22,11 @@ namespace CandyKart.Systems
         /// 3 (2026-12-28): progression and the shop. Lifetime XP, one owned-items list for every
         /// tab (v2's <see cref="OwnedKartIds"/> is folded into it), an equipped item per tab, power-up
         /// upgrade levels and head-start shields.
+        /// 4 (2026-12-28): kart bodies. The old kart ids are paints now (<see cref="EquippedPaintId"/>);
+        /// <see cref="EquippedKartId"/> holds a body, and every old kart owned grants its body
+        /// (<see cref="LegacyKarts"/>).
         /// </remarks>
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         [SerializeField] private int version = CurrentVersion;
 
@@ -58,7 +62,10 @@ namespace CandyKart.Systems
         [Header("Collection")]
         [Tooltip("Ids of every cosmetic the player owns, all tabs. The starter items are always owned.")]
         public List<string> OwnedItemIds = new List<string>();
+        [Tooltip("The kart body (shape and perk).")]
         public string EquippedKartId = StarterItems.Kart;
+        [Tooltip("The kart's colour, shared by every body.")]
+        public string EquippedPaintId = StarterItems.Paint;
         public string EquippedDriverId = StarterItems.Driver;
         public string EquippedTrailId = StarterItems.Trail;
 
@@ -90,14 +97,12 @@ namespace CandyKart.Systems
         }
 
         public bool Owns(string itemId) =>
-            !string.IsNullOrEmpty(itemId) && (OwnedItemIds.Contains(itemId) || IsStarter(itemId));
-
-        private static bool IsStarter(string id) =>
-            id == StarterItems.Kart || id == StarterItems.Driver || id == StarterItems.Trail;
+            !string.IsNullOrEmpty(itemId) && (OwnedItemIds.Contains(itemId) || StarterItems.IsStarter(itemId));
 
         public string EquippedId(ShopCategory category) => category switch
         {
             ShopCategory.Kart => EquippedKartId,
+            ShopCategory.Paint => EquippedPaintId,
             ShopCategory.Driver => EquippedDriverId,
             _ => EquippedTrailId,
         };
@@ -107,6 +112,7 @@ namespace CandyKart.Systems
             switch (category)
             {
                 case ShopCategory.Kart: EquippedKartId = id; break;
+                case ShopCategory.Paint: EquippedPaintId = id; break;
                 case ShopCategory.Driver: EquippedDriverId = id; break;
                 default: EquippedTrailId = id; break;
             }
@@ -136,6 +142,7 @@ namespace CandyKart.Systems
             // v1 -> v2 needs nothing moved: the new fields deserialise as zero and false, and
             // BestScore already holds the most gates. A v1 player has met lying signs, though.
             if (version < 2 && RunsPlayed > 0) HasSeenLieTip = true;
+            bool before4 = version < 4;
 
             version = CurrentVersion;
             coins = Mathf.Max(0, coins);
@@ -159,7 +166,24 @@ namespace CandyKart.Systems
             }
             OwnedKartIds ??= new List<string>();
             OwnedItemIds.RemoveAll(string.IsNullOrEmpty);
-            foreach (ShopCategory category in new[] { ShopCategory.Kart, ShopCategory.Driver, ShopCategory.Trail })
+
+            // v3 -> v4: the equipped kart was a colour; it becomes the paint, and its body is
+            // equipped. Every old kart owned also grants the body it was sold on.
+            if (before4)
+            {
+                EquippedPaintId = string.IsNullOrEmpty(EquippedKartId) ? StarterItems.Paint : EquippedKartId;
+                EquippedKartId = LegacyKarts.BodyOf(EquippedPaintId);
+                foreach (string id in OwnedItemIds.ToArray())
+                {
+                    if (!id.StartsWith("kart_")) continue;
+                    string body = LegacyKarts.BodyOf(id);
+                    if (!OwnedItemIds.Contains(body)) OwnedItemIds.Add(body);
+                }
+                if (!Owns(EquippedPaintId)) EquippedPaintId = StarterItems.Paint;
+                if (!Owns(EquippedKartId)) EquippedKartId = StarterItems.Kart;
+            }
+
+            foreach (ShopCategory category in StarterItems.Categories)
             {
                 string starter = StarterItems.For(category);
                 if (!OwnedItemIds.Contains(starter)) OwnedItemIds.Add(starter);

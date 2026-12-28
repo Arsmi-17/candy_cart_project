@@ -24,6 +24,19 @@ namespace CandyKart.UI.Kit
 
         private void OnEnable() => _clock = 0f;
 
+        /// <summary>Seconds into the loop (the hero view syncs its hop and roll to it).</summary>
+        public float Phase => frames == null || frames.Length == 0 ? 0f : _clock / frames.Length;
+
+        /// <summary>Swaps the loop, e.g. the shared driver loop for the hero's mood.</summary>
+        public void SetFrames(Sprite[] next)
+        {
+            if (next == null || next.Length == 0 || next == frames) return;
+            frames = next;
+            _clock = Mathf.Repeat(_clock, frames.Length);
+            if (_image == null) _image = GetComponent<Image>();
+            if (_image != null) _image.sprite = frames[Mathf.Min((int)_clock, frames.Length - 1)];
+        }
+
         private void Update()
         {
             if (frames == null || frames.Length == 0 || _image == null) return;
