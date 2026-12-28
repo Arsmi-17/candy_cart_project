@@ -43,7 +43,7 @@ namespace CandyKart.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (path.StartsWith(MaskDir)) continue;
                 string name = Path.GetFileNameWithoutExtension(path);
-                if (!(name.StartsWith("kart_classic") || name.StartsWith("hero_") || name.StartsWith("char_front_"))) continue;
+                if (!(name.StartsWith("kart_") || name.StartsWith("hero_") || name.StartsWith("char_front_"))) continue;
 
                 var mask = AssetDatabase.LoadAssetAtPath<Texture2D>($"{MaskDir}/{name}_mask.png");
                 if (mask == null) { missing++; Debug.LogWarning("[kart-tint] no mask for " + path); continue; }
@@ -83,6 +83,9 @@ namespace CandyKart.EditorTools
         /// <summary>The two materials, created if missing.</summary>
         public static Material SpriteMaterial() => EnsureMaterial(SpriteMaterialPath, SpriteShader);
         public static Material UIMaterial() => EnsureMaterial(UIMaterialPath, UIShader);
+
+        /// <summary>"Candy Kart/Sticker Outline (UI)": the hero driver's run-time sticker border.</summary>
+        public static Material OutlineMaterial() => EnsureMaterial(MaterialDir + "/StickerOutlineUI.mat", "Candy Kart/Sticker Outline (UI)");
 
         private static Material EnsureMaterial(string path, string shaderName)
         {

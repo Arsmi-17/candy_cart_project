@@ -10,8 +10,11 @@ using CandyKart.UI.Kit;
 namespace CandyKart.UI
 {
     /// <summary>
-    /// SHOP (SCREENS.md 8, Docs/PRODUCTION_PLAN.md 5): tabs KARTS / DRIVERS / TRAILS / BOOSTS, a grid
-    /// of cards, and a preview of the chosen card with one action button (buy, equip, upgrade).
+    /// SHOP (SCREENS.md 8, Docs/PRODUCTION_PLAN.md 5): tabs KARTS / TRAILS / BOOSTS, a grid of cards,
+    /// and a preview of the chosen card with one action button (buy, equip, upgrade). On KARTS the
+    /// cards are the kart bodies (shape + perk) and the preview has two rows of colour swatches,
+    /// KART (paints) and DRIVER (helmet colours), both shared by every body; the action button
+    /// acts on whatever was tapped last: a body, a paint or a driver colour.
     /// The rules live in <see cref="ShopRules"/>; this screen only shows them and saves.
     ///
     /// Cards are instances of the Panel_ShopCard kit prefab, one per catalog entry, made when a
@@ -19,7 +22,7 @@ namespace CandyKart.UI
     /// </summary>
     public sealed class ShopScreen : UIScreen
     {
-        private enum Tab { Karts, Drivers, Trails, Boosts }
+        private enum Tab { Karts, Trails, Boosts }
 
         /// <summary>Card key for the head-start shield consumable.</summary>
         private sealed class HeadStartKey { }
@@ -32,10 +35,10 @@ namespace CandyKart.UI
         [SerializeField] private TMP_Text coinsLabel;
         [SerializeField] private TMP_Text levelLabel;
 
-        [Header("Tabs (KARTS, DRIVERS, TRAILS, BOOSTS)")]
-        [SerializeField] private Button[] tabButtons = new Button[4];
-        [SerializeField] private Image[] tabFaces = new Image[4];
-        [SerializeField] private GameObject[] tabRings = new GameObject[4];
+        [Header("Tabs (KARTS, TRAILS, BOOSTS)")]
+        [SerializeField] private Button[] tabButtons = new Button[3];
+        [SerializeField] private Image[] tabFaces = new Image[3];
+        [SerializeField] private GameObject[] tabRings = new GameObject[3];
 
         [Header("Grid")]
         [SerializeField] private ShopCardView cardPrefab;
@@ -46,7 +49,8 @@ namespace CandyKart.UI
         [SerializeField] private float cardAspect = 1.18f;
 
         [Header("Preview")]
-        [SerializeField] private KartLookImage previewKart;
+        [Tooltip("Follows the equipped look with the shop's previews laid over it.")]
+        [SerializeField] private KartHeroView previewKart;
         [SerializeField] private Image previewIcon;
         [SerializeField] private Image previewIconSecond;
         [Tooltip("Trail puffs sit behind the kart, at these points (fractions of the art area), this much smaller.")]
@@ -60,6 +64,13 @@ namespace CandyKart.UI
         [SerializeField] private Image actionIcon;
         [SerializeField] private Sprite coinIcon;
 
+        [Header("Colour swatches (KARTS tab)")]
+        [Tooltip("Shown on the KARTS tab only.")]
+        [SerializeField] private GameObject swatches;
+        [SerializeField] private SwatchView swatchPrefab;
+        [SerializeField] private Transform paintRow;
+        [SerializeField] private Transform driverRow;
+
         [Header("Copy")]
         [SerializeField] private string headStartTitle = "HEAD START";
         [SerializeField, TextArea] private string headStartText =
@@ -68,6 +79,7 @@ namespace CandyKart.UI
         [SerializeField] private string boostMaxedFormat = "{0} lasts {1}s. Fully upgraded!";
 
         private readonly List<ShopCardView> _cards = new List<ShopCardView>();
+        private readonly List<SwatchView> _swatches = new List<SwatchView>();
         private readonly List<ShopCatalog.ItemDef> _items = new List<ShopCatalog.ItemDef>();
         private Tab _tab;
         private object _chosen;
@@ -127,7 +139,9 @@ namespace CandyKart.UI
             }
 
             _chosen = null;
+            KartAppearance.ClearPreview();
             BuildCards();
+            BuildSwatches();
             if (scroll != null) scroll.verticalNormalizedPosition = 1f;
 
             // Start on what is equipped, so the preview shows the kart as it is.
@@ -154,6 +168,35 @@ namespace CandyKart.UI
             }
         }
 
+        private void BuildSwatches()
+        {
+            foreach (SwatchView s in _swatches) if (s != null) Destroy(s.gameObject);
+            _swatches.Clear();
+            bool karts = _tab == Tab.Karts && Catalog != null && swatchPrefab != null;
+            if (swatches != null) swatches.SetActive(karts);
+            if (!karts) return;
+            foreach (ShopCatalog.ItemDef paint in Catalog.ItemsIn(ShopCategory.Paint, _items)) AddSwatch(paint, paintRow);
+            foreach (ShopCatalog.ItemDef helmet in Catalog.ItemsIn(ShopCategory.Driver, _items)) AddSwatch(helmet, driverRow);
+        }
+
+        private void AddSwatch(ShopCatalog.ItemDef item, Transform row)
+        {
+            if (row == null) return;
+            SwatchView s = Instantiate(swatchPrefab, row);
+            s.name = "Swatch " + item.id;
+            s.Clicked += OnSwatchClicked;
+            _swatches.Add(s);
+            s.Show(item, ShopRules.StateOf(SaveSystem.Profile, item, Level));
+        }
+
+        private void OnSwatchClicked(SwatchView swatch)
+        {
+            _chosen = swatch.Item;
+            foreach (ShopCardView c in _cards) c.SetChosen(false);
+            foreach (SwatchView s in _swatches) s.SetChosen(s == swatch);
+            ShowPreview();
+        }
+
         private void AddCard(object key)
         {
             ShopCardView card = Instantiate(cardPrefab, grid.transform);
@@ -173,6 +216,11 @@ namespace CandyKart.UI
             {
                 Fill(card, card.Key);
                 card.SetChosen(card.Key == _chosen);
+            }
+            foreach (SwatchView s in _swatches)
+            {
+                s.Show(s.Item, ShopRules.StateOf(profile, s.Item, Level));
+                s.SetChosen(s.Item == _chosen);
             }
             ShowPreview();
         }
@@ -210,6 +258,7 @@ namespace CandyKart.UI
         {
             _chosen = card.Key;
             foreach (ShopCardView c in _cards) c.SetChosen(c == card);
+            foreach (SwatchView s in _swatches) s.SetChosen(false);
             ShowPreview();
         }
 
@@ -222,13 +271,14 @@ namespace CandyKart.UI
             {
                 case ShopCatalog.ItemDef item:
                 {
-                    KartAppearance.Preview(item);
+                    KartAppearance.Preview(item);   // previews stack: a body, a paint and a driver at once
                     bool trail = item.category == ShopCategory.Trail;
-                    previewKart.Show(KartAppearance.With(item));
                     previewKart.gameObject.SetActive(true);
                     PreviewIcons(trail ? item.particle : null, item.primary, trail ? item.secondary : (Color?)null, behindKart: true);
                     previewName.text = item.displayName;
-                    previewText.text = item.description;
+                    previewText.text = item.category == ShopCategory.Kart && !string.IsNullOrEmpty(item.perkLine)
+                        ? item.perkLine
+                        : item.description;
 
                     ItemState state = ShopRules.StateOf(profile, item, Level);
                     switch (state)
@@ -397,7 +447,6 @@ namespace CandyKart.UI
         private static ShopCategory CategoryOf(Tab tab) => tab switch
         {
             Tab.Karts => ShopCategory.Kart,
-            Tab.Drivers => ShopCategory.Driver,
             _ => ShopCategory.Trail,
         };
 

@@ -25,7 +25,7 @@ namespace CandyKart.UI
         [SerializeField] private Image backdrop;
         [Tooltip("Faded when the item is locked.")]
         [SerializeField] private CanvasGroup artGroup;
-        [SerializeField] private KartLookImage kart;
+        [SerializeField] private KartHeroView kart;
         [SerializeField] private Image icon;
         [SerializeField] private Image iconSecond;
 
@@ -61,12 +61,12 @@ namespace CandyKart.UI
             if (chosenRing != null) chosenRing.SetActive(chosen);
         }
 
-        /// <summary>A cosmetic: kart and driver cards show the kart, trail cards its particles.</summary>
+        /// <summary>A cosmetic: kart cards show the body in the equipped colours, trail cards its particles.</summary>
         public void ShowItem(ShopCatalog.ItemDef item, ItemState state)
         {
             Key = item;
             nameLabel.text = item.displayName;
-            SetSub(null);
+            SetSub(item.category == ShopCategory.Kart ? item.perkName : null);
             backdrop.color = Wash(state == ItemState.LockedByLevel || state == ItemState.LockedBySource
                 ? theme.Disabled : item.primary);
 

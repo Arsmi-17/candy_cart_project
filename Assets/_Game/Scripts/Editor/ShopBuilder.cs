@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CandyKart.Core;
 using CandyKart.Data;
 using UnityEditor;
@@ -49,6 +50,7 @@ namespace CandyKart.EditorTools
         {
             ImportParticles();
             EnsureCatalog();
+            MigrateToBodies();
             FillTrailParticles();
             AssetDatabase.SaveAssets();
             WireScene();
@@ -69,21 +71,7 @@ namespace CandyKart.EditorTools
             var catalog = ScriptableObject.CreateInstance<ShopCatalog>();
             catalog.SetContent(new[]
             {
-                // Karts: recolours of the classic body. Primary = body, secondary = trim.
-                Kart(StarterItems.Kart, "CANDY CLASSIC", "The original. Bubblegum pink, built for speed.", 0, 1, "#FF4D8D", "#FF8FBE"),
-                Kart("kart_sky", "SKY SCOOTER", "A breezy blue scooter with a lemon trim.", 500, 1, "#2EC5FF", "#FFC53D"),
-                Kart("kart_minty", "MINT RACER", "Cool as a fresh mint, quick as a sneeze.", 500, 1, "#43D9AD", "#FF4D8D"),
-                Kart("kart_berry", "BERRY BUGGY", "Sunny yellow with a strawberry stripe.", 800, 2, "#FFC53D", "#FF4D8D"),
-                Kart("kart_mochi", "MOCHI MAX", "Soft lilac, squishy bumpers, serious attitude.", 1000, 5, "#A592FF", "#FF8FBE"),
-                Kart("kart_plum", "PLUM POD", "Deep plum with a gold streak. Fancy.", 1500, 8, "#7B61FF", "#FFD43B"),
-                Kart("kart_licorice", "LICORICE LUXE", "Black licorice and cherry. For the pros.", 2500, 12, "#2B2540", "#FF4D8D"),
-                new ShopCatalog.ItemDef
-                {
-                    id = "kart_sugarstar", displayName = "SUGAR STAR", category = ShopCategory.Kart,
-                    description = "Spun from sugar glass. Only from the Day-7 calendar chest.",
-                    source = UnlockSource.Calendar, unlockLevel = 1, primary = Hex("#FFE08A"), secondary = Hex("#FFD43B"),
-                },
-
+                // Kart bodies (shape + perk) and paints (colours, shared by every body): Bodies() / Paints().
                 // Drivers: helmet tints. Primary = helmet, secondary = stripe.
                 Driver(StarterItems.Driver, "MINTY", "The mascot. Never seen without the mint helmet.", 0, 1, "#43D9AD"),
                 Driver("driver_berry", "BERRY", "Strawberry helmet, strawberry mood.", 400, 1, "#FF4D8D"),
@@ -101,9 +89,94 @@ namespace CandyKart.EditorTools
                 Trail("trail_rainbow", "RAINBOW", "A ribbon of every flavour at once.", 2400, 10, "#2EC5FF", "#FFD43B"),
                 Trail("trail_licorice", "LICORICE SMOKE", "Dark, swirly and a bit mysterious.", 3000, 15, "#2B2540", "#7B61FF"),
             }, Boosts());
+            catalog.SetContent(Bodies().Concat(Paints()).Concat(catalog.Items).ToArray(), catalog.Boosts.ToArray());
 
             AssetDatabase.CreateAsset(catalog, CatalogPath);
             Debug.Log("[shop] created " + CatalogPath);
+        }
+
+        /// <summary>
+        /// The kart bodies (Docs/superpowers/specs/2026-12-28-kart-bodies-design.md). Primary is the
+        /// card's backdrop. Perks never touch points.
+        /// </summary>
+        private static ShopCatalog.ItemDef[] Bodies() => new[]
+        {
+            Body(StarterItems.Kart, "CANDY CLASSIC", "The original bath-toy tub. Easy to drive, easy to love.", 0, 1,
+                KartPerk.None, 1f, "ALL-ROUNDER", "The original. No perk, no fuss.", "#FF8FBE"),
+            Body("body_scooter", "SKY SCOOTER", "Slim, quick and a little bit wobbly.", 500, 1,
+                KartPerk.MagnetLonger, 1.3f, "GUMDROP GRABBER", "Coin Magnet lasts 30% longer.", "#2EC5FF"),
+            Body("body_buggy", "BERRY BUGGY", "Balloon tyres and roll bars. Built for treasure.", 800, 2,
+                KartPerk.CoinBonus, 1.1f, "TREASURE HUNTER", "+10% coins from gates and gumdrops.", "#FFC53D"),
+            Body("body_pod", "MOCHI POD", "A squishy egg on wheels, bumper all round.", 1000, 5,
+                KartPerk.StartShield, 1f, "BUBBLE GUARD", "Every run starts with a Sprinkle Shield up.", "#A592FF"),
+            Body("body_luxe", "LICORICE LUXE", "Long, low and winged. For the pros.", 2500, 12,
+                KartPerk.PowerUpLonger, 1.2f, "SWEET TOOTH", "Every power-up lasts 20% longer.", "#7B61FF"),
+        };
+
+        /// <summary>Paints keep the old kart ids (and colours): saves that owned a kart own its paint.</summary>
+        private static readonly (string id, string name, string text, int price, int level)[] PaintNames =
+        {
+            (StarterItems.Paint, "CANDY PINK", "Bubblegum pink. The classic.", 0, 1),
+            ("kart_sky", "SKY BLUE", "A breezy blue with a lemon trim.", 300, 1),
+            ("kart_minty", "MINT", "Cool as a fresh mint.", 300, 1),
+            ("kart_berry", "SUNNY", "Sunny yellow with a strawberry stripe.", 400, 2),
+            ("kart_mochi", "MOCHI LILAC", "Soft lilac, serious attitude.", 500, 5),
+            ("kart_plum", "PLUM", "Deep plum with a gold streak. Fancy.", 700, 8),
+            ("kart_licorice", "LICORICE", "Black licorice and cherry.", 1200, 12),
+            ("kart_sugarstar", "SUGAR STAR", "Spun from sugar glass. Only from the Day-7 calendar chest.", 0, 1),
+        };
+
+        private static ShopCatalog.ItemDef[] Paints()
+        {
+            var colours = new System.Collections.Generic.Dictionary<string, (string, string)>
+            {
+                [StarterItems.Paint] = ("#FF4D8D", "#FF8FBE"), ["kart_sky"] = ("#2EC5FF", "#FFC53D"),
+                ["kart_minty"] = ("#43D9AD", "#FF4D8D"), ["kart_berry"] = ("#FFC53D", "#FF4D8D"),
+                ["kart_mochi"] = ("#A592FF", "#FF8FBE"), ["kart_plum"] = ("#7B61FF", "#FFD43B"),
+                ["kart_licorice"] = ("#2B2540", "#FF4D8D"), ["kart_sugarstar"] = ("#FFE08A", "#FFD43B"),
+            };
+            return PaintNames.Select(p =>
+            {
+                ShopCatalog.ItemDef item = Item(p.id, p.name, p.text, ShopCategory.Paint, p.price, p.level,
+                    colours[p.id].Item1, colours[p.id].Item2);
+                if (p.id == "kart_sugarstar") item.source = UnlockSource.Calendar;
+                return item;
+            }).ToArray();
+        }
+
+        /// <summary>
+        /// Catalogs made before kart bodies: the old kart items become paints (ids, colours and
+        /// sources kept; names and prices from PaintNames) and the bodies are added in front.
+        /// </summary>
+        private static void MigrateToBodies()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ShopCatalog>(CatalogPath);
+            if (catalog == null || catalog.Find(StarterItems.Kart) != null) return;
+            foreach (var p in PaintNames)
+            {
+                ShopCatalog.ItemDef item = catalog.Find(p.id);
+                if (item == null) continue;
+                item.category = ShopCategory.Paint;
+                item.displayName = p.name;
+                item.description = p.text;
+                item.price = p.price;
+                item.unlockLevel = p.level;
+            }
+            catalog.SetContent(Bodies().Concat(catalog.Items).ToArray(), catalog.Boosts.ToArray());
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[shop] catalog moved to kart bodies + paints");
+        }
+
+        private static ShopCatalog.ItemDef Body(string id, string name, string text, int price, int level,
+            KartPerk perk, float value, string perkName, string perkLine, string backdrop)
+        {
+            ShopCatalog.ItemDef item = Item(id, name, text, ShopCategory.Kart, price, level, backdrop, "#FFF8EC");
+            item.perk = perk;
+            item.perkValue = value;
+            item.perkName = perkName;
+            item.perkLine = perkLine;
+            return item;
         }
 
         private static void ImportParticles()
@@ -168,9 +241,6 @@ namespace CandyKart.EditorTools
                 Boost(PowerUpKind.Specs, "TRUTH SPECS", 8f),
             };
         }
-
-        private static ShopCatalog.ItemDef Kart(string id, string name, string text, int price, int level, string body, string trim) =>
-            Item(id, name, text, ShopCategory.Kart, price, level, body, trim);
 
         private static ShopCatalog.ItemDef Driver(string id, string name, string text, int price, int level, string helmet) =>
             Item(id, name, text, ShopCategory.Driver, price, level, helmet, "#FFF8EC");

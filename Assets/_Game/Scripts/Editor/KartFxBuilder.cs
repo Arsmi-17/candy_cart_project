@@ -1,4 +1,5 @@
 using System.Linq;
+using CandyKart.Data;
 using CandyKart.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -31,6 +32,19 @@ namespace CandyKart.EditorTools
         private const float PuffSpread = 0.35f;
         private const float FrameFps = 12f;
         private const string FramePrefix = "kart_classic_";
+        private const string HeroDir = "Assets/_Game/Art/Sprites/Kart/Hero";
+        private const string BodySetPath = "Assets/_Game/Data/Config/KartBodySet.asset";
+        private const string HeroLayoutPath = HeroDir + "/hero_layout.json";
+
+        // Body item id -> sprite stem (Tools/kart3d/finish_sprite.py names; the tub keeps kart_classic).
+        private static readonly (string id, string drive, string hero)[] BodyArt =
+        {
+            (StarterItems.Kart, "kart_classic", "tub"),
+            ("body_scooter", "kart_scooter", "scooter"),
+            ("body_buggy", "kart_buggy", "buggy"),
+            ("body_pod", "kart_pod", "pod"),
+            ("body_luxe", "kart_luxe", "luxe"),
+        };
 
         [MenuItem("Candy Kart/Rebuild Kart Animation + Exhaust")]
         public static void Rebuild()
@@ -39,6 +53,8 @@ namespace CandyKart.EditorTools
             KartTintAssets.ImportAll();
             KartTintAssets.SpriteMaterial();
             KartTintAssets.UIMaterial();   // both shaders are compile-checked here
+            KartTintAssets.OutlineMaterial();
+            BuildBodySet();
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
             KartController kart = Object.FindFirstObjectByType<KartController>(FindObjectsInactive.Include);
@@ -96,12 +112,73 @@ namespace CandyKart.EditorTools
             var lso = new SerializedObject(look);
             lso.FindProperty("exhaust").objectReferenceValue = puffs.GetComponent<ParticleSystem>();
             lso.FindProperty("defaultParticle").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(PuffPath);
+            lso.FindProperty("bodies").objectReferenceValue = AssetDatabase.LoadAssetAtPath<KartBodySet>(BodySetPath);
             lso.ApplyModifiedPropertiesWithoutUndo();
 
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.MarkSceneDirty(kart.gameObject.scene);
             EditorSceneManager.SaveScene(kart.gameObject.scene);
-            Debug.Log($"[kartfx] {frames.Length} frames on {bodyRenderer.name}, exhaust on {puffs.name}, tint + KartLook");
+            Debug.Log($"[kartfx] {frames.Length} frames on {bodyRenderer.name}, exhaust on {puffs.name}, tint + KartLook, " +
+                      "KartBodySet wired");
+        }
+
+        /// <summary>
+        /// Data/Config/KartBodySet.asset from the rendered art: each body's drive loop and hero
+        /// layers, the shared driver loops, and the hero layout finish_sprite.py measured.
+        /// </summary>
+        private static KartBodySet BuildBodySet()
+        {
+            Sprite[] Loop(string dir, string stem) => AssetDatabase.FindAssets("t:Sprite", new[] { dir })
+                .Select(AssetDatabase.GUIDToAssetPath).Distinct()
+                .Where(p => System.Text.RegularExpressions.Regex.IsMatch(System.IO.Path.GetFileNameWithoutExtension(p), "^" + stem + "_\\d\\d$"))
+                .OrderBy(p => p).Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(x => x != null).ToArray();
+            Sprite One(string name)
+            {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{HeroDir}/{name}.png");
+                if (sprite == null) throw new System.Exception("[kartfx] missing hero layer " + name);
+                return sprite;
+            }
+
+            var arts = BodyArt.Select(b =>
+            {
+                Sprite[] drive = Loop(AnimDir, b.drive);
+                if (drive.Length == 0) throw new System.Exception("[kartfx] no drive frames for " + b.drive);
+                return new KartBodySet.BodyArt
+                {
+                    id = b.id, driveFrames = drive, heroBack = One($"hero_{b.hero}_back"), heroFront = One($"hero_{b.hero}_front"),
+                };
+            }).ToArray();
+            Sprite[] happy = Loop(HeroDir, "hero_driver_happy");
+            Sprite[] dizzy = Loop(HeroDir, "hero_driver_dizzy");
+            if (happy.Length == 0 || dizzy.Length == 0) throw new System.Exception("[kartfx] no hero driver loops in " + HeroDir);
+
+            var layout = JsonUtility.FromJson<HeroLayout>(System.IO.File.ReadAllText(HeroLayoutPath));
+            var set = AssetDatabase.LoadAssetAtPath<KartBodySet>(BodySetPath);
+            if (set == null)
+            {
+                set = ScriptableObject.CreateInstance<KartBodySet>();
+                AssetDatabase.CreateAsset(set, BodySetPath);
+            }
+            set.SetContent(arts, happy, dizzy, new Vector2(layout.pivot[0], layout.pivot[1]), layout.hopPx, layout.borderPx,
+                new Vector2(layout.canvas[0], layout.canvas[1]));
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssets();
+
+            Material outline = KartTintAssets.OutlineMaterial();
+            outline.SetFloat("_Radius", layout.borderPx);
+            EditorUtility.SetDirty(outline);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[kartfx] {arts.Length} bodies, driver loops {happy.Length}/{dizzy.Length}, border {layout.borderPx}px");
+            return set;
+        }
+
+        [System.Serializable]
+        private sealed class HeroLayout
+        {
+            public float[] canvas = { 576, 528 };
+            public float[] pivot = { 0.5f, 0.5f };
+            public float hopPx = 4f;
+            public float borderPx = 10f;
         }
 
         public static void RunBatch()
@@ -116,8 +193,11 @@ namespace CandyKart.EditorTools
             foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { AnimDir }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (System.IO.Path.GetFileName(path).StartsWith(FramePrefix)) Sprite(path, 0f, false);
+                if (System.IO.Path.GetFileName(path).StartsWith("kart_")) Sprite(path, 0f, false);
             }
+            if (AssetDatabase.IsValidFolder(HeroDir))
+                foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { HeroDir }))
+                    Sprite(AssetDatabase.GUIDToAssetPath(guid), 100f, true);
             Sprite(PuffPath, 128f, true);
         }
 
