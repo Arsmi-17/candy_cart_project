@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 100026}
   - component: {fileID: 101079}
+  - component: {fileID: 465999180538809727}
   m_Layer: 0
   m_Name: GateRow
   m_TagString: Untagged
@@ -57,6 +58,18 @@ MonoBehaviour:
   sign: {fileID: 0}
   signAnchor: {fileID: 100832}
   dismissSeconds: 0.22
+--- !u!210 &465999180538809727
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100013}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
 --- !u!1 &100039
 GameObject:
   m_ObjectHideFlags: 0

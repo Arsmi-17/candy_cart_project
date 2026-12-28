@@ -41,10 +41,11 @@ namespace CandyKart.EditorTools
         public static void Rebuild()
         {
             ImportSprites();
-            PowerUpSet set = EnsureSet();
-            GameObject prefab = BuildPrefab();
+            EnsureSet();
+            BuildPrefab();
             GroupGateRow();
-            WireScene(set, prefab);
+            AssetDatabase.SaveAssets();
+            WireScene();
             AssetDatabase.SaveAssets();
             Debug.Log("[pickups] power-ups and road items rebuilt");
         }
@@ -183,9 +184,15 @@ namespace CandyKart.EditorTools
 
         // --- scene ------------------------------------------------------------------
 
-        private static void WireScene(PowerUpSet set, GameObject prefab)
+        private static void WireScene()
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            // Load by path after the scene is open. Objects created earlier in this call can be
+            // unloaded by OpenScene, and a reference to one then saves as empty (fileID 0).
+            var set = AssetDatabase.LoadAssetAtPath<PowerUpSet>(SetPath);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (set == null || prefab == null) throw new System.Exception("[pickups] PowerUpSet or RoadItem prefab did not save");
 
             var rows = Object.FindFirstObjectByType<GateRowSpawner>(FindObjectsInactive.Include);
             if (rows == null) throw new System.Exception("[pickups] no GateRowSpawner in Game.unity");
@@ -226,6 +233,8 @@ namespace CandyKart.EditorTools
             var gso = new SerializedObject(game);
             gso.FindProperty("powerUpSet").objectReferenceValue = set;
             gso.ApplyModifiedPropertiesWithoutUndo();
+            if (new SerializedObject(spawner).FindProperty("set").objectReferenceValue == null)
+                throw new System.Exception("[pickups] spawner.set did not stick");
 
             WireShieldBubble();
 

@@ -14,6 +14,13 @@ namespace CandyKart.EditorTools
     /// </summary>
     public static class SceneAudit
     {
+        /// <summary>Batchmode entry: runs the audit and quits (Run alone leaves the editor waiting).</summary>
+        public static void RunBatch()
+        {
+            try { Run(); EditorApplication.Exit(0); }
+            catch (System.Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
         [MenuItem("Candy Kart/Audit Scenes", priority = 300)]
         public static void Run()
         {

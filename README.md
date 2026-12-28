@@ -205,7 +205,9 @@ inset, or the staircase comes back.
 
 Two batchmode entry points make the project verifiable from a terminal:
 
-- `CandyKart.EditorTools.SceneAudit.Run` opens both scenes and walks every serialized object
+- `CandyKart.EditorTools.RebuildAll.RunBatch` runs every scene builder in order (UI kit + screens,
+  scenery, power-ups + road items). In the editor: **Candy Kart → Rebuild All**.
+- `CandyKart.EditorTools.SceneAudit.RunBatch` opens both scenes and walks every serialized object
   reference on CandyKart components, separating *broken* (a reference that no longer resolves)
   from *empty*. Broken must always be zero; the ~163 empties are Unity UI's own navigation and
   sprite-state defaults plus two deliberate ones.
