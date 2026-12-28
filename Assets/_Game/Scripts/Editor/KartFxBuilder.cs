@@ -9,7 +9,8 @@ namespace CandyKart.EditorTools
     /// <summary>
     /// Wires the rendered kart into Game.unity: the idle-drive frame loop on the kart body
     /// (Tools/kart3d renders it) and a particle exhaust that replaces the old static puff sprites.
-    /// Safe to re-run.
+    /// The body draws through the Kart Tint shader with KartLook dressing it in the equipped
+    /// colours and trail (M2 part 2). Safe to re-run.
     /// </summary>
     public static class KartFxBuilder
     {
@@ -35,6 +36,9 @@ namespace CandyKart.EditorTools
         public static void Rebuild()
         {
             ImportSettings();
+            KartTintAssets.ImportAll();
+            KartTintAssets.SpriteMaterial();
+            KartTintAssets.UIMaterial();   // both shaders are compile-checked here
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
             KartController kart = Object.FindFirstObjectByType<KartController>(FindObjectsInactive.Include);
@@ -83,10 +87,21 @@ namespace CandyKart.EditorTools
             puffs.transform.localScale = Vector3.one;
             BuildExhaust(puffs, bodyRenderer.sortingLayerID, bodyRenderer.sortingOrder + 1);
 
+            // Recolourable: the tint shader, and KartLook to set the colours and the trail.
+            // Loaded by path after the scene opened, so the reference cannot save as empty.
+            bodyRenderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(KartTintAssets.SpriteMaterialPath);
+            if (bodyRenderer.sharedMaterial == null) throw new System.Exception("[kartfx] KartTintSprite.mat missing");
+            var look = bodyRenderer.GetComponent<KartLook>();
+            if (look == null) look = bodyRenderer.gameObject.AddComponent<KartLook>();
+            var lso = new SerializedObject(look);
+            lso.FindProperty("exhaust").objectReferenceValue = puffs.GetComponent<ParticleSystem>();
+            lso.FindProperty("defaultParticle").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(PuffPath);
+            lso.ApplyModifiedPropertiesWithoutUndo();
+
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.MarkSceneDirty(kart.gameObject.scene);
             EditorSceneManager.SaveScene(kart.gameObject.scene);
-            Debug.Log($"[kartfx] {frames.Length} frames on {bodyRenderer.name}, exhaust on {puffs.name}");
+            Debug.Log($"[kartfx] {frames.Length} frames on {bodyRenderer.name}, exhaust on {puffs.name}, tint + KartLook");
         }
 
         public static void RunBatch()

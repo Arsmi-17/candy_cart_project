@@ -170,6 +170,7 @@ namespace CandyKart.Core
                 return;
             }
             Instance = this;
+            KartAppearance.Bind(shopCatalog);   // before any kart renderer asks what to look like
 
             if (!ValidateWiring()) { enabled = false; return; }
 

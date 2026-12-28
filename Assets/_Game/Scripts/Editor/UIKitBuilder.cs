@@ -177,6 +177,8 @@ namespace CandyKart.EditorTools
             var anim = rt.gameObject.AddComponent<ImageFrameAnimator>();
             Set(anim, "frames", frames);
             Set(anim, "fps", S.heroFps);
+            // The heroes are the recolourable kart: detail frames plus a tint mask (M2 part 2).
+            if (prefix.StartsWith("hero_")) KartTintAssets.AddTo(rt.gameObject);
         }
 
         private static Sprite Spr(string rel)

@@ -162,3 +162,35 @@ Plan: `Docs/PRODUCTION_PLAN.md` §4–5. Economy model: `Docs/ECONOMY.md`.
 **Head-start Shield.** 150 coins, at most 5 held. One goes up automatically at the start of every run while any are held. It is spent and saved the moment it goes up, so quitting does not hand it back. Arming it per run would need a toggle on the menu, which is a UI cost for little gain; revisit if playtests show players want to save them.
 
 **Zone Skip** (plan §5) is deferred to M3. It changes where a run starts, so it belongs with `IRunRules` and the modes.
+
+---
+
+## 2026-12-28: M2 part 2, the recolourable kart
+
+**Pipeline.** `Tools/kart3d/build_kart.py` now renders every frame (12 rear drive frames, plus 24 happy and 24 dizzy hero frames) in three passes:
+
+| Pass | What it holds |
+|---|---|
+| `raw` | The kart as designed, kept only to check the other two against. |
+| `detail` | Everything except the tintable surfaces, which are cut out with a Holdout shader. |
+| `mask` | Only the tintable surfaces, written as codes. R = kart body tone (255 lit, 128 shadow), G = helmet tone, B = highlight, A = coverage. |
+
+- Tintable means the chassis and nose base colour (`tint="kart"`) and the helmet dome (`tint="helmet"`).
+- Their white racing stripes, the ear pads, cheeks, tongue and lollipop are never tinted. They stay the mascot's pink accents whatever the kart colour, like the mockup's cards.
+- A holdout splits each pixel's coverage exactly between the detail and mask passes. So the shader rebuilds the original by adding the two, premultiplied: detail plus the mask turned back into colour with the toon material's own maths (lit = colour, shadow = mix(colour × 0.7, lilac, 0.18), plus the highlight).
+- `finish_sprite.py` applies one crop, border and scale to all three passes. The white sticker border goes into the detail layer, only where nothing is tintable.
+- **Every frame is checked:** `finish_sprite.py` recomposes it with the original colours and compares it to the raw render, and fails the build if they drift apart (mean error above 1.5/255, or 99th percentile above 24/255).
+
+**In Unity.**
+- **Sprite names:** the frame sprites keep their names and GUIDs, but they now hold the detail layer. Each mask (`Art/Sprites/Kart/Masks/<frame>_mask.png`) is attached to its frame as the secondary texture `_MaskTex`, so the frame animators did not change.
+- **Shaders:**
+  - `Candy Kart/Kart Tint (Sprite)`: the in-game kart, unlit like the other sprites. `KartLook` sets the colours through a property block.
+  - `Candy Kart/Kart Tint (UI)`: the menu and game-over heroes, and the shop cards. UI graphics cannot see secondary textures, so `KartLookImage` copies each frame's mask onto its own material instance.
+- **One source of truth:** `KartAppearance` resolves the equipped kart, driver and trail from the profile and catalog, with an optional shop preview on top. Every kart renderer listens to its `Changed` event.
+- **Trails:**
+  - **Effect:** the exhaust's particle sprite and colours (`ShopCatalog.ItemDef.particle`, primary/secondary, and the `rainbow` flag, which picks a random hue per particle).
+  - **New particles:** sprinkle, bubble, star and heart, drawn by `Tools/make_trail_sprites.py`. Licorice Smoke reuses the puff in dark colours.
+
+**Build order:** `RebuildAll` now runs `KartFxBuilder` first: frames, masks, tint material, `KartLook`. `UIKitBuilder` adds `KartLookImage` to every hero it builds.
+
+**Size note for M4.** The masks double the texture memory of the kart frames: about +2.5 MB for the 12 drive frames and +14 MB for the 48 hero frames, both CompressedHQ before Brotli. If the WebGL budget (under 8 MB) is tight at M4, the first lever is the hero loops: 24 frames at 576×528 could become 12 frames, or a smaller canvas.

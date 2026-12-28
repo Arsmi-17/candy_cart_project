@@ -11,7 +11,9 @@ namespace CandyKart.EditorTools
     /// Builds what the shop needs outside its screen. Safe to re-run.
     ///
     ///   Data/Config/ShopCatalog.asset   created with the launch content if missing; never overwritten
-    ///                                   (prices are tuned in the inspector after that)
+    ///                                   (prices are tuned in the inspector after that). Trail
+    ///                                   particles are filled into any trail that has none.
+    ///   Art/Sprites/World/fx_trail_*.png  import settings (Tools/make_trail_sprites.py draws them)
     ///   Game.unity                      GameManager.shopCatalog
     ///
     /// Launch content (Docs/PRODUCTION_PLAN.md 5, Docs/ECONOMY.md): recolours only for now. New kart
@@ -23,6 +25,18 @@ namespace CandyKart.EditorTools
         private const string CatalogPath = Root + "/Data/Config/ShopCatalog.asset";
         private const string PowerUpSetPath = Root + "/Data/Config/PowerUpSet.asset";
         private const string ScenePath = Root + "/Scenes/Game.unity";
+        private const string WorldSprites = Root + "/Art/Sprites/World";
+
+        // Trail id -> particle sprite (fx_trail_<name>.png; "puff" is the starter's fx_puff.png).
+        private static readonly (string id, string particle, bool rainbow)[] TrailParticles =
+        {
+            ("trail_sprinkles", "fx_trail_sprinkle", false),
+            ("trail_bubbles", "fx_trail_bubble", false),
+            ("trail_stars", "fx_trail_star", false),
+            ("trail_hearts", "fx_trail_heart", false),
+            ("trail_rainbow", "fx_trail_sprinkle", true),
+            ("trail_licorice", "fx_puff", false),
+        };
 
         // Upgrade ladder shared by the four timed power-ups: price and the share of the base
         // duration each level adds (level 5 = +60%).
@@ -32,7 +46,9 @@ namespace CandyKart.EditorTools
         [MenuItem("Candy Kart/Rebuild Shop Data", priority = 33)]
         public static void Rebuild()
         {
+            ImportParticles();
             EnsureCatalog();
+            FillTrailParticles();
             AssetDatabase.SaveAssets();
             WireScene();
         }
@@ -64,7 +80,7 @@ namespace CandyKart.EditorTools
                 {
                     id = "kart_sugarstar", displayName = "SUGAR STAR", category = ShopCategory.Kart,
                     description = "Spun from sugar glass. Only from the Day-7 calendar chest.",
-                    source = UnlockSource.Calendar, unlockLevel = 1, primary = Hex("#FFF8EC"), secondary = Hex("#FFD43B"),
+                    source = UnlockSource.Calendar, unlockLevel = 1, primary = Hex("#FFE08A"), secondary = Hex("#FFD43B"),
                 },
 
                 // Drivers: helmet tints. Primary = helmet, secondary = stripe.
@@ -87,6 +103,44 @@ namespace CandyKart.EditorTools
 
             AssetDatabase.CreateAsset(catalog, CatalogPath);
             Debug.Log("[shop] created " + CatalogPath);
+        }
+
+        private static void ImportParticles()
+        {
+            AssetDatabase.Refresh();
+            foreach (var (_, particle, _) in TrailParticles)
+            {
+                string path = $"{WorldSprites}/{particle}.png";
+                if (particle == "fx_puff" || !(AssetImporter.GetAtPath(path) is TextureImporter ti)) continue;
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.spritePixelsPerUnit = 128f;
+                ti.alphaIsTransparency = true;
+                ti.mipmapEnabled = false;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                ti.SaveAndReimport();
+            }
+        }
+
+        /// <summary>Gives each launch trail its particle, where the catalog has none yet.</summary>
+        private static void FillTrailParticles()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ShopCatalog>(CatalogPath);
+            if (catalog == null) return;
+            int filled = 0;
+            foreach (var (id, particle, rainbow) in TrailParticles)
+            {
+                ShopCatalog.ItemDef item = catalog.Find(id);
+                if (item == null || item.particle != null) continue;
+                item.particle = AssetDatabase.LoadAssetAtPath<Sprite>($"{WorldSprites}/{particle}.png");
+                if (item.particle == null) { Debug.LogWarning($"[shop] no {particle}.png for {id}"); continue; }
+                item.rainbow = rainbow;
+                filled++;
+            }
+            if (filled == 0) return;
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[shop] trail particles filled in: {filled}");
         }
 
         private static ShopCatalog.BoostDef[] Boosts()

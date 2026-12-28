@@ -8,6 +8,14 @@ or from an open Blender:  exec(open(r"<repo>/Tools/kart3d/build_kart.py").read()
 Builds everything from code (no imported meshes), so colours and proportions live here as data.
 The render is a transparent PNG of the rear three-quarter-above view the game uses; finish_sprite.py
 then adds the white sticker border and writes Assets/_Game/Art/Sprites/Kart/kart_classic.png.
+
+Recolourable karts (M2): every frame is rendered in three passes.
+    raw     the kart as designed (kept for checking the other two against)
+    detail  everything except the tintable surfaces, which are cut out with a holdout
+    mask    only the tintable surfaces, as codes the game's KartTint shader turns back into colour:
+              R = kart body tone, G = helmet tone (255 lit, 128 shadow), B = highlight, A = coverage
+Holdouts split each pixel's coverage exactly between detail and mask, so detail + tinted mask
+reproduces the raw render pixel for pixel when the tint is the original colour.
 """
 import math
 import os
@@ -34,6 +42,12 @@ PALETTE = {
     "seat":      "#7B61FF",
     "skin":      "#FFE3CC",
 }
+# Which pass is being built: "raw", "detail" or "mask" (see the docstring).
+PASS = "raw"
+PASSES = ("raw", "detail", "mask")
+# Mask tone codes, linear: 1.0 encodes as 255, 0.2140 as 128 after the sRGB view transform.
+MASK_LIT = 1.0
+MASK_SHADOW = 0.2140
 OUTLINE = 0.028           # inverted-hull thickness, metres
 CAM_ELEVATION_DEG = 24.0  # look-down angle from behind (matches the game camera's read)
 RENDER_PX = (864, 992)    # 2x of the final 432x496 sprite
@@ -70,10 +84,37 @@ def mix(a, b, t):
 # ---------------------------------------------------------------------------------------------
 # Scene
 # ---------------------------------------------------------------------------------------------
+_mats = {}
+
+
+def holdout_mat(outline=False):
+    """Cuts the surface out of the render: transparent, and it hides whatever is behind it.
+    outline=True for an ink hull: it must keep the hull's backface culling, or the hull's outer
+    shell would cut out the whole object inside it."""
+    key = "holdout_outline" if outline else "holdout"
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(key)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    ho = nt.nodes.new("ShaderNodeHoldout")
+    nt.links.new(ho.outputs[0], out.inputs[0])
+    if outline:
+        m.use_backface_culling = True
+        if hasattr(m, "use_backface_culling_shadow"):
+            m.use_backface_culling_shadow = True
+    _mats[key] = m
+    return m
+
+
 def reset():
     bpy.context.scene.eevee.taa_render_samples = 64
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
+    _mats.clear()
     for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras, bpy.data.curves):
         for d in list(coll):
             if d.users == 0:
@@ -91,6 +132,7 @@ def reset():
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.filter_size = 1.2
+    sc.render.dither_intensity = 0.0 if PASS == "mask" else 1.0   # mask codes must stay exact
     if sc.world is None:
         sc.world = bpy.data.worlds.new("World")
     sc.world.use_nodes = True
@@ -99,15 +141,17 @@ def reset():
     bg.inputs[1].default_value = 0.0
 
 
-_mats = {}
-
-
-def toon(key, shade=0.70, spec=0.30, hard_spec=0.62, stripe=None, tread=None):
+def toon(key, shade=0.70, spec=0.30, hard_spec=0.62, stripe=None, tread=None, tint=None):
     """Two-tone cel shade + hard highlight, all emission so colours land exactly on the palette.
-    stripe=(key2, half_width): paints a band |object x| < half_width in a second colour."""
+    stripe=(key2, half_width): paints a band |object x| < half_width in a second colour.
+    tint="kart" | "helmet": the base colour (not the stripe) is recoloured in game; see PASS."""
+    if PASS == "mask" and tint is None:
+        return holdout_mat()
     mkey = key if stripe is None else f"{key}+{stripe[0]}"
     if tread is not None:
         mkey = f"{key}~{tread[0]}"
+    if tint is not None:
+        mkey += "#" + tint
     if key == "tyre":
         spec = 0.0
     if mkey in _mats:
@@ -187,12 +231,37 @@ def toon(key, shade=0.70, spec=0.30, hard_spec=0.62, stripe=None, tread=None):
         nt.links.new(em.outputs[0], add.inputs[0])
         nt.links.new(e2.outputs[0], add.inputs[1])
         final = add.outputs[0]
+    if tint is not None and PASS != "raw":
+        if PASS == "mask":
+            # Same shading, but the colours become codes: tone in the tint's channel, highlight in B.
+            ch = 0 if tint == "kart" else 1
+            code = lambda v: tuple(v if i == ch else 0.0 for i in range(3)) + (1.0,)
+            ramp.color_ramp.elements[0].color = code(MASK_SHADOW)
+            ramp.color_ramp.elements[1].color = code(MASK_LIT)
+            if spec > 0:
+                r2.color_ramp.elements[1].color = (0.0, 0.0, 1.0, 1.0)
+        # The stripe (lt = 1) is never tinted: it belongs to the detail pass.
+        ho = nt.nodes.new("ShaderNodeHoldout")
+        ms = nt.nodes.new("ShaderNodeMixShader")
+        if stripe is not None:
+            nt.links.new(lt.outputs[0], ms.inputs[0])
+        else:
+            ms.inputs[0].default_value = 0.0
+        if PASS == "mask":
+            nt.links.new(final, ms.inputs[1])    # base -> codes
+            nt.links.new(ho.outputs[0], ms.inputs[2])   # stripe -> cut out
+        else:
+            nt.links.new(ho.outputs[0], ms.inputs[1])   # base -> cut out
+            nt.links.new(final, ms.inputs[2])    # stripe -> drawn
+        final = ms.outputs[0]
     nt.links.new(final, out.inputs[0])
     _mats[mkey] = m
     return m
 
 
 def ink_mat():
+    if PASS == "mask":
+        return holdout_mat(outline=True)
     if "ink_outline" in _mats:
         return _mats["ink_outline"]
     m = bpy.data.materials.new("ink_outline")
@@ -211,9 +280,9 @@ def ink_mat():
     return m
 
 
-def finish(o, key, bevel=0.0, segs=4, subsurf=0, outline=OUTLINE, smooth=True, stripe=None, tread=None):
+def finish(o, key, bevel=0.0, segs=4, subsurf=0, outline=OUTLINE, smooth=True, stripe=None, tread=None, tint=None):
     o.data.materials.clear()
-    o.data.materials.append(toon(key, stripe=stripe, tread=tread))
+    o.data.materials.append(toon(key, stripe=stripe, tread=tread, tint=tint))
     o.data.materials.append(ink_mat())
     if bevel > 0:
         b = o.modifiers.new("Bevel", "BEVEL")
@@ -317,9 +386,9 @@ def build():
         P(cyl(f"HubFront{sx}", 0.17, 0.24, (sx * 0.90, 0.95, 0.34), R90Y, "lemon", bevel=0.03, outline=0.018))
 
     # Chassis tub: low, wide and rounded like a bath-toy.
-    P(box("Chassis", (1.62, 2.30, 0.46), (0, 0.10, 0.50), "body", bevel=0.20, segs=6, stripe=("white", 0.13)))
+    P(box("Chassis", (1.62, 2.30, 0.46), (0, 0.10, 0.50), "body", bevel=0.20, segs=6, stripe=("white", 0.13), tint="kart"))
     # Nose: a lower, narrower front.
-    P(box("Nose", (1.16, 0.70, 0.30), (0, 1.25, 0.40), "body", bevel=0.14, segs=5, stripe=("white", 0.13)))
+    P(box("Nose", (1.16, 0.70, 0.30), (0, 1.25, 0.40), "body", bevel=0.14, segs=5, stripe=("white", 0.13), tint="kart"))
     # Rear bumper bar (the cream stripe across the back) + tail lights + side markers.
     P(box("Bumper", (1.36, 0.18, 0.20), (0, -1.08, 0.56), "white", bevel=0.09, segs=5))
     for sx in (-1, 1):
@@ -345,7 +414,7 @@ def build():
     P(torus("LollySwirlF", 0.14, 0.035, (0.82, -0.005, 2.38), R90X, "body", outline=0.0))
     P(ball("LollyDotF", 0.05, (0.82, 0.0, 2.38), "body", outline=0.0))
     # Helmet: mint dome, cream racing stripe front-to-back, pink ear pads, lemon pompom.
-    P(ball("Helmet", 0.56, (0, -0.12, 1.80), "mint", scale=(1.0, 0.98, 0.95), stripe=("white", 0.11)))
+    P(ball("Helmet", 0.56, (0, -0.12, 1.80), "mint", scale=(1.0, 0.98, 0.95), stripe=("white", 0.11), tint="helmet"))
     for sx in (-1, 1):
         P(ball(f"EarPad{sx}", 0.17, (sx * 0.55, -0.12, 1.74), "body", scale=(0.55, 1.0, 1.1)))
     P(cyl("PomStem", 0.04, 0.14, (0, -0.12, 2.38), (0, 0, 0), "white", outline=0.0))
@@ -473,7 +542,7 @@ def render_frames(out_dir, rigs):
     paths = []
     for i in range(FRAMES):
         pose(rigs, i / FRAMES)
-        path = os.path.join(out_dir, f"kart_classic_raw_{i:02d}.png")
+        path = os.path.join(out_dir, f"kart_classic_{PASS}_{i:02d}.png")
         bpy.context.scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
         paths.append(path)
@@ -592,7 +661,7 @@ def render_hero(out_dir, rigs, parts, mood):
     paths = []
     for i in range(HERO_FRAMES):
         pose_hero(rigs, cam, i, mood)
-        path = os.path.join(out_dir, f"hero_{mood}_raw_{i:02d}.png")
+        path = os.path.join(out_dir, f"hero_{mood}_{PASS}_{i:02d}.png")
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
         paths.append(path)
@@ -606,21 +675,33 @@ def render_hero(out_dir, rigs, parts, mood):
     return paths
 
 
-def main(do_render=True):
-    reset()
-    parts = build()
-    light_and_camera(parts)
-    rigs = rig()
-    set_mood("happy")
-    if do_render:
+def main(do_render=True, passes=PASSES):
+    global PASS
+    rigs = parts = None
+    for which in passes:
+        PASS = which
+        reset()
+        parts = build()
+        light_and_camera(parts)
+        rigs = rig()
+        set_mood("happy")
+        if not do_render:
+            continue
         out = args_out()
         for p in render_frames(out, rigs):
             print("[kart3d] wrote", p)
         for mood in ("happy", "dizzy"):
             render_hero(out, rigs, parts, mood)
-            print("[kart3d] wrote hero", mood)
+            print("[kart3d] wrote hero", mood, PASS)
     return rigs, parts
 
 
+def args_passes():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--passes" in argv:
+        return tuple(argv[argv.index("--passes") + 1].split(","))
+    return PASSES
+
+
 if __name__ == "__main__":
-    main(do_render="--no-render" not in sys.argv)
+    main(do_render="--no-render" not in sys.argv, passes=args_passes())

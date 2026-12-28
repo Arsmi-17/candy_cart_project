@@ -23,6 +23,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
     secondary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: kart_sky
     displayName: SKY SCOOTER
     description: A breezy blue scooter with a lemon trim.
@@ -33,6 +35,8 @@ MonoBehaviour:
     primary: {r: 0.18039216, g: 0.77254903, b: 1, a: 1}
     secondary: {r: 1, g: 0.77254903, b: 0.23921569, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: kart_minty
     displayName: MINT RACER
     description: Cool as a fresh mint, quick as a sneeze.
@@ -43,6 +47,8 @@ MonoBehaviour:
     primary: {r: 0.2627451, g: 0.8509804, b: 0.6784314, a: 1}
     secondary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: kart_berry
     displayName: BERRY BUGGY
     description: Sunny yellow with a strawberry stripe.
@@ -53,6 +59,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.77254903, b: 0.23921569, a: 1}
     secondary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: kart_mochi
     displayName: MOCHI MAX
     description: Soft lilac, squishy bumpers, serious attitude.
@@ -63,6 +71,8 @@ MonoBehaviour:
     primary: {r: 0.64705884, g: 0.57254905, b: 1, a: 1}
     secondary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: kart_plum
     displayName: PLUM POD
     description: Deep plum with a gold streak. Fancy.
@@ -73,6 +83,8 @@ MonoBehaviour:
     primary: {r: 0.48235294, g: 0.38039216, b: 1, a: 1}
     secondary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: kart_licorice
     displayName: LICORICE LUXE
     description: Black licorice and cherry. For the pros.
@@ -83,6 +95,8 @@ MonoBehaviour:
     primary: {r: 0.16862746, g: 0.14509805, b: 0.2509804, a: 1}
     secondary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: kart_sugarstar
     displayName: SUGAR STAR
     description: Spun from sugar glass. Only from the Day-7 calendar chest.
@@ -90,9 +104,11 @@ MonoBehaviour:
     source: 1
     price: 0
     unlockLevel: 1
-    primary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    primary: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
     secondary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: driver_mascot
     displayName: MINTY
     description: The mascot. Never seen without the mint helmet.
@@ -103,6 +119,8 @@ MonoBehaviour:
     primary: {r: 0.2627451, g: 0.8509804, b: 0.6784314, a: 1}
     secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: driver_berry
     displayName: BERRY
     description: Strawberry helmet, strawberry mood.
@@ -113,6 +131,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
     secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: driver_splash
     displayName: SPLASH
     description: Blue raspberry, cool head.
@@ -123,6 +143,8 @@ MonoBehaviour:
     primary: {r: 0.18039216, g: 0.77254903, b: 1, a: 1}
     secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: driver_sunny
     displayName: SUNNY
     description: Lemon drop helmet. Shines on sunny days.
@@ -133,6 +155,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
     secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: driver_grape
     displayName: GRAPE
     description: Grape soda helmet with extra fizz.
@@ -143,6 +167,8 @@ MonoBehaviour:
     primary: {r: 0.64705884, g: 0.57254905, b: 1, a: 1}
     secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: driver_cocoa
     displayName: COCOA
     description: Hot chocolate helmet. Very cosy.
@@ -153,6 +179,8 @@ MonoBehaviour:
     primary: {r: 0.54509807, g: 0.3529412, b: 0.23529412, a: 1}
     secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: trail_none
     displayName: PUFFS
     description: Little clouds of candy floss.
@@ -163,6 +191,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     secondary: {r: 1, g: 0.8901961, b: 0.93333334, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 0}
+    rainbow: 0
   - id: trail_sprinkles
     displayName: SPRINKLES
     description: A rainbow of sprinkles bouncing off the road.
@@ -173,6 +203,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
     secondary: {r: 0.2627451, g: 0.8509804, b: 0.6784314, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 21300000, guid: 49a5349361a1ced4b81ef9b216c20812, type: 3}
+    rainbow: 0
   - id: trail_bubbles
     displayName: BUBBLES
     description: Bubblegum bubbles that pop behind you.
@@ -183,6 +215,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
     secondary: {r: 1, g: 1, b: 1, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 21300000, guid: ace2bcea05a3377419faa2d699db96d2, type: 3}
+    rainbow: 0
   - id: trail_stars
     displayName: STARS
     description: Sparkly sugar stars.
@@ -193,6 +227,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
     secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 21300000, guid: 950dbc6fffa26e84ea4f32adcd3c4fb1, type: 3}
+    rainbow: 0
   - id: trail_hearts
     displayName: HEARTS
     description: Candy hearts. Lots of love.
@@ -203,6 +239,8 @@ MonoBehaviour:
     primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
     secondary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 21300000, guid: b05687dab78c2d343b63779883a1c048, type: 3}
+    rainbow: 0
   - id: trail_rainbow
     displayName: RAINBOW
     description: A ribbon of every flavour at once.
@@ -213,6 +251,8 @@ MonoBehaviour:
     primary: {r: 0.18039216, g: 0.77254903, b: 1, a: 1}
     secondary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 21300000, guid: 49a5349361a1ced4b81ef9b216c20812, type: 3}
+    rainbow: 1
   - id: trail_licorice
     displayName: LICORICE SMOKE
     description: Dark, swirly and a bit mysterious.
@@ -223,6 +263,8 @@ MonoBehaviour:
     primary: {r: 0.16862746, g: 0.14509805, b: 0.2509804, a: 1}
     secondary: {r: 0.48235294, g: 0.38039216, b: 1, a: 1}
     icon: {fileID: 0}
+    particle: {fileID: 21300000, guid: f9914cceb3f72ce479c5399f473e3beb, type: 3}
+    rainbow: 0
   boosts:
   - kind: 1
     displayName: TAFFY TIME

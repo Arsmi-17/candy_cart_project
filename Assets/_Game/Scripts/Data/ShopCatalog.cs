@@ -66,6 +66,11 @@ namespace CandyKart.Data
             public Color secondary = Color.white;
             [Tooltip("Card art. Empty until the tintable renders exist; the card tints its kart instead.")]
             public Sprite icon;
+            [Tooltip("Trails only: the particle the exhaust throws. Empty = the default puff.")]
+            public Sprite particle;
+            [Tooltip("Trails only: every particle a random hue (at the primary colour's saturation " +
+                     "and brightness) instead of primary to secondary.")]
+            public bool rainbow;
         }
 
         [Serializable]
