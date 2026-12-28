@@ -134,3 +134,121 @@ Plan: `Docs/PRODUCTION_PLAN.md` §3.2–3.3. All tuning lives in `Data/Config/Po
 **HUD.** `PowerUpHudView` (built by UIKitBuilder) shows a column of up to 5 slots under the coin chip. Each shades its used time like a clock and blinks in its last 2 s. Pickup shouts reuse the grade-pop spot.
 
 **Build order:** Rebuild UI Kit + Screens → Rebuild Scenery → **Rebuild Power-Ups + Road Items**. The new builder creates the asset only if it is missing, so later tuning is never overwritten.
+
+---
+
+## 2026-12-28: M2 part 1, progression and shop rules
+
+Plan: `Docs/PRODUCTION_PLAN.md` §4–5. Economy model: `Docs/ECONOMY.md`.
+
+**Profile v3.**
+- Adds `TotalXp`, `OwnedItemIds` (one list for every tab), an equipped id per tab (kart, driver, trail), `BoostLevels` (indexed by `PowerUpKind`) and `HeadStartShields`.
+- v2's `OwnedKartIds` is folded into `OwnedItemIds` on load and then emptied. The field stays only so old saves still read.
+- Starter items (`kart_classic`, `driver_mascot`, `trail_none`) are always owned. An equipped id the profile does not own falls back to the starter.
+- Only XP is saved; the level is worked out from `GameConfig.Levels`, so retuning the curve can never leave a save holding a level its XP does not reach.
+
+**Level curve** (`LevelCurve` in `GameConfig`): `xpToNext = 100 + 60 × level`, max 30. A run earns `points / 10` XP, minimum 5. `RunResult` now carries `Xp`, `LevelBefore` and `LevelAfter`, and `run_end` analytics include xp and level.
+
+**Shop.**
+- `ShopCatalog` asset (`Data/Config/ShopCatalog.asset`, created by `ShopBuilder` only if missing, then tuned in the inspector). It holds the cosmetics and the power-up upgrades.
+- `ShopRules` holds the rules as pure functions: card state, buy, equip, upgrade, bonus seconds, head-start shields.
+- Buying a cosmetic equips it straight away. A level-locked item shows "LEVEL N" and can be bought at that level. Calendar items show locked until M3 gives them out.
+- Tabs are KARTS / DRIVERS / TRAILS, plus BOOSTS for the upgrades and consumables. The spec's "HATS" tab is DRIVERS: helmet tints for now, candy hats once the art exists.
+
+**Launch content is recolours only.** The plan's 4 new kart bodies, 2 legendaries and candy hats need new renders, so they move to M5 content. They are data rows in the catalog when they come.
+
+**Power-up upgrades.** Taffy, Magnet, Double and Specs only; the shield is one charge, so its "upgrade" is the Head-start Shield consumable instead. There are 5 levels at 250 / 500 / 1,000 / 2,000 / 4,000, each adding +10 / 20 / 30 / 45 / 60% of the base duration (rounded to 0.5 s). `GameManager.CollectPowerUp` adds `ShopRules.BonusSeconds`.
+
+**Head-start Shield.** 150 coins, at most 5 held. One goes up automatically at the start of every run while any are held. It is spent and saved the moment it goes up, so quitting does not hand it back. Arming it per run would need a toggle on the menu, which is a UI cost for little gain; revisit if playtests show players want to save them.
+
+**Zone Skip** (plan §5) is deferred to M3. It changes where a run starts, so it belongs with `IRunRules` and the modes.
+
+---
+
+## 2026-12-28: M2 part 2, the recolourable kart
+
+**Pipeline.** `Tools/kart3d/build_kart.py` now renders every frame (12 rear drive frames, plus 24 happy and 24 dizzy hero frames) in three passes:
+
+| Pass | What it holds |
+|---|---|
+| `raw` | The kart as designed, kept only to check the other two against. |
+| `detail` | Everything except the tintable surfaces, which are cut out with a Holdout shader. |
+| `mask` | Only the tintable surfaces, written as codes. R = kart body tone (255 lit, 128 shadow), G = helmet tone, B = highlight, A = coverage. |
+
+- Tintable means the chassis and nose base colour (`tint="kart"`) and the helmet dome (`tint="helmet"`).
+- Their white racing stripes, the ear pads, cheeks, tongue and lollipop are never tinted. They stay the mascot's pink accents whatever the kart colour, like the mockup's cards.
+- A holdout splits each pixel's coverage exactly between the detail and mask passes. So the shader rebuilds the original by adding the two, premultiplied: detail plus the mask turned back into colour with the toon material's own maths (lit = colour, shadow = mix(colour × 0.7, lilac, 0.18), plus the highlight).
+- `finish_sprite.py` applies one crop, border and scale to all three passes. The white sticker border goes into the detail layer, only where nothing is tintable.
+- **Every frame is checked:** `finish_sprite.py` recomposes it with the original colours and compares it to the raw render, and fails the build if they drift apart (mean error above 1.5/255, or 99th percentile above 24/255).
+
+**In Unity.**
+- **Sprite names:** the frame sprites keep their names and GUIDs, but they now hold the detail layer. Each mask (`Art/Sprites/Kart/Masks/<frame>_mask.png`) is attached to its frame as the secondary texture `_MaskTex`, so the frame animators did not change.
+- **Shaders:**
+  - `Candy Kart/Kart Tint (Sprite)`: the in-game kart, unlit like the other sprites. `KartLook` sets the colours through a property block.
+  - `Candy Kart/Kart Tint (UI)`: the menu and game-over heroes, and the shop cards. UI graphics cannot see secondary textures, so `KartLookImage` copies each frame's mask onto its own material instance.
+- **One source of truth:** `KartAppearance` resolves the equipped kart, driver and trail from the profile and catalog, with an optional shop preview on top. Every kart renderer listens to its `Changed` event.
+- **Trails:**
+  - **Effect:** the exhaust's particle sprite and colours (`ShopCatalog.ItemDef.particle`, primary/secondary, and the `rainbow` flag, which picks a random hue per particle).
+  - **New particles:** sprinkle, bubble, star and heart, drawn by `Tools/make_trail_sprites.py`. Licorice Smoke reuses the puff in dark colours.
+
+**Build order:** `RebuildAll` now runs `KartFxBuilder` first: frames, masks, tint material, `KartLook`. `UIKitBuilder` adds `KartLookImage` to every hero it builds.
+
+**Size note for M4.** The masks double the texture memory of the kart frames: about +2.5 MB for the 12 drive frames and +14 MB for the 48 hero frames, both CompressedHQ before Brotli. If the WebGL budget (under 8 MB) is tight at M4, the first lever is the hero loops: 24 frames at 576×528 could become 12 frames, or a smaller canvas.
+
+## 2026-12-28: M2 part 3, the Shop screen and XP UI
+
+**Layout.**
+- **Shop:** four tabs (Karts, Drivers, Trails, Boosts), a preview panel for the chosen card, and a scrolling grid of cards. In portrait the preview sits across the top above the grid. In landscape it is a tall panel on the left with the grid on the right.
+- **Grid width:** `ShopScreen.FitGrid` picks the column count from the viewport width (cards at least 150 px wide, at least 2 columns), so the same screen works on phones, tablets and desktop.
+- **Preview panel instead of the menu road:** the preview shows a kart on its own, not the live menu road behind the shop. It is cheaper, reads better on small screens, and needs no camera choreography. The kart in it uses the same tint shader as the game, so what you see is what you race.
+- **Trail preview:** the particles are drawn behind the kart, at its sides, as if it had just driven off. On the cards the particles are shown alone.
+- **Level and XP:**
+  - The main menu has a level chip and an XP bar: under the logo in portrait, under BEST in landscape.
+  - Game over shows "+N XP", or "LEVEL N!" on a level-up, as a sticker on the card's bottom-right edge. That spot clears the title and the NEW BEST ribbon in both layouts.
+
+**Cards are built at runtime.** One `Panel_ShopCard` prefab is instantiated per catalog entry, so adding an item to `ShopCatalog.asset` needs no UI work. `ShopCardView` paints one of these states:
+- equipped (tick)
+- owned
+- price
+- too expensive (price greyed)
+- locked by level (padlock, "LEVEL N")
+- locked by source ("DAY-7 CHEST")
+- boost level ("LV n / 5")
+
+**Short action labels:** EQUIP, BUY n, NEED n, UPGRADE n, MAXED and FULL, so they fit the narrowest card and the portrait preview button at the same font size.
+
+**Starter trail art:** Puffs now uses the starter puff sprite, so its card is not blank.
+
+## 2026-12-28: Kart bodies with perks, shared paints, layered heroes
+
+**Five kart bodies, each with one small perk.** Until now every kart was the same model in a different colour. Now the KARTS tab sells bodies built in Blender (`Tools/kart3d/build_kart.py`), and colour is a separate choice. Design: `Docs/superpowers/specs/2026-12-28-kart-bodies-design.md`; numbers in `ECONOMY.md`.
+
+**Rule change: cosmetics may carry perks, but perks never touch points.**
+- Perks act on coins, power-up durations or the start shield. Nothing else (`PerkRules` has only `Coins`, `Duration`, `StartsShielded`, pinned by `PerkTests`).
+- Score, grades, combo and multiplier are the same on every body, so leaderboards stay fair when online ranks arrive.
+- **Buggy coins are worked out on the run total** (×1.1 rounded down), not per award. Rounding each 1-coin award up would have paid +40–85% a run.
+- **The Pod's free shield** does not spend a bought Head-start Shield.
+
+**Paints and driver colours are shared by every body.**
+- The old kart items keep their ids (`kart_*`) and become paints. Saves move to profile v4: the old equipped kart becomes the paint, and each owned old kart grants the body it maps to (`LegacyKarts.BodyOf`).
+- The Drivers tab is gone. The KARTS preview has two swatch rows, KART (paints) and DRIVER. Tabs are now KARTS · TRAILS · BOOSTS.
+- Previews stack: pick a body, then a paint, then a driver colour, and the preview shows all three until you leave the tab.
+
+**Hero art is layered instead of one loop per look.**
+- Four UI layers: driver outline (a runtime shader), the body's back layer, one shared driver loop, and the body's front layer (the parts of the kart in front of the rider).
+- The hop and the dizzy roll are done in the UI, so five bodies need 24 driver frames plus 10 stills instead of 5 × 48 frames.
+- `KartHeroView` draws it everywhere: menu, game over, shop preview and shop cards.
+
+**Size, for M4.**
+- Kart art is now about 58 MB of the build's 103 MB of uncompressed textures:
+
+  | Part | Size |
+  |---|---|
+  | Drive loops (5 × 12 frames) | 12.4 MB |
+  | Hero layers | 16.9 MB |
+  | Masks | 29.1 MB |
+
+- The levers for the WebGL budget, in order:
+  1. Drive frames at half resolution: they show at about 200 px on screen but are 432×496.
+  2. 8 drive frames per body instead of 12.
+  3. A smaller hero canvas.

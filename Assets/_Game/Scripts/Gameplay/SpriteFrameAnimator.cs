@@ -29,6 +29,17 @@ namespace CandyKart.Gameplay
 
         private void Awake() => _renderer = GetComponent<SpriteRenderer>();
 
+        /// <summary>Swaps the loop (another kart body), keeping the phase.</summary>
+        public void SetFrames(Sprite[] next)
+        {
+            if (next == null || next.Length == 0 || next == frames) return;
+            frames = next;
+            _clock = Mathf.Repeat(_clock, frames.Length);
+            if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
+            Sprite now = frames[Mathf.Min((int)_clock, frames.Length - 1)];
+            if (_renderer != null && now != null) _renderer.sprite = now;
+        }
+
         private void Update()
         {
             if (!playing || frames == null || frames.Length == 0 || _renderer == null) return;

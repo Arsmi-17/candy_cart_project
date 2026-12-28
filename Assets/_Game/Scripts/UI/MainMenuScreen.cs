@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using CandyKart.Core;
 using CandyKart.Systems;
+using CandyKart.UI.Kit;
 
 namespace CandyKart.UI
 {
@@ -16,6 +17,11 @@ namespace CandyKart.UI
         [Header("Readouts")]
         [SerializeField] private TMP_Text coinsLabel;
         [SerializeField] private TMP_Text bestLabel;
+
+        [Tooltip("\"LV 3\" on the level chip.")]
+        [SerializeField] private TMP_Text levelLabel;
+        [Tooltip("Progress through the current level.")]
+        [SerializeField] private ProgressBarView xpBar;
 
         [Header("Buttons")]
         [SerializeField] private Button playButton;
@@ -71,6 +77,12 @@ namespace CandyKart.UI
             PlayerProfile profile = SaveSystem.Profile;
             if (coinsLabel != null) coinsLabel.text = profile.Coins.ToString();
             if (bestLabel != null) bestLabel.text = $"BEST {profile.BestPoints}";
+            GameManager game = GameManager.Instance;
+            if (game != null)
+            {
+                if (levelLabel != null) levelLabel.text = $"LV {game.PlayerLevel}";
+                if (xpBar != null) xpBar.Value = game.Config.Levels.FractionIntoLevel(profile.TotalXp);
+            }
             if (mutedSlash != null) mutedSlash.SetActive(profile.Muted);
             if (dailyBadge != null) dailyBadge.SetActive(true);
         }

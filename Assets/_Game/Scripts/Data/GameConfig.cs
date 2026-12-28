@@ -195,6 +195,10 @@ namespace CandyKart.Data
                  "to read, so the THE INK LIES! tip has time to land.")]
         [SerializeField, Range(0.2f, 1f)] private float firstLieSpeedScale = 0.6f;
 
+        [Header("Progression")]
+        [Tooltip("Player level from lifetime XP, and the XP a run earns.")]
+        [SerializeField] private LevelCurve levelCurve = new LevelCurve();
+
         [Header("Zones")]
         [Tooltip("Gates cleared before the run moves to the next zone.")]
         [SerializeField] private int gatesPerZone = 10;
@@ -285,6 +289,7 @@ namespace CandyKart.Data
         public float ReviveOfferSeconds => reviveOfferSeconds;
         public int ReviveMinGates => reviveMinGates;
         public int NewPlayerRuns => newPlayerRuns;
+        public LevelCurve Levels => levelCurve ??= new LevelCurve();
         public float FirstLieSpeedScale => firstLieSpeedScale;
         public float ReferenceVerticalFov => referenceVerticalFov;
         public float ReferenceAspect => referenceAspect;

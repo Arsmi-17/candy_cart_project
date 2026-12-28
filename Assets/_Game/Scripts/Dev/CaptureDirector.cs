@@ -27,6 +27,8 @@ namespace CandyKart.Dev
             host.AddComponent<CaptureRunner>().Begin(folder);
         }
 
+        internal static string Argument(string key) => ReadArgument(key);
+
         private static string ReadArgument(string key)
         {
             string[] args = System.Environment.GetCommandLineArgs();
@@ -104,6 +106,16 @@ namespace CandyKart.Dev
                 Application.Quit(1);
                 yield break;
             }
+
+            // "-candybody body_buggy" (and "-candypaint kart_sky"): play the whole sequence in that
+            // kart, so every body can be seen on the road and on the screens. Memory only: unsaved.
+            string body = CaptureDirector.Argument("-candybody");
+            string paint = CaptureDirector.Argument("-candypaint");
+            Systems.PlayerProfile profile = Systems.SaveSystem.Profile;
+            if (!string.IsNullOrEmpty(body)) { profile.OwnedItemIds.Add(body); profile.EquippedKartId = body; }
+            if (!string.IsNullOrEmpty(paint)) { profile.OwnedItemIds.Add(paint); profile.EquippedPaintId = paint; }
+            Systems.KartAppearance.Refresh();
+            yield return new WaitForSecondsRealtime(0.3f);
 
             yield return Shoot("menu");
             LogAudio("menu");
@@ -197,12 +209,36 @@ namespace CandyKart.Dev
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shoot("shop");
 
+            // A body card, then a paint and a driver colour: the preview stacks all three.
+            yield return Press("Card 2", "shop_body");
+            yield return Press("Swatch kart_minty", "shop_paint");
+            yield return Press("Swatch driver_sunny", "shop_driver");
+
+            // Every other tab, pressed the way a player would.
+            foreach (string tab in new[] { "TRAILS", "BOOSTS" })
+            {
+                GameObject button = GameObject.Find("Tab " + tab);
+                if (button == null) { Debug.LogError("[capture] no tab " + tab); continue; }
+                button.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Shoot("shop_" + tab.ToLowerInvariant());
+            }
+
             yield return new WaitForSecondsRealtime(0.5f);
             Debug.Log("[capture] done");
             Application.Quit(0);
         }
 
         /// <summary>Puts a live, playing run on screen whatever state the last shot left.</summary>
+        private IEnumerator Press(string objectName, string shot)
+        {
+            GameObject target = GameObject.Find(objectName);
+            if (target == null) { Debug.LogError("[capture] nothing called " + objectName); yield break; }
+            target.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shoot(shot);
+        }
+
         private IEnumerator Restart(GameManager game)
         {
             if (game.State == GameState.Playing) yield break;

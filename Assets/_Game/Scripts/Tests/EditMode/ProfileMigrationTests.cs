@@ -1,10 +1,14 @@
 using NUnit.Framework;
 using UnityEngine;
+using CandyKart.Data;
 using CandyKart.Systems;
 
 namespace CandyKart.Tests
 {
-    /// <summary>Profile v1 (gate-count score) to v2 (points), as a live player's save would load.</summary>
+    /// <summary>
+    /// Old saves as a live player's device would load them: v1 (gate-count score), v2 (points) and
+    /// on to v3 (progression and the shop).
+    /// </summary>
     public sealed class ProfileMigrationTests
     {
         private const string V1Veteran =
@@ -53,6 +57,108 @@ namespace CandyKart.Tests
             Assert.AreEqual(4, back.BestMultiplier);
             Assert.AreEqual(77, back.Coins);
             Assert.IsTrue(back.HasSeenLieTip);
+        }
+
+        private const string V2WithKarts =
+            "{\"version\":2,\"BestPoints\":1800,\"BestScore\":40,\"BestMultiplier\":5,\"RunsPlayed\":12," +
+            "\"coins\":930,\"HasSeenLieTip\":true," +
+            "\"OwnedKartIds\":[\"kart_classic\",\"kart_sky\"],\"EquippedKartId\":\"kart_sky\"}";
+
+        [Test]
+        public void V2_karts_fold_into_owned_items_and_stay_equipped()
+        {
+            PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(V2WithKarts);
+            p.Sanitise();
+
+            Assert.AreEqual(PlayerProfile.CurrentVersion, p.Version);
+            Assert.AreEqual(930, p.Coins);
+            Assert.AreEqual(1800, p.BestPoints);
+            Assert.IsTrue(p.Owns("kart_sky"), "the old kart is now a paint");
+            Assert.IsTrue(p.Owns("body_scooter"), "and owning it grants its body");
+            Assert.AreEqual("kart_sky", p.EquippedPaintId);
+            Assert.AreEqual("body_scooter", p.EquippedKartId);
+            Assert.IsEmpty(p.OwnedKartIds, "the legacy list is emptied once folded in");
+            Assert.AreEqual(StarterItems.Driver, p.EquippedDriverId);
+            Assert.AreEqual(StarterItems.Trail, p.EquippedTrailId);
+            Assert.AreEqual(0, p.TotalXp);
+            Assert.AreEqual(PowerUpSet.KindCount, p.BoostLevels.Count);
+        }
+
+        [Test]
+        public void V1_save_migrates_all_the_way()
+        {
+            PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(V1Veteran);
+            p.Sanitise();
+            Assert.AreEqual(PlayerProfile.CurrentVersion, p.Version);
+            Assert.AreEqual(512, p.Coins);
+            Assert.AreEqual(StarterItems.Kart, p.EquippedKartId);
+            Assert.AreEqual(StarterItems.Paint, p.EquippedPaintId);
+            Assert.IsTrue(p.Owns(StarterItems.Driver));
+        }
+
+        [Test]
+        public void Equipped_item_not_owned_falls_back_to_the_starter()
+        {
+            PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(
+                "{\"version\":3,\"EquippedKartId\":\"kart_hacked\",\"EquippedTrailId\":\"\"}");
+            p.Sanitise();
+            Assert.AreEqual(StarterItems.Kart, p.EquippedKartId);
+            Assert.AreEqual(StarterItems.Paint, p.EquippedPaintId);
+            Assert.AreEqual(StarterItems.Trail, p.EquippedTrailId);
+        }
+
+        private const string V3Collector =
+            "{\"version\":3,\"coins\":40,\"TotalXp\":9000," +
+            "\"OwnedItemIds\":[\"kart_classic\",\"kart_sky\",\"kart_plum\",\"kart_licorice\",\"trail_stars\"]," +
+            "\"EquippedKartId\":\"kart_plum\",\"EquippedDriverId\":\"driver_mascot\",\"EquippedTrailId\":\"trail_stars\"}";
+
+        [Test]
+        public void V3_karts_become_paints_and_grant_their_bodies()
+        {
+            PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(V3Collector);
+            p.Sanitise();
+            Assert.AreEqual(PlayerProfile.CurrentVersion, p.Version);
+            Assert.AreEqual("kart_plum", p.EquippedPaintId);
+            Assert.AreEqual("body_pod", p.EquippedKartId);
+            foreach (string body in new[] { StarterItems.Kart, "body_scooter", "body_pod", "body_luxe" })
+                Assert.IsTrue(p.Owns(body), body);
+            Assert.IsFalse(p.Owns("body_buggy"), "no berry kart, no buggy");
+            Assert.AreEqual("trail_stars", p.EquippedTrailId);
+            Assert.AreEqual(40, p.Coins);
+        }
+
+        [Test]
+        public void V4_is_not_migrated_twice()
+        {
+            var p = new PlayerProfile();
+            p.Sanitise();
+            p.OwnedItemIds.Add("body_buggy");
+            p.OwnedItemIds.Add("kart_mochi");
+            p.EquippedKartId = "body_buggy";
+            p.EquippedPaintId = "kart_mochi";
+            PlayerProfile back = JsonUtility.FromJson<PlayerProfile>(JsonUtility.ToJson(p));
+            back.Sanitise();
+            Assert.AreEqual("body_buggy", back.EquippedKartId);
+            Assert.AreEqual("kart_mochi", back.EquippedPaintId);
+            Assert.IsFalse(back.Owns("body_pod"), "a v4 paint does not grant a body");
+        }
+
+        [Test]
+        public void V3_round_trips()
+        {
+            var p = new PlayerProfile { TotalXp = 4321, HeadStartShields = 2 };
+            p.Sanitise();
+            p.OwnedItemIds.Add("trail_stars");
+            p.EquippedTrailId = "trail_stars";
+            p.SetBoostLevel(PowerUpKind.Magnet, 3);
+
+            PlayerProfile back = JsonUtility.FromJson<PlayerProfile>(JsonUtility.ToJson(p));
+            back.Sanitise();
+            Assert.AreEqual(4321, back.TotalXp);
+            Assert.AreEqual(2, back.HeadStartShields);
+            Assert.AreEqual("trail_stars", back.EquippedTrailId);
+            Assert.AreEqual(3, back.BoostLevel(PowerUpKind.Magnet));
+            Assert.AreEqual(0, back.BoostLevel(PowerUpKind.Taffy));
         }
     }
 }

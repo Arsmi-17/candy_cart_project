@@ -83,11 +83,9 @@ namespace CandyKart.EditorTools
             FixImport("UI/ui_candy_stripe_blue", Vector4.zero, true, true);
             FixImport("UI/ui_dotted_paper", Vector4.zero, true, true);
             FixImport("World/dash_pattern", Vector4.zero, true, true, 64f);
-            FixImport("Kart/char_front_happy", Vector4.zero, false, false);
-            FixImport("Kart/char_front_dizzy", Vector4.zero, false, false);
-            foreach (string f in Directory.GetFiles(Root + "/Art/Sprites/Kart/Anim", "hero_*.png"))
-                FixImport("Kart/Anim/" + Path.GetFileNameWithoutExtension(f), Vector4.zero, false, false,
-                    compressedHQ: true);   // 48 frames: uncompressed they add ~55 MB to the build
+            // The hero layers (Kart/Hero) are imported by KartFxBuilder, which also builds KartBodySet.
+            foreach (string icon in new[] { "icon_lock", "icon_check", "icon_boost" })
+                FixImport("Icons/" + icon, Vector4.zero, false, true);   // Tools/make_shop_icons.py
             foreach (string f in Directory.GetFiles(Root + "/Art/Sprites/UI", "logo_*.png"))
                 FixImport("UI/" + Path.GetFileNameWithoutExtension(f), Vector4.zero, false, false);
 
@@ -155,28 +153,61 @@ namespace CandyKart.EditorTools
             return m;
         }
 
-        /// <summary>Rendered loop frames Kart/Anim/{prefix}_NN, in order (Tools/kart3d writes them).</summary>
-        private static Sprite[] Frames(string prefix)
-        {
-            string dir = Root + "/Art/Sprites/Kart/Anim";
-            if (!Directory.Exists(dir)) return new Sprite[0];
-            var list = new List<Sprite>();
-            foreach (string f in Directory.GetFiles(dir, prefix + "_*.png"))
-            {
-                Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(f.Replace('\\', '/'));
-                if (s != null) list.Add(s);
-            }
-            list.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
-            return list.ToArray();
-        }
+        private const string BodySetPath = Root + "/Data/Config/KartBodySet.asset";
 
-        private static void Animate(RectTransform rt, string prefix)
+        /// <summary>
+        /// A kart hero (KartHeroView) filling <paramref name="host"/>: Rig (the artboard's aspect,
+        /// fitted in the host) > Motion (pivot = the old camera centre; hops and rolls) > Border,
+        /// Back, Driver, Front. Every layer is a 576x528 artboard, so they stack exactly.
+        /// </summary>
+        private static KartHeroView Hero(RectTransform host, bool dizzy, bool followEquipped, bool animate)
         {
-            Sprite[] frames = Frames(prefix);
-            if (frames.Length == 0) return;
-            var anim = rt.gameObject.AddComponent<ImageFrameAnimator>();
-            Set(anim, "frames", frames);
+            var set = AssetDatabase.LoadAssetAtPath<KartBodySet>(BodySetPath);
+            if (set == null) throw new System.Exception("[uikit] no KartBodySet - run KartFxBuilder first");
+            KartBodySet.BodyArt tub = set.Find(StarterItems.Kart);
+            Sprite[] loop = set.Driver(dizzy);
+
+            RectTransform rig = Stretch(UI("Rig", host));
+            var fit = rig.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = set.HeroCanvas.x / set.HeroCanvas.y;
+            RectTransform motion = Stretch(UI("Motion", rig));
+            motion.pivot = set.HeroPivot;
+
+            Image Layer(string name, Sprite sprite)
+            {
+                RectTransform rt = Stretch(UI(name, motion));
+                return Img(rt, sprite, White);
+            }
+            Image border = Layer("Border", loop.Length > 0 ? loop[0] : null);
+            border.material = KartTintAssets.OutlineMaterial();
+            Image back = Layer("Back", tub?.heroBack);
+            Image driver = Layer("Driver", loop.Length > 0 ? loop[0] : null);
+            Image front = Layer("Front", tub?.heroFront);
+            foreach (Image layer in new[] { back, driver, front })
+            {
+                KartTintAssets.AddTo(layer.gameObject);
+                Set(layer.GetComponent<KartLookImage>(), "followEquipped", false);
+            }
+            var anim = driver.gameObject.AddComponent<ImageFrameAnimator>();
+            Set(anim, "frames", loop);
             Set(anim, "fps", S.heroFps);
+
+            var view = host.gameObject.AddComponent<KartHeroView>();
+            Set(view, "bodies", set);
+            Set(view, "dizzy", dizzy);
+            Set(view, "followEquipped", followEquipped);
+            Set(view, "animate", animate);
+            Set(view, "motion", motion);
+            Set(view, "border", border);
+            Set(view, "back", back);
+            Set(view, "driver", driver);
+            Set(view, "front", front);
+            Set(view, "driverFrames", anim);
+            Set(view, "backLook", back.GetComponent<KartLookImage>());
+            Set(view, "driverLook", driver.GetComponent<KartLookImage>());
+            Set(view, "frontLook", front.GetComponent<KartLookImage>());
+            return view;
         }
 
         private static Sprite Spr(string rel)
@@ -493,7 +524,146 @@ namespace CandyKart.EditorTools
             BuildTutorialTip();
             BuildZoneBanner();
             BuildCountdownRing();
+            BuildTab();
+            BuildShopCard();
+            BuildSwatch();
             _ = pill;
+        }
+
+        /// <summary>
+        /// The four-way tab of the shop (SCREENS.md 8 TabBar). White when idle; the screen paints the
+        /// open tab Sunshine and shows its ink ring. The ring is the screen's, not the focus ring.
+        /// </summary>
+        private static void BuildTab()
+        {
+            Stk s = Sticker("Button_Tab", null, new Vector2(96, 44), White, S.outlineSmall, -1, S.shadowChip, withRing: true);
+            s.face.raycastTarget = true;
+            TextMeshProUGUI l = Label("Label", s.content, "KARTS", 17f, Ink);
+            Stretch(l.rectTransform, 4, 0, 4, 0);
+            l.enableAutoSizing = true;
+            l.fontSizeMin = 11f;
+            l.fontSizeMax = 17f;
+            WireStickerButton(s, S.shadowChip, l);
+            Save(s.root.gameObject, "Button_Tab");
+        }
+
+        /// <summary>
+        /// A colour dot for the shop's KART / DRIVER rows: a round sticker in the item's colour, the
+        /// screen's ink ring when chosen, and a small state badge (tick, coin, padlock).
+        /// </summary>
+        private static void BuildSwatch()
+        {
+            const float size = 30f;
+            Stk s = Sticker("Button_Swatch", null, new Vector2(size, size), White, S.outlineSmall, -1, S.shadowChip,
+                withRing: true);
+            s.face.raycastTarget = true;
+
+            Stk badge = Sticker("Badge", s.content, new Vector2(16, 16), T.Lemon, 1.5f, -1, null, borderColour: Ink);
+            Point(badge.root, new Vector2(1f, 0f), new Vector2(4f, -4f), new Vector2(16, 16), new Vector2(1f, 0f));
+            Image badgeIcon = Icon(badge.content, Spr("Icons/icon_check"), 10, Ink);
+            Point(badgeIcon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10));
+
+            var le = s.root.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = size;
+            le.preferredHeight = le.minHeight = size;
+
+            WireStickerButton(s, S.shadowChip, badgeIcon);
+            var view = s.root.gameObject.AddComponent<SwatchView>();
+            Set(view, "button", s.root.GetComponent<StickerButton>());
+            Set(view, "face", s.face);
+            Set(view, "chosenRing", s.ring.gameObject);
+            Set(view, "badgeRoot", badge.root.gameObject);
+            Set(view, "badge", badge.face);
+            Set(view, "badgeIcon", badgeIcon);
+            Set(view, "theme", T);
+            Set(view, "checkIcon", Spr("Icons/icon_check"));
+            Set(view, "coinIcon", Spr("Icons/icon_coin"));
+            Set(view, "lockIcon", Spr("Icons/icon_lock"));
+            Save(s.root.gameObject, "Button_Swatch");
+        }
+
+        /// <summary>
+        /// Shop card (components.json ShopCard): art on a tinted backdrop, name, a level line for
+        /// boosts, and a status pill (price, EQUIPPED, OWNED, LEVEL N). ShopCardView fills it.
+        /// </summary>
+        private static void BuildShopCard()
+        {
+            Stk s = Sticker("Panel_ShopCard", null, new Vector2(160, 190), T.Card, S.outline, S.radiusMd, S.shadowRest,
+                withRing: true);
+            s.face.raycastTarget = true;
+
+            RectTransform art = UI("Art", s.content);
+            art.anchorMin = new Vector2(0f, 0.40f);
+            art.anchorMax = Vector2.one;
+            art.offsetMin = new Vector2(10f, 0f);
+            art.offsetMax = new Vector2(-10f, -10f);
+            Image backdrop = Shape("Backdrop", art, T.Ice, S.radiusSm, 0f);
+            var artGroup = art.gameObject.AddComponent<CanvasGroup>();
+            artGroup.blocksRaycasts = false;
+
+            RectTransform kart = Stretch(UI("Kart", art), 4, 2, 4, 2);
+            Hero(kart, dizzy: false, followEquipped: false, animate: false);
+
+            Image icon = Icon(art, Spr("World/fx_puff"), 58, White);
+            Point(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-10, 6), new Vector2(58, 58));
+            Image icon2 = Icon(art, Spr("World/fx_puff"), 42, White, "Icon Second");
+            Point(icon2.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(18, -10), new Vector2(42, 42));
+
+            TextMeshProUGUI name = Label("Name", s.content, "SKY SCOOTER", 17f, Ink);
+            name.rectTransform.anchorMin = new Vector2(0f, 0.255f);
+            name.rectTransform.anchorMax = new Vector2(1f, 0.40f);
+            name.rectTransform.offsetMin = new Vector2(8f, 0f);
+            name.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            name.enableAutoSizing = true;
+            name.fontSizeMin = 11f;
+            name.fontSizeMax = 17f;
+
+            TextMeshProUGUI sub = Label("Sub", s.content, "LV 0 / 5", 13f, new Color(Ink.r, Ink.g, Ink.b, 0.7f));
+            sub.rectTransform.anchorMin = new Vector2(0f, 0.19f);
+            sub.rectTransform.anchorMax = new Vector2(1f, 0.27f);
+            sub.rectTransform.offsetMin = new Vector2(8f, 0f);
+            sub.rectTransform.offsetMax = new Vector2(-8f, 0f);
+
+            RectTransform pill = Use("Chip_Pill", s.content, "Status");
+            ConfigurePill(pill, T.Lemon, Spr("Icons/icon_coin"), White, "500");
+            Point(pill, new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(100f, 32f));
+
+            WireStickerButton(s, S.shadowRest, name);
+            var view = s.root.gameObject.AddComponent<ShopCardView>();
+            Set(view, "theme", T);
+            Set(view, "button", s.root.GetComponent<StickerButton>());
+            Set(view, "chosenRing", s.ring.gameObject);
+            Set(view, "backdrop", backdrop);
+            Set(view, "artGroup", artGroup);
+            Set(view, "kart", kart.GetComponent<KartHeroView>());
+            Set(view, "icon", icon);
+            Set(view, "iconSecond", icon2);
+            Set(view, "nameLabel", name);
+            Set(view, "subLabel", sub);
+            Set(view, "statusFace", Part<Image>(pill, "Content/Face"));
+            Set(view, "statusIcon", Part<Image>(pill, "Content/Row/Icon"));
+            Set(view, "statusLabel", Part<TMP_Text>(pill, "Content/Row/Label"));
+            Set(view, "coinIcon", Spr("Icons/icon_coin"));
+            Set(view, "lockIcon", Spr("Icons/icon_lock"));
+            Set(view, "checkIcon", Spr("Icons/icon_check"));
+            Save(s.root.gameObject, "Panel_ShopCard");
+        }
+
+        /// <summary>
+        /// A StickerButton on a sticker whose ring belongs to a screen (tabs, cards): the press and
+        /// hover feel of the kit, without tying the ring to keyboard focus.
+        /// </summary>
+        private static void WireStickerButton(Stk s, UIKitSpec.Shadow shadow, Graphic label)
+        {
+            var b = s.root.gameObject.AddComponent<StickerButton>();
+            b.transition = Selectable.Transition.None;
+            b.targetGraphic = s.face;
+            Set(b, "content", s.content);
+            Set(b, "shadow", s.shadow != null ? s.shadow.rectTransform : null);
+            Set(b, "border", s.border);
+            Set(b, "face", s.face);
+            Set(b, "labels", new Object[] { label });
+            Set(b, "restShadow", shadow.offset);
         }
 
         private static GameObject Button(string id, Vector2 size, Color fill, float outline, float radius,
@@ -899,7 +1069,7 @@ namespace CandyKart.EditorTools
 
             MainMenuScreen menu = BuildMainMenu(safe);
             HudScreen hud = BuildHud(safe);
-            StubScreen shop = BuildStub(safe, "Screen Shop", "SHOP", "Karts, characters and trails\nare on their way.");
+            ShopScreen shop = BuildShop(safe);
             StubScreen modes = BuildStub(safe, "Screen Modes", "MODES", "Zen, Time Attack and the\nDaily Challenge are on their way.");
             StubScreen missions = BuildStub(safe, "Screen Missions", "DAILY", "Daily missions and the streak\ncalendar are on their way.");
             StubScreen ranks = BuildStub(safe, "Screen Leaderboard", "RANKS", "Your best runs will be\nranked here.");
@@ -980,8 +1150,7 @@ namespace CandyKart.EditorTools
 
             // Hero first so everything else draws over it.
             RectTransform hero = UI("Hero", root);
-            Img(hero, Spr("Kart/char_front_happy"), White).preserveAspect = true;
-            Animate(hero, "hero_happy");
+            Hero(hero, dizzy: false, followEquipped: true, animate: true);
             Place(hero,
                 At(0, 1, 195, -540, 331, 304, px: 0.486f, py: 0.439f),
                 At(0, 1, 900, -470, 450, 412, px: 0.486f, py: 0.439f));
@@ -998,6 +1167,13 @@ namespace CandyKart.EditorTools
             Place(best, At(1, 1, -18, -45, 100, S.hudChipHeight.x, -2f, px: 1f),
                 At(1, 1, -40, -51, 130, S.hudChipHeight.y, -2f, px: 1f));
             Responsive(Part<TMP_Text>(best, "Content/Row/Label"), S.hudChipFont);
+
+            // Level chip and XP bar: under the logo in portrait, under BEST in landscape.
+            RectTransform level = Use("Chip_Pill", root, "Level");
+            ConfigurePill(level, T.Lilac, Spr("Icons/icon_star"), White, "LV 1");
+            Place(level, At(0.5f, 1, 0, -290, 90, 36, -2f), At(1, 1, -40, -104, 90, 40, -2f, px: 1f));
+            RectTransform xp = Use("Control_ProgressBar", root, "XP Bar");
+            Place(xp, At(0.5f, 1, 0, -326, 120, 18), At(1, 1, -40, -140, 130, 20, px: 1f));
 
             RectTransform ranks = Use("Button_IconRound", root, "Leaderboard");
             Face(ranks, T.Aqua);
@@ -1040,6 +1216,8 @@ namespace CandyKart.EditorTools
 
             Set(screen, "coinsLabel", Part<TMP_Text>(coins, "Content/Row/Label"));
             Set(screen, "bestLabel", Part<TMP_Text>(best, "Content/Row/Label"));
+            Set(screen, "levelLabel", Part<TMP_Text>(level, "Content/Row/Label"));
+            Set(screen, "xpBar", xp.GetComponent<ProgressBarView>());
             Set(screen, "playButton", play.GetComponent<Button>());
             Set(screen, "shopButton", shop.GetComponent<Button>());
             Set(screen, "modesButton", modes.GetComponent<Button>());
@@ -1344,6 +1522,173 @@ namespace CandyKart.EditorTools
         }
 
         // --- meta screens (shells) ----------------------------------------------------------------
+        // --- 8. Shop (SCREENS.md 8) -------------------------------------------------------------------
+        private static ShopScreen BuildShop(Transform safe)
+        {
+            RectTransform root = NewScreen(safe, "Screen Shop", out ShopScreen screen);
+            Use("Panel_Paper", root, "Paper");
+
+            RectTransform back = Use("Button_IconRound", root, "Back");
+            Face(back, T.Bubblegum);
+            SetIcon(back, "icon_chevron_left", null, 24);
+            Place(back, TL(18, 24, S.iconRoundSize.x, S.iconRoundSize.x), TL(40, 26, S.iconRoundSize.y, S.iconRoundSize.y));
+
+            RectTransform title = Use("Panel_Ribbon", root, "Title");
+            Text(title, "Content/Label", "SHOP");
+            Place(title, At(0.5f, 1, 0, -50, 140, S.ribbonHeight.x, S.tiltRibbon), At(0.5f, 1, 0, -52, 170, S.ribbonHeight.y, S.tiltRibbon));
+
+            RectTransform coins = Use("Chip_Coin", root, "Coins");
+            Place(coins, At(1, 1, -18, -50, 100, S.hudChipHeight.x, S.tiltCoin, px: 1f),
+                At(1, 1, -40, -56, 110, S.hudChipHeight.y, S.tiltCoin, px: 1f));
+            Responsive(Part<TMP_Text>(coins, "Content/Row/Label"), S.hudChipFont);
+
+            RectTransform level = Use("Chip_Pill", root, "Level");
+            ConfigurePill(level, T.Lilac, Spr("Icons/icon_star"), White, "LV 1");
+            Place(level, Off(At(1, 1, -18, -96, 80, 34, -2f, px: 1f)), At(1, 1, -190, -56, 90, S.hudChipHeight.y, -2f, px: 1f));
+
+            // Tabs: KARTS / TRAILS / BOOSTS (driver colours are swatches on KARTS).
+            RectTransform tabs = UI("Tabs", root);
+            Place(tabs, Band(1, 1, 14, -150, 14, 104), At(1, 1, -295, -130, 540, 48));
+            var h = tabs.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 8; h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = true;
+            string[] tabNames = { "KARTS", "TRAILS", "BOOSTS" };
+            var tabButtons = new Object[3];
+            var tabFaces = new Object[3];
+            var tabRings = new Object[3];
+            for (int i = 0; i < 3; i++)
+            {
+                RectTransform tab = Use("Button_Tab", tabs, "Tab " + tabNames[i]);
+                Text(tab, "Content/Label", tabNames[i]);
+                tabButtons[i] = tab.GetComponent<Button>();
+                tabFaces[i] = Part<Image>(tab, "Content/Face");
+                tabRings[i] = tab.Find("Content/Ring").gameObject;
+            }
+
+            // Preview of the chosen card: across the top in portrait, a tall panel on the left in landscape.
+            RectTransform card = Use("Panel_Card", root, "Preview");
+            // Portrait: 80 px taller than the art and text need, for the swatch rows at its foot.
+            Place(card, Band(1, 1, 18, -452, 18, 166), At(0, 1, 270, -400, 440, 560));
+
+            RectTransform art = UI("Art", card);
+            Place(art, At(0, 1, 92, -99, 168, 160), At(0.5f, 1, 0, -140, 280, 220));
+            RectTransform kart = Stretch(UI("Kart", art));
+            Hero(kart, dizzy: false, followEquipped: true, animate: true);
+            Image icon = Img(Point(UI("Icon", art), new Vector2(0.5f, 0.5f), new Vector2(-14, 8), new Vector2(96, 96)),
+                Spr("World/fx_puff"), White);
+            icon.preserveAspect = true;
+            Image icon2 = Img(Point(UI("Icon Second", art), new Vector2(0.5f, 0.5f), new Vector2(28, -18), new Vector2(70, 70)),
+                Spr("World/fx_puff"), White);
+            icon2.preserveAspect = true;
+            // Drawn before the kart, so trail puffs show behind it.
+            icon2.transform.SetAsFirstSibling();
+            icon.transform.SetAsFirstSibling();
+
+            TextMeshProUGUI name = Label("Name", card, "SKY SCOOTER", 24f, Ink);
+            Responsive(name, new Vector2(22, 34));
+            name.enableAutoSizing = true;
+            name.fontSizeMin = 14f;
+            name.fontSizeMax = 24f;
+            Place(name.rectTransform, At(1, 1, -96, -40, 164, 34), At(0.5f, 1, 0, -276, 380, 40));
+
+            TextMeshProUGUI text = Label("Description", card, "A breezy blue scooter.", 14f, new Color(Ink.r, Ink.g, Ink.b, 0.8f));
+            Responsive(text, new Vector2(14, 18));
+            text.textWrappingMode = TextWrappingModes.Normal;
+            Place(text.rectTransform, At(1, 1, -96, -92, 164, 64), At(0.5f, 1, 0, -318, 370, 52));
+
+            RectTransform action = Use("Button_Primary", card, "Action");
+            Text(action, "Content/Row/Label", "EQUIPPED");
+            Responsive(Part<TMP_Text>(action, "Content/Row/Label"), new Vector2(20, 26));
+            Image actionIcon = SetIcon(action, "icon_coin", White, 22);
+            Place(action, At(1, 1, -96, -162, 164, 52), At(0.5f, 0, 0, 58, 300, S.primaryHeight));
+
+            // Colour swatches (KARTS tab): paints and driver colours, shared by every body.
+            RectTransform swatches = UI("Swatches", card);
+            Place(swatches, At(0.5f, 0, -4, 44, 330, 76), At(0.5f, 1, 0, -388, 400, 76));
+            var vertical = swatches.gameObject.AddComponent<VerticalLayoutGroup>();
+            vertical.spacing = 8;
+            vertical.childControlWidth = vertical.childControlHeight = true;
+            vertical.childForceExpandWidth = true;
+            vertical.childForceExpandHeight = false;
+            Transform SwatchRow(string title)
+            {
+                RectTransform row = UI("Row " + title, swatches);
+                var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+                hl.spacing = 4;
+                hl.childAlignment = TextAnchor.MiddleLeft;
+                hl.childControlWidth = hl.childControlHeight = true;
+                hl.childForceExpandWidth = hl.childForceExpandHeight = false;
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 34;
+                TextMeshProUGUI label = Label("Label", row, title, 13f, new Color(Ink.r, Ink.g, Ink.b, 0.75f));
+                label.alignment = TextAlignmentOptions.Left;
+                var lle = label.gameObject.AddComponent<LayoutElement>();
+                lle.preferredWidth = lle.minWidth = 48;
+                RectTransform dots = UI("Dots", row);
+                var dl = dots.gameObject.AddComponent<HorizontalLayoutGroup>();
+                dl.spacing = 4;
+                dl.childAlignment = TextAnchor.MiddleLeft;
+                dl.childControlWidth = dl.childControlHeight = false;
+                dl.childForceExpandWidth = dl.childForceExpandHeight = false;
+                dots.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+                return dots;
+            }
+            Transform paintRow = SwatchRow("KART");
+            Transform driverRow = SwatchRow("DRIVER");
+
+            // The grid: a vertical scroll of cards; ShopScreen picks the column count from the width.
+            RectTransform scrollRt = UI("Cards", root);
+            Place(scrollRt, Band(0, 1, 10, 10, 10, 464), Band(0, 1, 506, 18, 28, 166));
+            var scroll = scrollRt.gameObject.AddComponent<ScrollRect>();
+            RectTransform viewport = Stretch(UI("Viewport", scrollRt));
+            Img(viewport, Spr("UI/ui_solid"), new Color(1, 1, 1, 0), raycast: true);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            RectTransform content = UI("Content", viewport);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = content.offsetMax = Vector2.zero;
+            var grid = content.gameObject.AddComponent<GridLayoutGroup>();
+            grid.padding = new RectOffset(8, 8, 10, 16);
+            grid.spacing = new Vector2(12, 14);
+            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 2;
+            grid.cellSize = new Vector2(160, 190);
+            var fit = content.gameObject.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 30f;
+
+            Set(screen, "theme", T);
+            Set(screen, "backButton", back.GetComponent<Button>());
+            Set(screen, "coinsLabel", Part<TMP_Text>(coins, "Content/Row/Label"));
+            Set(screen, "levelLabel", Part<TMP_Text>(level, "Content/Row/Label"));
+            Set(screen, "tabButtons", tabButtons);
+            Set(screen, "tabFaces", tabFaces);
+            Set(screen, "tabRings", tabRings);
+            Set(screen, "cardPrefab", Kit["Panel_ShopCard"].GetComponent<ShopCardView>());
+            Set(screen, "grid", grid);
+            Set(screen, "scroll", scroll);
+            Set(screen, "previewKart", kart.GetComponent<KartHeroView>());
+            Set(screen, "swatches", swatches.gameObject);
+            Set(screen, "swatchPrefab", Kit["Button_Swatch"].GetComponent<SwatchView>());
+            Set(screen, "paintRow", paintRow);
+            Set(screen, "driverRow", driverRow);
+            Set(screen, "previewIcon", icon);
+            Set(screen, "previewIconSecond", icon2);
+            Set(screen, "previewName", name);
+            Set(screen, "previewText", text);
+            Set(screen, "actionButton", action.GetComponent<StickerButton>());
+            Set(screen, "actionLabel", Part<TMP_Text>(action, "Content/Row/Label"));
+            Set(screen, "actionIcon", actionIcon);
+            Set(screen, "coinIcon", Spr("Icons/icon_coin"));
+            return screen;
+        }
+
         private static StubScreen BuildStub(Transform safe, string name, string title, string body)
         {
             RectTransform root = NewScreen(safe, name, out StubScreen screen);
@@ -1511,8 +1856,7 @@ namespace CandyKart.EditorTools
             Place(dizzy, At(0, 1, 195, -262, 245, 224, 12f, 0.486f, 0.439f),
                 At(0, 1, 250, -390, 330, 302, 10f, 0.486f, 0.439f));
             RectTransform art = Stretch(UI("Art", dizzy));
-            Img(art, Spr("Kart/char_front_dizzy"), White).preserveAspect = true;
-            Animate(art, "hero_dizzy");
+            Hero(art, dizzy: true, followEquipped: true, animate: true);
             RectTransform stars = UI("Stars", dizzy);
             Point(stars, new Vector2(0.486f, 0.9f), Vector2.zero, new Vector2(10, 10));
             for (int i = 0; i < 3; i++)
@@ -1547,6 +1891,10 @@ namespace CandyKart.EditorTools
             ConfigurePill(coins, T.Ice, Spr("Icons/icon_coin"), White, "+8 COINS");
             Place(coins, At(0.5f, 1, 7, -182, 120, 38, px: 0f), At(0.5f, 1, 8, -238, 150, 46, px: 0f));
             Responsive(Part<TMP_Text>(coins, "Content/Row/Label"), new Vector2(19, 24));
+
+            RectTransform xpChip = Use("Chip_Pill", card, "XP");
+            ConfigurePill(xpChip, T.Lilac, Spr("Icons/icon_star"), White, "+12 XP");
+            Place(xpChip, At(1, 0, -10, 0, 100, 34, 6f, px: 1f, py: 0.5f), At(1, 1, -18, -16, 120, 40, 6f, px: 1f, py: 1f));
 
             RectTransform mistake = UI("Mistake", card);
             Place(mistake, At(0.5f, 1, 0, -232, 320, 30), At(0.5f, 1, 0, -292, 560, 32));
@@ -1606,6 +1954,7 @@ namespace CandyKart.EditorTools
             Set(screen, "scoreLabel", scoreText);
             Set(screen, "bestLabel", Part<TMP_Text>(best, "Content/Row/Label"));
             Set(screen, "coinsLabel", Part<TMP_Text>(coins, "Content/Row/Label"));
+            Set(screen, "xpLabel", Part<TMP_Text>(xpChip, "Content/Row/Label"));
             Set(screen, "mistakeRow", mistake.gameObject);
             Set(screen, "signSwatch", signEmblem);
             Set(screen, "hitSwatch", hitEmblem);
