@@ -326,6 +326,7 @@ namespace CandyKart.Core
                 seed = DailyChallenge.Seed(now);
                 _ranked = ModeRecords.BeginDaily(SaveSystem.Profile, GameClock.DayNumber(now));
                 if (_ranked) SaveSystem.Save();
+                GameEvents.RaiseDailyChanged();   // today's challenge is played: the DAILY badge may clear
             }
 
             Gates = 0;
@@ -624,6 +625,7 @@ namespace CandyKart.Core
             if (shielded)
             {
                 GameEvents.RaiseGateCleared(Gates, Streak);
+                GameEvents.RaiseGatePassed(Pass(row, GateGrade.Sweet, true));
                 GameEvents.RaiseShieldSaved(Gates);
             }
             else
@@ -644,6 +646,7 @@ namespace CandyKart.Core
 
                 GameEvents.RaiseGateCleared(Gates, Streak);
                 GameEvents.RaiseGateGraded(new GateScore(grade, gained, Points, multiplier, Combo));
+                GameEvents.RaiseGatePassed(Pass(row, grade, false));
             }
 
             // The chase for the record is the reason to play again; call the moment it falls.
@@ -672,6 +675,9 @@ namespace CandyKart.Core
                 : (Gates % config.GatesPerZone) / (float)config.GatesPerZone;
             GameEvents.RaiseZoneProgressChanged(progress);
         }
+
+        private static GatePass Pass(GateRow row, GateGrade grade, bool shielded) => new GatePass(
+            row.SignColour, !row.AsksWithIcon && row.InkColour != row.SignColour, row.AsksToAvoid, grade, shielded);
 
         private void Crash(GateRow row, int laneHit)
         {

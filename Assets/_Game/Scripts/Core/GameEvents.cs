@@ -78,6 +78,15 @@ namespace CandyKart.Core
         /// <summary>The player picked a different mode to play.</summary>
         public static event Action<ModeDef> ModeChanged;
 
+        /// <summary>
+        /// A row was cleared: what it asked and how it went. Raised right after <see cref="GateCleared"/>
+        /// (and <see cref="GateGraded"/>); daily missions count from it.
+        /// </summary>
+        public static event Action<GatePass> GatePassed;
+
+        /// <summary>Something on the Daily screen changed: a claim, mission progress, a reroll, the challenge.</summary>
+        public static event Action DailyChanged;
+
         internal static void RaiseStateChanged(GameState from, GameState to) => StateChanged?.Invoke(from, to);
         internal static void RaiseGateCleared(int score, int streak) => GateCleared?.Invoke(score, streak);
         internal static void RaiseGateMissed(CandyColorDef sign, CandyColorDef hit) => GateMissed?.Invoke(sign, hit);
@@ -97,6 +106,8 @@ namespace CandyKart.Core
         internal static void RaiseResumeCountdown(int secondsLeft) => ResumeCountdown?.Invoke(secondsLeft);
         internal static void RaiseTimeChanged(float delta, float left) => TimeChanged?.Invoke(delta, left);
         internal static void RaiseModeChanged(ModeDef mode) => ModeChanged?.Invoke(mode);
+        internal static void RaiseGatePassed(GatePass pass) => GatePassed?.Invoke(pass);
+        internal static void RaiseDailyChanged() => DailyChanged?.Invoke();
 
         /// <summary>
         /// Drops every subscriber. Called when leaving play mode so that domain
@@ -123,6 +134,31 @@ namespace CandyKart.Core
             ResumeCountdown = null;
             TimeChanged = null;
             ModeChanged = null;
+            GatePassed = null;
+            DailyChanged = null;
+        }
+    }
+
+    /// <summary>A cleared row, for daily missions.</summary>
+    public readonly struct GatePass
+    {
+        /// <summary>The colour the sign named.</summary>
+        public readonly CandyColorDef Colour;
+        /// <summary>The word was printed in another colour (and asked as a word, not an icon).</summary>
+        public readonly bool Lied;
+        /// <summary>The named door was the one to stay out of.</summary>
+        public readonly bool Avoid;
+        public readonly GateGrade Grade;
+        /// <summary>The Sprinkle Shield took the hit: the wrong door, so missions ignore it.</summary>
+        public readonly bool Shielded;
+
+        public GatePass(CandyColorDef colour, bool lied, bool avoid, GateGrade grade, bool shielded)
+        {
+            Colour = colour;
+            Lied = lied;
+            Avoid = avoid;
+            Grade = grade;
+            Shielded = shielded;
         }
     }
 
