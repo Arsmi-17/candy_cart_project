@@ -42,6 +42,8 @@ namespace CandyKart.UI
         [Header("Daily badge")]
         [Tooltip("Red dot on the daily button. Shown while there is something to collect.")]
         [SerializeField] private GameObject dailyBadge;
+        [Tooltip("Decides the daily badge: calendar claimable, a mission or chest waiting, challenge unplayed.")]
+        [SerializeField] private Daily.MissionTracker missionTracker;
 
         [Header("Modes")]
         [Tooltip("NEW badge on the MODES tile: an unlocked mode not yet seen on the Modes screen.")]
@@ -65,6 +67,7 @@ namespace CandyKart.UI
         {
             GameEvents.CoinsChanged += OnCoinsChanged;
             GameEvents.ModeChanged += OnModeChanged;
+            GameEvents.DailyChanged += Refresh;
             SaveSystem.Reloaded += Refresh;   // the platform mirror brought newer progress
         }
 
@@ -72,6 +75,7 @@ namespace CandyKart.UI
         {
             GameEvents.CoinsChanged -= OnCoinsChanged;
             GameEvents.ModeChanged -= OnModeChanged;
+            GameEvents.DailyChanged -= Refresh;
             SaveSystem.Reloaded -= Refresh;
         }
 
@@ -92,7 +96,7 @@ namespace CandyKart.UI
                 if (xpBar != null) xpBar.Value = game.Config.Levels.FractionIntoLevel(profile.TotalXp);
             }
             if (mutedSlash != null) mutedSlash.SetActive(profile.Muted);
-            if (dailyBadge != null) dailyBadge.SetActive(true);
+            if (dailyBadge != null) dailyBadge.SetActive(missionTracker != null && missionTracker.ShowBadge);
             if (modesBadge != null) modesBadge.SetActive(ModesScreen.HasNewMode(game));
             if (playModeLabel != null)
             {

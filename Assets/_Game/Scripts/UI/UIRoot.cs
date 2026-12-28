@@ -25,7 +25,7 @@ namespace CandyKart.UI
         [Header("Sub-screens reached from the menu")]
         [SerializeField] private ShopScreen shop;
         [SerializeField] private ModesScreen modes;
-        [SerializeField] private StubScreen missions;
+        [SerializeField] private DailyScreen missions;
         [SerializeField] private StubScreen leaderboard;
 
         [Header("Overlays")]

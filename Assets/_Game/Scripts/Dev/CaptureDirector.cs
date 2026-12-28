@@ -120,13 +120,31 @@ namespace CandyKart.Dev
             // "-candymode zen": PLAY starts that mode (if the profile's level has unlocked it). Memory only.
             // Without it, Classic: a save left by an earlier mode capture must not change this sequence.
             string mode = CaptureDirector.Argument("-candymode");
+            bool dailyScreen = mode == "dailyscreen";
+            if (dailyScreen) mode = null;
             profile.SelectedModeId = string.IsNullOrEmpty(mode) ? "classic" : mode;
+            if (dailyScreen)
+            {
+                // A fresh calendar and fresh missions; the challenge unplayed.
+                profile.CalendarDay = 1;
+                profile.LastClaimDayNumber = -1;
+                profile.FreezeUsedThisCycle = false;
+                profile.MissionDayNumber = -1;
+                profile.RerollUsedDay = -1;
+                profile.ChallengeDayNumber = -1;
+                Core.GameEvents.RaiseDailyChanged();
+            }
             Systems.KartAppearance.Refresh();
             yield return new WaitForSecondsRealtime(0.3f);
 
             yield return Shoot("menu");
             LogAudio("menu");
 
+            if (dailyScreen)
+            {
+                yield return DailySequence(game);
+                yield break;
+            }
             if (!string.IsNullOrEmpty(mode))
             {
                 yield return ModeSequence(game);
@@ -297,6 +315,50 @@ namespace CandyKart.Dev
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shoot("modes_after");
 
+            Debug.Log("[capture] done");
+            Application.Quit(0);
+        }
+
+        /// <summary>
+        /// "-candymode dailyscreen": the Daily screen from a fresh calendar: a claim, the Day-7 chest
+        /// reveal, a finished mission claimed, a reroll, the challenge card, and the menu badge after.
+        /// </summary>
+        private IEnumerator DailySequence(GameManager game)
+        {
+            Systems.PlayerProfile profile = Systems.SaveSystem.Profile;
+            if (UIRoot.Instance != null) UIRoot.Instance.OpenMissions();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shoot("daily_open");
+            yield return Press("Claim", "daily_claimed");
+
+            // Six days later, on day 7: the mystery chest.
+            profile.CalendarDay = 7;
+            profile.LastClaimDayNumber = Modes.GameClock.Today - 1;
+            Core.GameEvents.RaiseDailyChanged();
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Shoot("daily_day7");
+            yield return Press("Claim", "daily_chest");
+            yield return Press("Chest Reveal", "daily_after_chest");
+
+            // The easy mission done: CLAIM, then a reroll of the medium one.
+            Daily.MissionTracker tracker = Object.FindFirstObjectByType<Daily.MissionTracker>();
+            Daily.MissionTemplate easy = tracker != null ? Daily.MissionBook.TemplateAt(profile, tracker.Missions, 0) : null;
+            if (easy != null) profile.Missions[0].Progress = easy.target;
+            else Debug.LogError("[capture] no mission in slot 0");
+            Core.GameEvents.RaiseDailyChanged();
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Shoot("daily_mission_done");
+            yield return Press("Claim Mission 0", "daily_mission_claimed");
+            yield return Press("Reroll Mission 1", "daily_rerolled");
+
+            var scroll = GameObject.Find("Daily Scroll")?.GetComponent<UnityEngine.UI.ScrollRect>();
+            if (scroll != null) scroll.verticalNormalizedPosition = 0f;
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shoot("daily_bottom");
+
+            if (UIRoot.Instance != null) UIRoot.Instance.CloseSubScreen();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shoot("daily_menu_after");
             Debug.Log("[capture] done");
             Application.Quit(0);
         }

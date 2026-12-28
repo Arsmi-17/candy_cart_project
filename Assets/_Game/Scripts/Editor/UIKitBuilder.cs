@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using CandyKart.Daily;
 using CandyKart.Data;
 using CandyKart.Gameplay;
 using CandyKart.UI;
@@ -22,7 +23,7 @@ namespace CandyKart.EditorTools
     /// Candy Kart > Rebuild UI Kit + Screens, or in batchmode
     /// -executeMethod CandyKart.EditorTools.UIKitBuilder.RunBatch.
     /// </summary>
-    public static class UIKitBuilder
+    public static partial class UIKitBuilder
     {
         private const string Root = "Assets/_Game";
         private const string PrefabDir = Root + "/Prefabs/UI";
@@ -1072,7 +1073,7 @@ namespace CandyKart.EditorTools
             HudScreen hud = BuildHud(safe);
             ShopScreen shop = BuildShop(safe);
             ModesScreen modes = BuildModes(safe);
-            StubScreen missions = BuildStub(safe, "Screen Missions", "DAILY", "Daily missions and the streak\ncalendar are on their way.");
+            DailyScreen missions = BuildDaily(safe);
             StubScreen ranks = BuildStub(safe, "Screen Leaderboard", "RANKS", "Your best runs will be\nranked here.");
             PauseScreen pause = BuildPause(safe, hud);
             ReviveScreen revive = BuildRevive(safe);
@@ -1235,6 +1236,9 @@ namespace CandyKart.EditorTools
             Set(screen, "soundButton", sound.GetComponent<Button>());
             Set(screen, "mutedSlash", slash);
             Set(screen, "dailyBadge", badge.gameObject);
+            MissionTracker tracker = Object.FindFirstObjectByType<MissionTracker>(FindObjectsInactive.Include);
+            if (tracker == null) throw new System.Exception("[uikit] no MissionTracker in Game.unity: run DailyBuilder first");
+            Set(screen, "missionTracker", tracker);
             Set(screen, "modesBadge", modesBadge.gameObject);
             Set(screen, "playModeLabel", Part<TMP_Text>(modeTag, "Content/Row/Label"));
             return screen;
