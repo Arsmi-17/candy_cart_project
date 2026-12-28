@@ -1,0 +1,334 @@
+{
+  "_about": "All gameplay numbers. 'z' is depth with z=1 at the player. Port the formulas exactly; tune only through this file (ScriptableObject).",
+  "lanes": 4,
+  "projection": {
+    "horizonYFrac": 0.3,
+    "playerBaseYFrac": 0.82,
+    "roadHalfWidthPx": "min(0.46*W, 0.5*H)  // 'Rb'",
+    "screenY(z)": "yh + (yb - yh) / z",
+    "laneX(lane,z)": "cx + (lane - 1.5) * (Rb/2) / z",
+    "objectScale(z)": "1 / z",
+    "roadEdges": "x = cx +/- Rb / z",
+    "curb": "1.00..1.08 of half-width, alternating candyPink / white per stripe",
+    "stripeLengthZ": 0.55,
+    "nearZ": 0.7,
+    "stripeCount": 23,
+    "laneDividers": "yellow dashes at -0.5, 0, +0.5 half-widths, only on even stripes, length 0.55*0.55 z, width 0.024 half-width"
+  },
+  "speed": {
+    "start": 2.4,
+    "perPoint": 0.04,
+    "max": 4.2,
+    "menuIdle": 1.8,
+    "afterCrashIdle": 0.5,
+    "crashSlowdown": "speed * max(0, 1 - 1.5 * tCrash)",
+    "unit": "z per second"
+  },
+  "rows": {
+    "spawnZ": 9.5,
+    "spawnWhenLastRowZBelow": 5.9,
+    "resolveWhenZAtOrBelow": 1.04,
+    "fadeOutBelowZ": 1.0,
+    "fadeFullyBelowZ": 0.5,
+    "despawnBelowZ": 0.4,
+    "minRenderZ": 0.45,
+    "gatesPerRow": 4,
+    "gateWidthOfLane": 0.86,
+    "gateHeightOfGateWidth": 1.75,
+    "signWidthOfLane": 2.7,
+    "signHeightOfGateWidth": 0.6,
+    "signAboveGateTop": true,
+    "timeToReadSecAtStartSpeed": "(9.5-1.04)/2.4 = 3.5",
+    "timeToReadSecAtMaxSpeed": "(9.5-1.04)/4.2 = 2.0",
+    "rowSpacingSecAtStart": 1.5,
+    "rowSpacingSecAtMax": 0.86
+  },
+  "prompt": {
+    "colorsPerRow": 4,
+    "pick": "4 distinct colors from the 6, random order; target lane random 0..3",
+    "inkRule": {
+      "score_lt_3": "ink = target color",
+      "score_3_to_4": "50% chance ink != target",
+      "score_gte_5": "always ink != target (any of the other 5, may equal a distractor gate color)"
+    },
+    "signPlate": {
+      "fill": "#1E1A2E",
+      "outlinePx": "0.1*signHeight (min 2)",
+      "text": "color WORD in UPPERCASE, drawn in the INK color",
+      "fontHeightOfPlate": 0.62,
+      "cornerRadiusOfHeight": 0.25,
+      "rotateDeg": 3
+    },
+    "hudBanner": {
+      "smallLabel": "FIND THE COLOR",
+      "word": "same word and ink as the nearest unresolved row",
+      "hideWhen": "no unresolved row, or crashed"
+    }
+  },
+  "scoring": {
+    "perGate": 1,
+    "coinsPerGate": "1 + floor(score/5)  // evaluated after score++",
+    "perfectPopEvery": 5,
+    "perfectText": "PERFECT x{score}!",
+    "perfectDelaySec": 0.15,
+    "bestScoreSaved": "PlayerPrefs ck_best",
+    "coinsSaved": "PlayerPrefs ck_coins"
+  },
+  "streak": {
+    "definition": "consecutive correct gates since the run started or since the last revive/shield save",
+    "default": "equals score in Classic; mockup shows streak < score only as sample data",
+    "OPEN_DECISION": "confirm with designer; keep behind a flag"
+  },
+  "zones": {
+    "gatesPerZone": 10,
+    "formula": "zone = floor(score/10); theme = zone % 4",
+    "onChange": [
+      "slide banner 2.6 s",
+      "50-particle confetti at (cx, 0.3H) power 420",
+      "fanfare arpeggio"
+    ],
+    "v1Scope": "GDD v1 lists 3 zones; implement all 4 as data, ship first 3 enabled by default via a config flag"
+  },
+  "player": {
+    "startLane": "random of lane 1 or 2",
+    "laneLerpPerSec": 14,
+    "tiltMaxRad": 0.35,
+    "tiltFormula": "clamp((targetX - x)/Rb * 0.9, -0.35, 0.35)",
+    "kartScale": "min(Rb/150, H/430)",
+    "kartYOffsetPx": "min(14, 0.02*H) below playerBaseY",
+    "bob": "sin(t*16) * 1.6 px while alive",
+    "exhaustParticlesPerSec": 30
+  },
+  "crash": {
+    "onWrongGate": [
+      "shake=1",
+      "30 particles ink/sunshine/white power 260",
+      "descending buzz",
+      "kart spins and hops"
+    ],
+    "spin": "tilt = tCrash * 14 rad",
+    "hop": "abs(sin(tCrash*7)) * 60 * max(0,1-tCrash) px",
+    "gameOverAfterSec": 1.0,
+    "shakeAmplitudePx": 14,
+    "shakeDecayPerSec": 2.2,
+    "stars": "3 sunshine stars orbit the helmet"
+  },
+  "particles": {
+    "correctGate": {
+      "count": 22,
+      "power": 260,
+      "colors": [
+        "candyPink",
+        "sunshine",
+        "aqua",
+        "mint",
+        "white"
+      ]
+    },
+    "gravity": 700,
+    "lifeDecayPerSec": 1.1,
+    "confettiRectPx": [
+      10,
+      4
+    ]
+  },
+  "input": {
+    "keys": {
+      "left": [
+        "A",
+        "LeftArrow"
+      ],
+      "right": [
+        "D",
+        "RightArrow"
+      ],
+      "start": [
+        "Space",
+        "Enter"
+      ],
+      "pause": [
+        "Escape",
+        "P"
+      ]
+    },
+    "touch": {
+      "tapLeftHalfMovesLeft": true,
+      "swipeThresholdPx": 38
+    },
+    "pauseOnFocusLoss": true,
+    "laneChangeAudioMs": 50
+  },
+  "audio": {
+    "_note": "No audio files. Synthesize AudioClips at startup (keeps WebGL tiny). Frequencies in Hz.",
+    "move": {
+      "wave": "square",
+      "hz": 330,
+      "sec": 0.05,
+      "vol": 0.03
+    },
+    "correct": {
+      "n": "min(score,20)",
+      "note1": {
+        "wave": "triangle",
+        "hz": "520+18n",
+        "sec": 0.12,
+        "vol": 0.12
+      },
+      "note2": {
+        "wave": "triangle",
+        "hz": "780+18n",
+        "sec": 0.16,
+        "vol": 0.1,
+        "delayMs": 90
+      }
+    },
+    "wrong": {
+      "wave": "sawtooth",
+      "hz": 220,
+      "glideHz": -170,
+      "sec": 0.5,
+      "vol": 0.12
+    },
+    "zone": {
+      "wave": "triangle",
+      "notesHz": [
+        523,
+        659,
+        784,
+        1047
+      ],
+      "stepMs": 90,
+      "sec": 0.18,
+      "vol": 0.1
+    },
+    "mute": "Settings + HUD button; persist"
+  },
+  "economy": {
+    "startCoins": 0,
+    "reviveCostCoins": 50,
+    "revivePerRun": 1,
+    "reviveCountdownSec": 5,
+    "rewardedCoinsShop": 50,
+    "dailyChestBonus": 80,
+    "missionRewards": [
+      50,
+      80,
+      50
+    ]
+  },
+  "powerUps": {
+    "_note": "Designer defaults from the mockup, not yet playtested. Tunable.",
+    "taffyTime": {
+      "durationSec": 8,
+      "worldSpeedMultiplier": 0.6
+    },
+    "sprinkleShield": {
+      "charges": 1,
+      "onHit": "cancel crash, burst of sprinkles, keep streak"
+    },
+    "coinMagnet": {
+      "durationSec": 10
+    },
+    "doubleCoins": {
+      "durationSec": 15,
+      "multiplier": 2
+    },
+    "spawn": "optional pickup between rows; propose 1-in-8 rows once score >= 8; max one active of each type; stacking shows count badge"
+  },
+  "modes": [
+    {
+      "id": "classic",
+      "name": "CLASSIC",
+      "desc": "Endless run. One mistake ends it.",
+      "unlocked": true
+    },
+    {
+      "id": "zen",
+      "name": "ZEN",
+      "desc": "No crashes. Relax and learn the colors.",
+      "unlocked": true,
+      "rules": "wrong gate = soft bump, no game over, no score pressure"
+    },
+    {
+      "id": "timeAttack",
+      "name": "TIME ATTACK",
+      "desc": "60 seconds. Wrong gates cost 3 seconds.",
+      "unlockLevel": 5,
+      "rules": {
+        "durationSec": 60,
+        "wrongGatePenaltySec": 3
+      }
+    },
+    {
+      "id": "daily",
+      "name": "DAILY CHALLENGE",
+      "desc": "Same seed for everyone. One try a day.",
+      "rules": "seed = UTC date; one attempt/day; resets 00:00 UTC"
+    }
+  ],
+  "dailyMissions": {
+    "perDay": 3,
+    "examples": [
+      "Pass 20 mint gates",
+      "Reach a x5 streak",
+      "Collect 100 coins"
+    ],
+    "bonusChestWhenAllDone": true,
+    "loginStreakDays": 7,
+    "day7Reward": "bonus chest",
+    "streakFreezePerWeek": 1,
+    "resetCountdownFormat": "HH:MM:SS"
+  },
+  "sampleShop": [
+    {
+      "id": "gummy",
+      "name": "GUMMY KART",
+      "kart": "#FF4D8D",
+      "helmet": "#43D9AD",
+      "price": 500
+    },
+    {
+      "id": "sky",
+      "name": "SKY SCOOTER",
+      "kart": "#2EC5FF",
+      "helmet": "#FFC53D",
+      "default": true
+    },
+    {
+      "id": "mochi",
+      "name": "MOCHI MAX",
+      "kart": "#A592FF",
+      "helmet": "#FF8FBE",
+      "unlockLevel": 5
+    },
+    {
+      "id": "berry",
+      "name": "BERRY BUGGY",
+      "kart": "#FFC53D",
+      "helmet": "#FF4D8D",
+      "price": 800
+    },
+    {
+      "id": "minty",
+      "name": "MINT RACER",
+      "kart": "#43D9AD",
+      "helmet": "#FF4D8D",
+      "price": 500
+    },
+    {
+      "id": "plum",
+      "name": "PLUM POD",
+      "kart": "#7B61FF",
+      "helmet": "#FFD43B",
+      "unlockLevel": 8
+    }
+  ],
+  "saveKeys": [
+    "ck_best",
+    "ck_coins",
+    "ck_sound",
+    "ck_equipped",
+    "ck_missions",
+    "ck_streak"
+  ]
+}

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a725a7334c5e8e24ac9545a43cff0e6, type: 3}
+  m_Name: Zone_Candyland
+  m_EditorClassIdentifier: 
+  zoneName: CANDYLAND
+  bannerColor: {r: 0.878431, g: 0.0980392, b: 0.309804, a: 1.0}
+  skyTop: {r: 0.435294, g: 0.827451, b: 1, a: 1.0}
+  skyHorizon: {r: 1, g: 0.917647, b: 0.956863, a: 1.0}
+  hillColors:
+  - {r: 1, g: 0.560784, b: 0.745098, a: 1.0}
+  - {r: 0.647059, g: 0.572549, b: 1, a: 1.0}
+  - {r: 0.482353, g: 0.909804, b: 0.760784, a: 1.0}
+  ground: {r: 0.372549, g: 0.878431, b: 0.658824, a: 1.0}
+  roadDark: {r: 0.419608, g: 0.227451, b: 0.164706, a: 1.0}
+  roadLight: {r: 0.478431, g: 0.270588, b: 0.2, a: 1.0}
+  kerb: {r: 1, g: 0.301961, b: 0.552941, a: 1.0}
+  laneDash: {r: 1, g: 0.831373, b: 0.231373, a: 1.0}
+  lollipopColors:
+  - {r: 1, g: 0.560784, b: 0.745098, a: 1.0}
+  - {r: 1, g: 0.831373, b: 0.231373, a: 1.0}
+  - {r: 0.180392, g: 0.772549, b: 1, a: 1.0}
+  - {r: 0.647059, g: 0.572549, b: 1, a: 1.0}

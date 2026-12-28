@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI Kit: Buttons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.k{width:1200px;box-sizing:border-box;padding:46px 52px;background-color:#FFF1C9;background-image:radial-gradient(#FFD27A 2.5px,transparent 3px);background-size:16px 16px;font-family:'Lilita One','Trebuchet MS',sans-serif;color:#1E1A2E;position:relative}
+.h{font-size:46px;line-height:1;margin:0 0 6px;letter-spacing:1px}
+.sub{font-size:18px;opacity:.75;margin:0 0 24px}
+.l{font-size:15px;letter-spacing:2px;opacity:.75}
+.card{background:#FFF8E1;border:5px solid #fff;box-shadow:3px 5px 0 rgba(30,26,46,.3);border-radius:28px;box-sizing:border-box}
+.b{font-family:'Lilita One','Trebuchet MS',sans-serif;background:var(--c);color:#1E1A2E;border:5px solid #fff;box-shadow:3px 5px 0 rgba(30,26,46,.3);display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative;cursor:pointer;box-sizing:border-box}
+.b.hov{transform:translateY(-4px) rotate(-1.5deg);box-shadow:3px 11px 0 rgba(30,26,46,.26);filter:brightness(1.08) saturate(1.1)}
+.b.prs{transform:translateY(4px) scale(.97);box-shadow:0 1px 0 rgba(30,26,46,.3);filter:brightness(.9)}
+.b.sel{outline:4px solid #1E1A2E;outline-offset:3px}
+.b.dis{background:#D9D3C3 !important;color:#7A7468;border-color:#F3EEE0;box-shadow:none;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;gap:8px;border:4px solid #fff;box-shadow:3px 4px 0 rgba(30,26,46,.3);border-radius:20px;height:40px;padding:0 16px;box-sizing:border-box;font-size:19px}
+</style>
+</helmet>
+<div class="k" style="height:990px">
+<h1 class="h">BUTTONS</h1>
+<p class="sub">Every button type in five states. Chunky white outline, hard shadow, ink labels, 44px+ tap targets.</p>
+<div style="display:grid;grid-template-columns:170px repeat(5,1fr)"><div></div><div class="l" style="text-align:center">DEFAULT</div><div class="l" style="text-align:center">HOVER</div><div class="l" style="text-align:center">PRESSED</div><div class="l" style="text-align:center">SELECTED</div><div class="l" style="text-align:center">DISABLED</div></div>
+<div style="display:grid;grid-template-columns:170px repeat(5,1fr);align-items:center;border-top:3px dashed rgba(30,26,46,.2)"><div><div style="font-size:22px">PRIMARY</div><div class="l">64PX PILL</div></div><div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b "  style="--c:#FFD43B;min-width:136px;height:64px;font-size:28px;border-radius:32px;padding:0 20px"><svg width="22" height="24" viewBox="0 0 30 32" aria-hidden="true"><path d="M5 3l22 13L5 29z" fill="#FF4D8D" stroke="#1E1A2E" stroke-width="3" stroke-linejoin="round"/></svg> PLAY</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b hov"  style="--c:#FFD43B;min-width:136px;height:64px;font-size:28px;border-radius:32px;padding:0 20px"><svg width="22" height="24" viewBox="0 0 30 32" aria-hidden="true"><path d="M5 3l22 13L5 29z" fill="#FF4D8D" stroke="#1E1A2E" stroke-width="3" stroke-linejoin="round"/></svg> PLAY</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b prs"  style="--c:#FFD43B;min-width:136px;height:64px;font-size:28px;border-radius:32px;padding:0 20px"><svg width="22" height="24" viewBox="0 0 30 32" aria-hidden="true"><path d="M5 3l22 13L5 29z" fill="#FF4D8D" stroke="#1E1A2E" stroke-width="3" stroke-linejoin="round"/></svg> PLAY</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b sel" aria-pressed="true" style="--c:#FFD43B;min-width:136px;height:64px;font-size:28px;border-radius:32px;padding:0 20px"><svg width="22" height="24" viewBox="0 0 30 32" aria-hidden="true"><path d="M5 3l22 13L5 29z" fill="#FF4D8D" stroke="#1E1A2E" stroke-width="3" stroke-linejoin="round"/></svg> PLAY</button></div>
+
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b dis" disabled style="--c:#FFD43B;min-width:136px;height:64px;font-size:28px;border-radius:32px;padding:0 20px"><svg width="22" height="24" viewBox="0 0 30 32" aria-hidden="true"><path d="M5 3l22 13L5 29z" fill="#FF4D8D" stroke="#1E1A2E" stroke-width="3" stroke-linejoin="round"/></svg> PLAY</button></div></div>
+<div style="display:grid;grid-template-columns:170px repeat(5,1fr);align-items:center;border-top:3px dashed rgba(30,26,46,.2)"><div><div style="font-size:22px">SECONDARY</div><div class="l">54PX PILL</div></div><div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b "  style="--c:#2EC5FF;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">SHOP</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b hov"  style="--c:#2EC5FF;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">SHOP</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b prs"  style="--c:#2EC5FF;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">SHOP</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b sel" aria-pressed="true" style="--c:#2EC5FF;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">SHOP</button></div>
+
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b dis" disabled style="--c:#2EC5FF;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">SHOP</button></div></div>
+<div style="display:grid;grid-template-columns:170px repeat(5,1fr);align-items:center;border-top:3px dashed rgba(30,26,46,.2)"><div><div style="font-size:22px">REWARD</div><div class="l">54PX PILL</div></div><div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b "  style="--c:#FF8FBE;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">GET x2</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b hov"  style="--c:#FF8FBE;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">GET x2</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b prs"  style="--c:#FF8FBE;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">GET x2</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b sel" aria-pressed="true" style="--c:#FF8FBE;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">GET x2</button></div>
+
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b dis" disabled style="--c:#FF8FBE;min-width:122px;height:54px;font-size:21px;border-radius:27px;padding:0 20px">GET x2</button></div></div>
+<div style="display:grid;grid-template-columns:170px repeat(5,1fr);align-items:center;border-top:3px dashed rgba(30,26,46,.2)"><div><div style="font-size:22px">ICON ROUND</div><div class="l">60PX CIRCLE</div></div><div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b "  style="--c:#A592FF;width:60px;height:60px;border-radius:50%;padding:0"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/></svg></button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b hov"  style="--c:#A592FF;width:60px;height:60px;border-radius:50%;padding:0"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/></svg></button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b prs"  style="--c:#A592FF;width:60px;height:60px;border-radius:50%;padding:0"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/></svg></button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b sel" aria-pressed="true" style="--c:#A592FF;width:60px;height:60px;border-radius:50%;padding:0"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/></svg></button></div>
+
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b dis" disabled style="--c:#A592FF;width:60px;height:60px;border-radius:50%;padding:0"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#1E1A2E"/></svg></button></div></div>
+<div style="display:grid;grid-template-columns:170px repeat(5,1fr);align-items:center;border-top:3px dashed rgba(30,26,46,.2)"><div><div style="font-size:22px">ICON TILE</div><div class="l">92 x 84 TILE</div></div><div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b "  style="--c:#7BE8C2;width:92px;height:84px;border-radius:22px;flex-direction:column;gap:2px;font-size:17px;padding:0"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 3v21M6 5h15l-4 5 4 5H6" fill="#fff" stroke="#1E1A2E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg> MODES</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b hov"  style="--c:#7BE8C2;width:92px;height:84px;border-radius:22px;flex-direction:column;gap:2px;font-size:17px;padding:0"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 3v21M6 5h15l-4 5 4 5H6" fill="#fff" stroke="#1E1A2E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg> MODES</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b prs"  style="--c:#7BE8C2;width:92px;height:84px;border-radius:22px;flex-direction:column;gap:2px;font-size:17px;padding:0"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 3v21M6 5h15l-4 5 4 5H6" fill="#fff" stroke="#1E1A2E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg> MODES</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b sel" aria-pressed="true" style="--c:#7BE8C2;width:92px;height:84px;border-radius:22px;flex-direction:column;gap:2px;font-size:17px;padding:0"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 3v21M6 5h15l-4 5 4 5H6" fill="#fff" stroke="#1E1A2E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg> MODES</button></div>
+
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b dis" disabled style="--c:#7BE8C2;width:92px;height:84px;border-radius:22px;flex-direction:column;gap:2px;font-size:17px;padding:0"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 3v21M6 5h15l-4 5 4 5H6" fill="#fff" stroke="#1E1A2E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg> MODES</button></div></div>
+<div style="display:grid;grid-template-columns:170px repeat(5,1fr);align-items:center;border-top:3px dashed rgba(30,26,46,.2)"><div><div style="font-size:22px">TAB CHIP</div><div class="l">40PX CHIP</div></div><div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b "  style="--c:#FFE14D;height:40px;border-radius:20px;font-size:17px;padding:0 18px;border-width:4px">CLASSIC</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b hov"  style="--c:#FFE14D;height:40px;border-radius:20px;font-size:17px;padding:0 18px;border-width:4px">CLASSIC</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b prs"  style="--c:#FFE14D;height:40px;border-radius:20px;font-size:17px;padding:0 18px;border-width:4px">CLASSIC</button></div>
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b sel" aria-pressed="true" style="--c:#FFE14D;height:40px;border-radius:20px;font-size:17px;padding:0 18px;border-width:4px">CLASSIC</button></div>
+
+<div style="display:flex;justify-content:center;align-items:center;height:100px"><button class="b dis" disabled style="--c:#FFE14D;height:40px;border-radius:20px;font-size:17px;padding:0 18px;border-width:4px">CLASSIC</button></div></div>
+<div class="card" style="margin-top:18px;padding:16px 24px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;font-size:16px;line-height:1.25">
+<div><b class="l" style="opacity:1">HOVER</b><br>Lift 4px, tilt -1.5 deg, brighter, longer shadow</div>
+<div><b class="l" style="opacity:1">PRESSED</b><br>Sink 4px, scale 97%, shadow collapses, darker</div>
+<div><b class="l" style="opacity:1">SELECTED</b><br>Ink outline ring around the button</div>
+<div><b class="l" style="opacity:1">DISABLED</b><br>Flat gray, no shadow, not-allowed cursor</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":990}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

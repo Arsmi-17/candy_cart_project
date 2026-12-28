@@ -1,0 +1,767 @@
+{
+  "_about": "Required UI and world components with required stats. Build each exactly ONCE as a prefab (+ script) in the ComponentCatalog scene, in BOTH orientations, then compose screens only from these. Sizes are reference px. 'p' = portrait (390x844), 'l' = landscape (1280x720). If a value has no p/l split it is the same in both.",
+  "buttonStates": {
+    "default": "fill=variant color, outline white, shadow rest",
+    "hover": "pointer devices only. move +4 up, rotate +1.5deg (CSS -1.5), brightness 1.08, saturation 1.1, shadow y -11 alpha .26",
+    "pressed": "move -4 down, scale .97, brightness .90, shadow y -1",
+    "selected": "4px ink (#1E1A2E) ring around the outline, offset 3px, NO check mark",
+    "disabled": "fill #D9D3C3, label #7A7468, outline #F3EEE0, no shadow, not interactable, no hover/press",
+    "_notes": "There is intentionally NO separate focus state. For keyboard or gamepad navigation reuse the 'selected' ring. Transition 0.12 s."
+  },
+  "buttons": [
+    {
+      "id": "ButtonPrimaryLarge",
+      "use": "PLAY, RETRY",
+      "height": {
+        "p": 76,
+        "l": 92
+      },
+      "font": {
+        "p": 42,
+        "l": 52
+      },
+      "outline": 6,
+      "radius": "pill",
+      "fill": "sunshine #FFD43B",
+      "icon": "optional play triangle, candyPink fill, ink stroke",
+      "shadow": "y -7 alpha .35 (large)",
+      "states": [
+        "default",
+        "hover",
+        "pressed",
+        "selected",
+        "disabled"
+      ],
+      "extras": "idle pulse 1.3 s scale 1.06 (menu PLAY, RETRY)"
+    },
+    {
+      "id": "ButtonPrimary",
+      "use": "RESUME, WATCH VIDEO",
+      "height": 64,
+      "minWidth": 136,
+      "font": 28,
+      "outline": 5,
+      "radius": "pill",
+      "fill": "sunshine #FFD43B",
+      "hPadding": 20,
+      "states": [
+        "default",
+        "hover",
+        "pressed",
+        "selected",
+        "disabled"
+      ]
+    },
+    {
+      "id": "ButtonSecondary",
+      "use": "SHOP, QUIT, REVIVE FOR 50, HOME",
+      "height": 54,
+      "minWidth": 122,
+      "font": 21,
+      "outline": 5,
+      "radius": "pill",
+      "fill": "aqua #2EC5FF",
+      "hPadding": 20,
+      "states": [
+        "default",
+        "hover",
+        "pressed",
+        "selected",
+        "disabled"
+      ]
+    },
+    {
+      "id": "ButtonReward",
+      "use": "GET x2, +50 coins video",
+      "height": 54,
+      "minWidth": 122,
+      "font": 21,
+      "outline": 5,
+      "radius": "pill",
+      "fill": "bubblegum #FF8FBE",
+      "states": [
+        "default",
+        "hover",
+        "pressed",
+        "selected",
+        "disabled"
+      ]
+    },
+    {
+      "id": "ButtonIconRound",
+      "use": "pause, close, back, ghost, sound",
+      "size": {
+        "p": 52,
+        "l": 60
+      },
+      "outline": 5,
+      "radius": "circle",
+      "fill": "lilac #A592FF | aqua #2EC5FF | bubblegum #FF8FBE",
+      "icon": 26,
+      "states": [
+        "default",
+        "hover",
+        "pressed",
+        "selected",
+        "disabled"
+      ]
+    },
+    {
+      "id": "ButtonIconTile",
+      "use": "menu SHOP / MODES / DAILY",
+      "size": {
+        "p": "flex x 72",
+        "l": "flex x 76"
+      },
+      "font": {
+        "p": 18,
+        "l": 24
+      },
+      "outline": 5,
+      "radius": 20,
+      "fill": "aqua | lilac | bubblegum",
+      "layout": "icon 26 over label",
+      "badge": "optional NotificationBadge top-right (-8,-12)",
+      "states": [
+        "default",
+        "hover",
+        "pressed",
+        "selected",
+        "disabled"
+      ]
+    },
+    {
+      "id": "ButtonTabChip",
+      "use": "filters",
+      "height": 40,
+      "font": 17,
+      "outline": 4,
+      "radius": "pill",
+      "fill": "lemon #FFE14D",
+      "hPadding": 18,
+      "states": [
+        "default",
+        "hover",
+        "pressed",
+        "selected",
+        "disabled"
+      ]
+    },
+    {
+      "id": "ButtonArrow",
+      "use": "on-screen lane buttons (portrait gameplay only, optional setting)",
+      "size": 60,
+      "outline": 5,
+      "radius": "circle",
+      "fill": "sunshine",
+      "icon": "chevron 22, ink stroke 4",
+      "position": "bottom corners, 18 from edge, 92 from bottom, tilt -8/+8deg"
+    },
+    {
+      "id": "ButtonLink",
+      "use": "NO THANKS",
+      "font": {
+        "p": 18,
+        "l": 20
+      },
+      "style": "transparent, ink text, underline, min hit 44px"
+    }
+  ],
+  "panels": [
+    {
+      "id": "PanelBase",
+      "fill": "card #FFF8E1",
+      "outline": 5,
+      "radius": {
+        "kit": 28,
+        "screen": 24
+      },
+      "shadow": "rest",
+      "padding": 22
+    },
+    {
+      "id": "PanelTitled",
+      "extends": "PanelBase",
+      "ribbon": {
+        "type": "Pill",
+        "height": 44,
+        "font": 24,
+        "tracking": 2,
+        "fill": "candyPink | aqua",
+        "textColor": "white with ink 2px offset shadow (pink) or ink (aqua)",
+        "position": "centered, top -22, tilt +3deg"
+      },
+      "topPadding": 48
+    },
+    {
+      "id": "PanelOverlay",
+      "fill": "rgba(30,26,46,.9)",
+      "text": "#FFF8E1",
+      "title": "#FFD43B",
+      "radius": 28,
+      "outline": 5
+    },
+    {
+      "id": "Dim",
+      "fill": "rgba(30,26,46,.5)",
+      "use": "behind modals; blocks input"
+    },
+    {
+      "id": "ModalDialog",
+      "extends": "PanelBase",
+      "width": {
+        "p": "min(90% , 440)",
+        "l": 470
+      },
+      "radius": 30,
+      "shadow": "modal",
+      "padding": "26 30 24",
+      "ribbon": "PanelTitled ribbon (PAUSED = aqua, OOPS = pink, CONTINUE? = pink)",
+      "closeButton": {
+        "component": "ButtonIconRound",
+        "size": 46,
+        "fill": "bubblegum",
+        "offset": [
+          14,
+          16
+        ],
+        "corner": "top-right, overhanging"
+      },
+      "enter": "popIn 0.45 s",
+      "body": {
+        "title": 32,
+        "text": 19,
+        "textAlpha": 0.8
+      }
+    },
+    {
+      "id": "ResultCard",
+      "extends": "ModalDialog",
+      "use": "Game Over",
+      "contents": [
+        "ribbon OOPS!/NEW BEST!",
+        "message line",
+        "caption YOUR SCORE",
+        "score number: 96 p / 130 l, candyPink with ink 3-4px offset text shadow, counts up 35 ms per point",
+        "chips BEST n + coins earned (ice)",
+        "HOME + RETRY(Large pulse) + SHOP"
+      ],
+      "size": {
+        "p": "width 100%-56, h 300",
+        "l": "660 x 430, tilt +1deg"
+      }
+    },
+    {
+      "id": "ShopCard",
+      "size": {
+        "kit": [
+          190,
+          268
+        ],
+        "p": "2 columns, 184 high",
+        "l": [
+          230,
+          236
+        ]
+      },
+      "anatomy": [
+        "preview well (radius 16, tinted)",
+        "kart+character thumbnail",
+        "name (20)",
+        "state pill/button"
+      ],
+      "variants": {
+        "default": "price button (sunshine, coin icon + price)",
+        "selected": "ink ring 4px offset 3 + EQUIPPED pill (mint)",
+        "locked": "desaturated + 85% alpha + LEVEL n pill (disabled gray) with lock icon"
+      }
+    },
+    {
+      "id": "MissionCard",
+      "height": {
+        "p": 100,
+        "l": 124
+      },
+      "anatomy": [
+        "icon disc 54-68 (ice | lemon | gray)",
+        "title 18-24",
+        "progress bar + count",
+        "right slot: reward chip | CLAIM button | DONE pill"
+      ],
+      "states": [
+        "in progress",
+        "claimable",
+        "done (75% alpha)"
+      ]
+    },
+    {
+      "id": "StreakCalendar",
+      "days": 7,
+      "dayChip": {
+        "w": [
+          40,
+          52
+        ],
+        "h": [
+          52,
+          68
+        ],
+        "radius": 13,
+        "states": {
+          "done": "mint + check",
+          "today": "sunshine + ink ring",
+          "future": "#E7DFC8",
+          "day7": "bubblegum + gift icon"
+        }
+      },
+      "caption": "Miss a day? One free streak freeze per week."
+    },
+    {
+      "id": "LeaderRow",
+      "height": {
+        "p": 56,
+        "l": 70
+      },
+      "anatomy": [
+        "rank disc",
+        "avatar (helmet color)",
+        "name 19-24",
+        "score 21-26",
+        "ghost button 38-44"
+      ],
+      "selfRow": {
+        "outline": "candyPink",
+        "fill": "#FFF1F6",
+        "pinnedBottom": true,
+        "extra": "'30 TO PASS <name>' caption"
+      }
+    },
+    {
+      "id": "Podium",
+      "places": 3,
+      "order": "2,1,3",
+      "avatar": [
+        60,
+        76,
+        60
+      ],
+      "landscape": [
+        84,
+        100,
+        84
+      ],
+      "block": {
+        "width": 104,
+        "heights": [
+          70,
+          104,
+          50
+        ],
+        "fills": [
+          "ice",
+          "sunshine",
+          "orange"
+        ],
+        "outline": 5
+      }
+    },
+    {
+      "id": "ModeCard",
+      "size": {
+        "p": "full width x 138 (horizontal)",
+        "l": "262 x 452 (vertical)"
+      },
+      "anatomy": [
+        "icon disc 84/150",
+        "name 25/32",
+        "description",
+        "best chip",
+        "state badge: SELECTED | LEVEL n lock | NEW TODAY"
+      ],
+      "states": [
+        "selected (ink ring)",
+        "default",
+        "locked (gray, 85%)",
+        "new"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "Toggle",
+      "size": [
+        76,
+        40
+      ],
+      "outline": 4,
+      "knob": {
+        "size": 26,
+        "fill": "white",
+        "ring": "3px ink"
+      },
+      "on": "mint",
+      "off": "#D9D3C3",
+      "disabled": "#E7E1D2 @60%",
+      "knobTravel": "ends with 3px padding"
+    },
+    {
+      "id": "Slider",
+      "track": {
+        "height": 22,
+        "fill": "white",
+        "border": "4px ink",
+        "radius": 11
+      },
+      "fill": "candy stripe pink",
+      "thumb": {
+        "size": 34,
+        "dragging": 40,
+        "fill": "sunshine | lemon",
+        "outline": 5,
+        "shadow": "rest"
+      },
+      "disabled": "track #F3EEE0 border #BDB6A6, fill+thumb #D9D3C3"
+    },
+    {
+      "id": "TabBar",
+      "container": {
+        "radius": 26,
+        "padding": 5,
+        "fill": "white",
+        "outline": 4
+      },
+      "tab": {
+        "height": "38 p / 42 l",
+        "font": 18,
+        "hPadding": 18
+      },
+      "selected": {
+        "fill": "sunshine",
+        "border": "3px ink"
+      },
+      "unselected": "alpha .7",
+      "locked": "lock icon"
+    },
+    {
+      "id": "ProgressBar",
+      "variants": {
+        "speed": {
+          "height": 30,
+          "border": "4px ink",
+          "fill": "candy stripe pink",
+          "inset": 3
+        },
+        "xp": {
+          "height": 24,
+          "border": "4px ink",
+          "fill": "mint",
+          "extras": "star icon + LV n"
+        },
+        "loading": {
+          "height": 16,
+          "border": "3px ink",
+          "fill": "stripe aqua/ice 10px"
+        },
+        "mission": {
+          "height": 16,
+          "border": "3px ink",
+          "fill": "candy stripe pink"
+        }
+      },
+      "radius": "height/2"
+    },
+    {
+      "id": "TimerRing",
+      "size": 80,
+      "track": "#EFE7D0 6px",
+      "arc": "mint -> candyPink when <30% left",
+      "icon": 50,
+      "use": "power-up active/expiring"
+    },
+    {
+      "id": "CountdownRing",
+      "size": {
+        "p": 112,
+        "l": 128
+      },
+      "track": "#E7DFC8 12px",
+      "arc": "candyPink 12px round cap",
+      "centerNumber": {
+        "p": 58,
+        "l": 66
+      },
+      "use": "Revive, 5 s"
+    },
+    {
+      "id": "Pill",
+      "height": 40,
+      "small": 34,
+      "font": 19,
+      "outline": 4,
+      "hPadding": 16,
+      "use": "coins, streak, BEST, EQUIPPED, NEW, LEVEL lock",
+      "fills": "lemon | ice | mint | candyPink(+white text, ink 2px text shadow) | #D9D3C3"
+    },
+    {
+      "id": "CoinChip",
+      "extends": "Pill",
+      "fill": "lemon",
+      "icon": "coin 22",
+      "tilt": "-2/+2deg"
+    },
+    {
+      "id": "ScoreBubble",
+      "size": {
+        "p": 76,
+        "l": 84
+      },
+      "minWidth": "same",
+      "shape": "circle",
+      "fill": "white",
+      "outline": "5px candyPink",
+      "tilt": -5,
+      "label": "SCORE 11-13px",
+      "number": {
+        "p": 36,
+        "l": 42
+      },
+      "bump": "scale 1.3 for .3 s on change"
+    },
+    {
+      "id": "StreakPill",
+      "height": {
+        "p": 42,
+        "l": 50
+      },
+      "font": {
+        "p": 19,
+        "l": 26
+      },
+      "fill": "lemon",
+      "icon": "flame 20-28",
+      "text": "STREAK x{n}",
+      "tilt": -2
+    },
+    {
+      "id": "NotificationBadge",
+      "size": "24-28 circle",
+      "fill": "alert #E0194F",
+      "outline": "3px white",
+      "text": "white 13-14",
+      "position": "top-right -8..-12"
+    },
+    {
+      "id": "Toast",
+      "size": [
+        360,
+        56
+      ],
+      "radius": 28,
+      "fill": "white",
+      "outline": 5,
+      "icon": "36 disc (mint ok | bubblegum error | ice info) with 3px ink border",
+      "text": 20,
+      "enter": "popIn",
+      "life": "2.5 s"
+    },
+    {
+      "id": "Tooltip",
+      "fill": "ink",
+      "text": "#FFF8E1 19",
+      "outline": "4px white",
+      "radius": 18,
+      "arrow": "12 wide x 14 tall, bottom-left offset 34",
+      "padding": "12 18"
+    },
+    {
+      "id": "KeyCap",
+      "height": {
+        "menu": 30,
+        "hud": 34,
+        "big": 38
+      },
+      "minWidth": "= height",
+      "radius": 9,
+      "fill": "white",
+      "border": "3px ink",
+      "shadow": "0 -4 ink solid",
+      "font": "14-19",
+      "use": "desktop key hints (A D \u2190 \u2192 SPACE ESC ENTER)",
+      "visible": "desktop/landscape or when a keyboard is detected"
+    },
+    {
+      "id": "SignPlate",
+      "see": "game-balance.json prompt.signPlate; also HUD PromptBanner",
+      "hudBanner": {
+        "fill": "ink",
+        "outline": "5px white",
+        "radius": 18,
+        "padding": "4 26 6",
+        "smallLabel": "FIND THE COLOR 13px tracking 3 lemon",
+        "word": {
+          "p": "34-60",
+          "l": "46-60"
+        },
+        "position": "top-center under HUD row (p: y=76) | above the gates (l)",
+        "enter": "promptIn .35 s"
+      }
+    },
+    {
+      "id": "TutorialTip",
+      "use": "first run only 4.5 s",
+      "fill": "white",
+      "border": "4px ink",
+      "radius": 22,
+      "content": "KeyCap A D or 'tap left / right' (touch)",
+      "nudge": "x +-10 px, 1 s loop",
+      "position": "bottom, 90 above edge"
+    },
+    {
+      "id": "ZoneBanner",
+      "height": {
+        "p": 104,
+        "l": 124
+      },
+      "widthPct": 116,
+      "fill": "zones[i].banner",
+      "outline": 7,
+      "radius": 16,
+      "tilt": 3,
+      "shadow": "modal",
+      "chip": "ZONE n, lemon, 34-40 high, overhanging top",
+      "title": {
+        "p": "40",
+        "l": "64"
+      },
+      "subtitle": "new mechanic hint 15-19, tracking 3, #FFE0B8",
+      "drips": "5-7 rounded tabs hanging under banner, chocolate fill",
+      "tip": "NEW: ... pink pill above banner",
+      "timing": "design-tokens.motion.zoneBannerSec"
+    },
+    {
+      "id": "PowerUpHudIcon",
+      "size": 80,
+      "disc": "white",
+      "ring": "TimerRing",
+      "states": [
+        "active",
+        "expiring (pink dashed ring)",
+        "stacked (xN badge, sunshine)",
+        "pickup on road (dashed sunshine circle + shadow)",
+        "locked (gray 45% + lock badge)"
+      ],
+      "icons": [
+        "taffy (wrapped candy w/ clock)",
+        "shield (bubblegum shield w/ star)",
+        "magnet (horseshoe, pink, coins)",
+        "double (amber coin x2 + sparkle)"
+      ]
+    }
+  ],
+  "icons": {
+    "_rule": "Redraw in-project (Vector Graphics package or your own mesh/sprite generator). Grid 26px, ink stroke 2.5, round joins and caps, flat fills from tokens.",
+    "list": [
+      "pause",
+      "play",
+      "retry (circular arrow)",
+      "home",
+      "shop-bag",
+      "flag",
+      "gift",
+      "lock",
+      "star",
+      "coin",
+      "gem",
+      "chevron-left",
+      "chevron-right",
+      "close X",
+      "sound (+ muted slash)",
+      "flame",
+      "check",
+      "ghost",
+      "video-play",
+      "calendar",
+      "clock",
+      "cloud-face",
+      "mint-gate-emblem"
+    ]
+  },
+  "worldArt": {
+    "_rule": "Rebuild from these parameters. Reference screenshots show the target look.",
+    "gate": {
+      "outerWidth": "gateWidth",
+      "height": "1.75*gateWidth",
+      "shape": "arch: straight sides, top arc, corner radius 0.45*width",
+      "outline": "white 0.10*width",
+      "fill": "gateColors[i].hex",
+      "tunnel": {
+        "inset": "0.20*width",
+        "fill": "#1E1A2E @ 62%",
+        "archTopAt": "0.9*inset"
+      },
+      "stripes": "4 white diagonal ticks per side (65% alpha), width 0.05*w",
+      "highlight": "white arc 75% alpha on upper-left, width 0.05*w",
+      "emblem": {
+        "radius": "0.22*width",
+        "at": "top center (slightly above arch crown)",
+        "outline": "white 0.25*r",
+        "set": "strawberry, peppermint, lemon slice, blueberry, orange slice, grape cluster"
+      },
+      "shadow": "rest, scaled by 1/z"
+    },
+    "kart": {
+      "view": "rear",
+      "parts": [
+        "2 wheels 22x38 r9 ink (x=-52 and +30, y=2)",
+        "body 76x36 r15 candyPink (x=-38,y=-4) + white top stripe 60x6",
+        "2 amber lamps r4.5 at (+-24,23)",
+        "aqua torso 32x30 r12 at (-16,-24)",
+        "helmet circle r21 mint at (0,-40), swirl arcs white",
+        "pink ear pods 4x7",
+        "amber helmet knob r6 at (0,-63)",
+        "scarf lemon, flutters sin(t*8..10)"
+      ],
+      "outline": "white 5px",
+      "shadow": "ellipse 54x9 ink 25% below",
+      "scaleRule": "see game-balance.player.kartScale"
+    },
+    "character": {
+      "poses": [
+        "rear (play)",
+        "front happy (menu, shop preview)",
+        "front dizzy with orbiting stars (game over)"
+      ],
+      "look": "kid, skin #FFD9B8, mint swirl helmet, aqua goggles on top with white glint, amber knob, lemon scarf, aqua jacket, pink cheeks #FF8FB0, big ink oval eyes with white glint, open smile #C2005F"
+    },
+    "lollipopTree": {
+      "stick": "white 8x70 r4",
+      "head": "circle r26 (tree color) + white 6px outline",
+      "swirl": "white spiral stroke 4px",
+      "scale": "Rb/165/z",
+      "x": "cx + side*Rb*off/z, side=+-1, off 1.3..2.2",
+      "count": 14,
+      "zSpacing": 0.62,
+      "recycleWhenZBelow": 0.55,
+      "recycleAddZ": 9.4
+    },
+    "sky": {
+      "gradient": "zones[i].sky top to horizon",
+      "sun": {
+        "radius": "0.07*min(W,H)",
+        "pos": "(0.8W, 0.48*horizonY)",
+        "fill": "sunshine",
+        "outline": "white 6",
+        "face": "ink eyes + smile"
+      },
+      "clouds": {
+        "count": 3,
+        "drift": "6*s px/s, wrap at W+200",
+        "fill": "white",
+        "shape": "3 overlapping ellipses"
+      },
+      "hills": "3 quadratic humps from horizon, zone colors, white 5px outline",
+      "landmark": "ice-cream cone on horizon (portrait mockup)"
+    },
+    "ground": "zones[i].ground from horizon to bottom; faint sprinkle dashes optional"
+  }
+}

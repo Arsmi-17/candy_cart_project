@@ -1,0 +1,104 @@
+# Decisions
+
+Deviations from the handoff spec and why.
+
+## Gate row spacing and road speed (2026-12-23)
+- Spec (`game-balance.json -> rows/speed`) dealt the next row ~1.5 s behind the current one. With our 3D
+  camera that put the next row's door tops just above the current arches, where they read as a glitch.
+- `rowSpacing` 26 -> 40 m (spawn stays 62 m): rows line up down the road but never overlap on screen.
+- To keep the pace, `startSpeed` 16 -> 20 and `maxSpeed` 30 -> 34 (same `speedPerGate`).
+  Gap between rows: ~2.0 s at the start, ~1.2 s at top speed (spec: 1.5 s / 0.86 s).
+- The HUD prompt plate lifts to stay clear of the row behind it (PromptFollower.clearRowBehindPx).
+
+## Scenery and sky rendered from 3D (2026-12-23)
+- Mountains, roadside trees, sun and clouds are Blender renders (Tools/world3d, Blender/*.blend),
+  same toon + ink look as the kart. Parts that take the zone colour are rendered white and tinted
+  in game; frosting, trunks and details are separate layers that are never tinted.
+
+## 3D gates, road and roadside environment (2026-12-23)
+- Gates: 3D candy arch (Tools/world3d/build_props.py), same three layers as before (body tinted per
+  door, dark doorway, untinted pearls + gloss + rim). Sprites rewritten in place, so GateRow is unchanged.
+- Road: chocolate-bar tile (one block per lane; lane dashes sit in the grooves) and a candy-cane kerb,
+  still tinted per zone.
+- Ground: tiled grass strips ride on each TrackSegment (so the ground scrolls) and fade with zone
+  changes; a second ScenerySpawner scatters 96 ground props (tufts, bushes, flowers, mushrooms,
+  gumdrops) tinted from the zone's ground colour.
+- Run "Rebuild Scenery" after "Rebuild UI Kit + Screens": the UI kit builder re-creates the flat kerb stripes.
+
+## Icon prompts (2026-12-23)
+- New difficulty step (not in the spec): from score 12, 35% of rows ask with the target door's emblem
+  instead of the colour word ("FIND THE ICON"); 50% from score 25. GameConfig: iconFromScore,
+  iconChance, iconLateFromScore, iconChanceLate.
+- Icon rows never use the Stroop lie (an icon has no ink to lie with); word rows keep it.
+
+## Pacing and twists: a reason to replay (2026-12-23)
+
+Playtest feedback: speed felt constant and the pattern was learned within a zone, so the run went flat.
+
+- **Speed curve.** Target speed = start + zone x `zoneSpeedStep` (2.6) + gates-in-zone x `speedPerGate` (0.22), capped at `maxSpeed` 44 (was 34). The road eases toward the target at `acceleration` 3 u/s², so the climb is continuous instead of a jolt per gate. Each new zone adds a `zoneBoostSpeed` (+7) surge that decays over 1.8 s, which the player feels as the SPEED UP moment. At 44 a row is the current one for about 0.9 s, which is meant as the end of the curve.
+- **Feel.** The camera FOV widens up to 5° with pace, plus 4° during a surge. Speed lines (HUD, `SpeedLinesView`) scale with pace and peak in the surge. The kart's drive animation speeds up with the road. The run music rises in pitch by 2.5% per zone (max 1.15). The zone chip reads "ZONE n - SPEED UP!", backed by a synthesized "boost" whoosh.
+- **One new twist per zone** (`TwistRamp` in GameConfig):
+  - Zone 2: icon prompts.
+  - Zone 3: shuffles. The named door swaps lanes with another between z 37 and z 25, driven by distance so the swap always ends before the reaction window. Caption "FOLLOW THE …", violet pill.
+  - Zone 4: AVOID rows. Any door but the named one is safe. Caption "AVOID THE …", red pill and a red slash over the word or icon.
+
+  Twists combine later in a run. Icon rows still never use the lying ink.
+- **NEW BEST!** A banner and jingle play the moment a run passes the previous record (`GameEvents.NewBestReached`).
+- The game over line reads "Sign said AVOID X" when an avoid row was failed.
+
+## Arsmi SDK: mute, fullscreen, local save (2026-12-25)
+
+SDK: `com.arsmi.gamehub` 4.5.7 (already in the manifest, which tracks the default branch; pin `#v4.5.7` before shipping).
+
+- **Mute** was already wired in `ArsmiPlatform`. `OnMuteChanged` is subscribed from the boot scene, so the platform's probe is acknowledged. A platform mute or an ad on screen sets `AudioListener.volume = 0` (`AudioManager.ApplyMute`). The in-game Sound button reports back with `SetMuted`. No change was needed.
+- **Fullscreen.** `OnFullscreenChanged` was already acknowledged (it re-fits the layout). New: a fullscreen button on the main menu (both orientations) and the landscape HUD (`FullscreenButton`, `ArsmiPlatform.ToggleFullscreen`):
+  - On the platform it calls `RequestFullscreen()`, never `Screen.fullScreen`, because only the platform can size its iframe.
+  - The SDK can only *enter* fullscreen, so the button hides while the platform reports fullscreen. Esc or the platform's own control exits.
+  - Off the platform the button toggles the window.
+  - Icon: `icon_fullscreen`, drawn by `Tools/make_kit_sprites.py`.
+- **Save: platform mirror** (`SaveTarget.PlatformMirror`, publish wizard answer "saves locally and mirrors to Arsmi Games").
+  - Every write goes to PlayerPrefs (IndexedDB on WebGL) through `ArsmiSave`, which mirrors it to the player's account. Reads are always local.
+  - The profile is one JSON value (`candykart.profile`), with the last good copy kept as `.bak`. Old save files are migrated once.
+  - The SDK drops mirror writes made before the cloud save arrives, so `SaveSystem` starts ArsmiSave in LocalOnly and switches to PlatformMirror on `DataReady` / `OnDataChanged`. At that point the account's values win (another device, a merged guest). If the account has no Candy Karts profile yet, the local one is uploaded.
+  - `SaveSystem.Reloaded` makes the menu and audio re-read. Saves are flushed at run end, on focus loss (tab switch on WebGL), on pause and on quit.
+
+## M1 fun pass, part 1: Sweet Timing, revive, new-player ramp, seeded runs (2026-12-28)
+
+Plan: `Docs/PRODUCTION_PLAN.md` §3. Owner decisions: the score becomes points, there is no Flux, and Android ships without ads.
+
+**Sweet Timing.**
+- Each row has a decision window. It opens when the row becomes the one to read; for a shuffle row it opens when the doors stop moving. It closes at the judge line.
+- `GateRow.TrackSettle` records where the kart settled in a passing lane, and forgets it if the kart leaves that lane, so wobbling costs the grade.
+- Distance is used, not time, so the grade does not depend on speed.
+- Grades: PERFECT (≥ 55% of the window left) 30 points, GREAT (≥ 25%) 20, SWEET 10. Under 8% left, a SWEET is shouted as PHEW! (the near miss).
+- Combo: PERFECT and GREAT add 1, SWEET holds it, a crash or a revive clears it. The multiplier is 1 + combo / 3, capped at x8. All values are in `GameConfig`.
+
+**Gates vs Points.**
+- `GameManager.Score` is split. `Gates` (distance) still drives zones, speed and twists. `Points` is the score.
+- `PlayerProfile` v2 adds `BestPoints` (what NEW BEST! is measured against), `BestMultiplier` and `HasSeenLieTip`.
+- `BestScore` keeps the most gates. v1 saves migrate in `Sanitise`, and veterans (RunsPlayed > 0) are not taught the lie again.
+- `RunEnded` now carries a `RunResult`. The HUD streak chip now shows `COMBO xN`.
+
+**Revive.**
+- New state `GameState.ReviveOffer` sits between `Crashing` and `GameOver`. It counts as `IsDuringRun`, so the HUD stays up.
+- The offer runs for 5 s: 50 coins, or a rewarded ad where `ArsmiPlatform.CanShowRewardedAd` is true. Once per run.
+- No offer if the run had fewer than 3 gates, or if the player can afford nothing and no ad exists. So itch and Android players without 50 coins never see an offer they cannot take.
+- Accepting clears the road and counts in through `Resuming`. Keys: Space takes the coin revive, Esc or N declines. On Android the back button arrives as Esc.
+
+**New players.**
+- On the first 3 runs the ink lies from gate 6 (always from 9), not 3 and 5.
+- The first lying sign a player ever meets slows the road to 0.6× and shows "THE INK LIES! READ THE WORD" until it is cleared.
+
+**Seeded runs.**
+- One `System.Random` per run (`GameManager.Rng`, `RunSeed`, `StartRun(int? seed)`) now feeds the colours, the target door, the lie and twist rolls, and the start lane.
+- Scenery keeps its own stream.
+- Known gap for the Daily Challenge (M3): twist rolls depend on `Gates` at the moment a row is dealt. A row dealt in the same frame as a judgement could see a different gate count on another machine. Before M3, key the rolls on the row index instead.
+
+**Analytics.**
+- `Systems/Analytics.Track` logs events in the editor and development builds: run_start, run_end, gate_missed (with the twist), revive_offer, revive.
+- Forwarding to the platform (`GameHubBridge.Emit`, prefixed `candykart.`) is off, because Emit is not a documented analytics feed.
+
+**Tests.**
+- `Scripts/Tests/EditMode` has grade thresholds, the multiplier steps, the new-player lie ramp, seeded roll determinism and the profile v1→v2 migration.
+
+**Scene.** Built by `UIKitBuilder`: a Grade Pop and a Lie Hint on the HUD, and `Screen Revive`. Run **Rebuild UI Kit + Screens**, then **Rebuild Scenery**.

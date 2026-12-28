@@ -1,0 +1,308 @@
+{
+  "_about": "Single source of truth for look and feel. All values are in 'reference px': portrait reference canvas 390x844, landscape 1280x720. Scale with the Canvas Scaler. Unity is y-up, so CSS 'y' shadow offsets become negative y. Colors are sRGB hex; set the project to Gamma or convert correctly.",
+  "referenceCanvas": {
+    "portrait": {
+      "w": 390,
+      "h": 844,
+      "matchWidthOrHeight": 0.5
+    },
+    "landscape": {
+      "w": 1280,
+      "h": 720,
+      "matchWidthOrHeight": 0.5
+    },
+    "landscapeIf": "Screen.width > Screen.height"
+  },
+  "font": {
+    "display": "Lilita One (SIL OFL, Google Fonts). Create a static TMP SDF atlas, ASCII only, to keep WebGL small.",
+    "fallback": "any heavy rounded sans",
+    "scalePx": {
+      "logo": 92,
+      "scoreBig": 96,
+      "title": 48,
+      "heading": 32,
+      "buttonLarge": 42,
+      "buttonDefault": 28,
+      "buttonSmall": 21,
+      "body": 22,
+      "bodySmall": 17,
+      "caption": 15
+    },
+    "captionTracking": 2,
+    "allCaps": true
+  },
+  "colors": {
+    "ink": "#1E1A2E",
+    "white": "#FFFFFF",
+    "cream": "#FFF1C9",
+    "creamDots": "#FFD27A",
+    "card": "#FFF8E1",
+    "candyPink": "#FF4D8D",
+    "bubblegum": "#FF8FBE",
+    "sunshine": "#FFD43B",
+    "lemon": "#FFE14D",
+    "amber": "#FFC53D",
+    "aqua": "#2EC5FF",
+    "mint": "#43D9AD",
+    "violet": "#7B61FF",
+    "lilac": "#A592FF",
+    "grape": "#9B6BFF",
+    "orange": "#FF8A3D",
+    "berry": "#C2005F",
+    "ice": "#BDEBFF",
+    "alert": "#E0194F",
+    "chocolate": "#6B3A2A",
+    "cheek": "#FF8FB0",
+    "skin": "#FFD9B8",
+    "disabledFill": "#D9D3C3",
+    "disabledText": "#7A7468",
+    "disabledBorder": "#F3EEE0",
+    "disabledTrack": "#F3EEE0",
+    "overlayDim": "rgba(30,26,46,0.5)",
+    "overlayPanel": "rgba(30,26,46,0.9)",
+    "overlayPanelText": "#FFF8E1",
+    "overlayPanelTitle": "#FFD43B"
+  },
+  "background": {
+    "menuAndKitPage": {
+      "fill": "#FFF1C9",
+      "pattern": "halftone dots",
+      "dotColor": "#FFD27A",
+      "dotRadiusPx": 2.5,
+      "gridPx": 16
+    }
+  },
+  "gateColors": [
+    {
+      "id": 0,
+      "word": "PINK",
+      "hex": "#FF4D8D",
+      "emblem": "strawberry"
+    },
+    {
+      "id": 1,
+      "word": "MINT",
+      "hex": "#43D9AD",
+      "emblem": "peppermint"
+    },
+    {
+      "id": 2,
+      "word": "YELLOW",
+      "hex": "#FFC53D",
+      "emblem": "lemon slice"
+    },
+    {
+      "id": 3,
+      "word": "BLUE",
+      "hex": "#2EC5FF",
+      "emblem": "blueberry"
+    },
+    {
+      "id": 4,
+      "word": "ORANGE",
+      "hex": "#FF8A3D",
+      "emblem": "orange slice"
+    },
+    {
+      "id": 5,
+      "word": "PURPLE",
+      "hex": "#9B6BFF",
+      "emblem": "grape cluster"
+    }
+  ],
+  "zones": [
+    {
+      "id": 0,
+      "name": "CANDYLAND",
+      "banner": "#E0195F",
+      "sky": [
+        "#6FD3FF",
+        "#FFEAF4"
+      ],
+      "ground": "#5FE0A8",
+      "road": [
+        "#6B3A2A",
+        "#7A4533"
+      ],
+      "hills": [
+        "#FF8FBE",
+        "#A592FF",
+        "#7BE8C2"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "CHOCOLATE RIVER",
+      "banner": "#6B3A2A",
+      "sky": [
+        "#F8C9A0",
+        "#FFF1DE"
+      ],
+      "ground": "#C99A6B",
+      "road": [
+        "#4A2A1E",
+        "#5A3426"
+      ],
+      "hills": [
+        "#8A5A3C",
+        "#B07A52",
+        "#6B3A2A"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ICE-CREAM SNOWFIELD",
+      "banner": "#2A7FC0",
+      "sky": [
+        "#A9E3FF",
+        "#F4FBFF"
+      ],
+      "ground": "#EAF7FF",
+      "road": [
+        "#8FA4C8",
+        "#9EB2D4"
+      ],
+      "hills": [
+        "#BDEBFF",
+        "#FFD0E6",
+        "#E6D8FF"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "SODA SEA",
+      "banner": "#6B4BD8",
+      "sky": [
+        "#7B61FF",
+        "#FFB5E8"
+      ],
+      "ground": "#2EC5FF",
+      "road": [
+        "#2A2A5A",
+        "#35356B"
+      ],
+      "hills": [
+        "#43D9AD",
+        "#FF8FBE",
+        "#FFD43B"
+      ]
+    }
+  ],
+  "treeColors": [
+    "#FF8FBE",
+    "#FFD43B",
+    "#2EC5FF",
+    "#A592FF"
+  ],
+  "stickerStyle": {
+    "_rule": "Every UI object = fill + white outline + hard offset shadow. No blur, no gradients on UI except the candy-stripe fills.",
+    "outlinePx": {
+      "portrait": 5,
+      "landscape": 6,
+      "small": 3,
+      "large": 6,
+      "modal": 6
+    },
+    "outlineColor": "#FFFFFF",
+    "radiusPx": {
+      "sm": 15,
+      "md": 20,
+      "lg": 30,
+      "card": 24,
+      "modal": 30,
+      "pill": "height/2"
+    },
+    "shadow": {
+      "rest": {
+        "x": 3,
+        "y": -5,
+        "alpha": 0.3
+      },
+      "hover": {
+        "x": 3,
+        "y": -11,
+        "alpha": 0.26
+      },
+      "pressed": {
+        "x": 0,
+        "y": -1,
+        "alpha": 0.3
+      },
+      "chip": {
+        "x": 3,
+        "y": -4,
+        "alpha": 0.3
+      },
+      "modal": {
+        "x": 4,
+        "y": -8,
+        "alpha": 0.4
+      },
+      "color": "#1E1A2E",
+      "blur": 0
+    },
+    "tiltDegrees": {
+      "_note": "Stickers are slightly rotated. Positive = counter-clockwise in Unity (CSS value negated).",
+      "pauseButton": 6,
+      "streakPill": -2,
+      "scoreBubble": -5,
+      "coinChip": -2,
+      "signPlate": 3,
+      "menuButtons": [
+        2,
+        -1,
+        1
+      ],
+      "ribbon": 3
+    },
+    "candyStripe": {
+      "angleDeg": 45,
+      "stripePx": 12,
+      "colors": [
+        "#FF4D8D",
+        "#FF8FBE"
+      ],
+      "blueVariant": [
+        "#2EC5FF",
+        "#BDEBFF"
+      ]
+    }
+  },
+  "motion": {
+    "buttonTransitionSec": 0.12,
+    "popInSec": 0.45,
+    "popInCurve": "cubic-bezier(.2,1.6,.4,1) from scale .6, rotate -6deg, alpha 0",
+    "promptInSec": 0.35,
+    "scoreBumpSec": 0.3,
+    "scoreBumpScale": 1.3,
+    "zoneBannerSec": 2.6,
+    "zoneBannerPhases": {
+      "slideIn": 0.14,
+      "holdUntil": 0.78,
+      "slideOut": 1.0
+    },
+    "logoBob": {
+      "periodSec": 1.5,
+      "staggerPerLetterSec": 0.12,
+      "liftPx": 10,
+      "rotateDeg": 4
+    },
+    "playPulse": {
+      "periodSec": 1.3,
+      "scale": 1.06
+    },
+    "tutorialNudge": {
+      "periodSec": 1.0,
+      "px": 10,
+      "showSec": 4.5
+    },
+    "scoreCountUpMsPerPoint": 35,
+    "floatingText": {
+      "riseSpeedPxPerSec": 60,
+      "fadePerSec": 0.9,
+      "fontPx": 34,
+      "strokePx": 8
+    },
+    "reducedMotion": "Honor a Settings toggle + OS hint: disable bob, pulse, shake, nudge; zone banner becomes a static 2.6 s fade."
+  }
+}

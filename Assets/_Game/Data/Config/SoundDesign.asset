@@ -1,0 +1,803 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f0b4cb715e3a2040901d1afa81386d4, type: 3}
+  m_Name: SoundDesign
+  m_EditorClassIdentifier: 
+  sampleRate: 44100
+  mixDrive: 1.4
+  kickVolume: 0.55
+  snareVolume: 0.32
+  hatVolume: 0.12
+  sfx:
+  - name: move
+    tones:
+    - wave: 2
+      duty: 0.25
+      hz: 428.99997
+      endHz: 280.5
+      delay: 0
+      attack: 0.004
+      hold: 0.03
+      release: 0.04
+      volume: 0.1
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 4
+      duty: 0.5
+      hz: 5200
+      endHz: 1800
+      delay: 0
+      attack: 0.01
+      hold: 0.04
+      release: 0.06
+      volume: 0.05
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: correct
+    tones:
+    - wave: 1
+      duty: 0.5
+      hz: 520
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.08
+      release: 0.06
+      volume: 0.3
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.125
+      hz: 520
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.05
+      release: 0.05
+      volume: 0.06
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 780
+      endHz: 0
+      delay: 0.09
+      attack: 0.004
+      hold: 0.1
+      release: 0.12
+      volume: 0.28
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.125
+      hz: 780
+      endHz: 0
+      delay: 0.09
+      attack: 0.004
+      hold: 0.07
+      release: 0.1
+      volume: 0.06
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 0
+      duty: 0.5
+      hz: 3120
+      endHz: 0
+      delay: 0.09
+      attack: 0.004
+      hold: 0.02
+      release: 0.12
+      volume: 0.05
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: wrong
+    tones:
+    - wave: 3
+      duty: 0.5
+      hz: 220
+      endHz: 50
+      delay: 0
+      attack: 0.004
+      hold: 0.38
+      release: 0.12
+      volume: 0.16
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 4
+      duty: 0.5
+      hz: 2400
+      endHz: 300
+      delay: 0
+      attack: 0.004
+      hold: 0.06
+      release: 0.16
+      volume: 0.26
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 0
+      duty: 0.5
+      hz: 260
+      endHz: 150
+      delay: 0.04
+      attack: 0.004
+      hold: 0.2
+      release: 0.18
+      volume: 0.22
+      vibratoHz: 16
+      vibratoDepth: 2.5
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: zone
+    tones:
+    - wave: 1
+      duty: 0.5
+      hz: 523
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.07
+      release: 0.08
+      volume: 0.28
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 659
+      endHz: 0
+      delay: 0.09
+      attack: 0.004
+      hold: 0.07
+      release: 0.08
+      volume: 0.28
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 784
+      endHz: 0
+      delay: 0.18
+      attack: 0.004
+      hold: 0.07
+      release: 0.08
+      volume: 0.28
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 1047
+      endHz: 0
+      delay: 0.27
+      attack: 0.004
+      hold: 0.3
+      release: 0.25
+      volume: 0.3
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.25
+      hz: 523
+      endHz: 523
+      delay: 0
+      attack: 0.004
+      hold: 0.32
+      release: 0.05
+      volume: 0.07
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp:
+      - 0
+      - 4
+      - 7
+      - 12
+      arpStep: 0.09
+    - wave: 2
+      duty: 0.25
+      hz: 1047
+      endHz: 0
+      delay: 0.36
+      attack: 0.004
+      hold: 0.28
+      release: 0.25
+      volume: 0.1
+      vibratoHz: 6
+      vibratoDepth: 0.35
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 0
+      duty: 0.5
+      hz: 2093
+      endHz: 0
+      delay: 0.36
+      attack: 0.004
+      hold: 0.04
+      release: 0.3
+      volume: 0.06
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: streak
+    tones:
+    - wave: 2
+      duty: 0.25
+      hz: 659
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.3
+      release: 0.08
+      volume: 0.12
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp:
+      - 0
+      - 4
+      - 7
+      - 12
+      - 16
+      - 19
+      - 24
+      arpStep: 0.042
+    - wave: 1
+      duty: 0.5
+      hz: 330
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.3
+      release: 0.08
+      volume: 0.22
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp:
+      - 0
+      - 4
+      - 7
+      - 12
+      - 16
+      - 19
+      - 24
+      arpStep: 0.042
+  - name: coin
+    tones:
+    - wave: 2
+      duty: 0.5
+      hz: 988
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.16
+      release: 0.16
+      volume: 0.22
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0.06
+      jumpRatio: 1.335
+      arp: []
+      arpStep: 0.05
+  - name: press
+    tones:
+    - wave: 0
+      duty: 0.5
+      hz: 520
+      endHz: 1150
+      delay: 0
+      attack: 0.004
+      hold: 0.025
+      release: 0.04
+      volume: 0.35
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 4
+      duty: 0.5
+      hz: 8000
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.004
+      release: 0.01
+      volume: 0.06
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: back
+    tones:
+    - wave: 0
+      duty: 0.5
+      hz: 820
+      endHz: 380
+      delay: 0
+      attack: 0.004
+      hold: 0.03
+      release: 0.05
+      volume: 0.32
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: tick
+    tones:
+    - wave: 1
+      duty: 0.5
+      hz: 660
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.09
+      release: 0.06
+      volume: 0.32
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.125
+      hz: 660
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.06
+      release: 0.05
+      volume: 0.06
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: go
+    tones:
+    - wave: 1
+      duty: 0.5
+      hz: 1319
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.3
+      release: 0.2
+      volume: 0.3
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 988
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.3
+      release: 0.2
+      volume: 0.2
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.25
+      hz: 1319
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.3
+      release: 0.2
+      volume: 0.1
+      vibratoHz: 7
+      vibratoDepth: 0.3
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: gameover
+    tones:
+    - wave: 2
+      duty: 0.5
+      hz: 392
+      endHz: 368.48
+      delay: 0
+      attack: 0.02
+      hold: 0.2
+      release: 0.08
+      volume: 0.12
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.5
+      hz: 370
+      endHz: 347.8
+      delay: 0.28
+      attack: 0.02
+      hold: 0.2
+      release: 0.08
+      volume: 0.12
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.5
+      hz: 349
+      endHz: 328.06
+      delay: 0.56
+      attack: 0.02
+      hold: 0.2
+      release: 0.08
+      volume: 0.12
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 2
+      duty: 0.5
+      hz: 330
+      endHz: 300
+      delay: 0.84
+      attack: 0.02
+      hold: 0.62
+      release: 0.08
+      volume: 0.12
+      vibratoHz: 5
+      vibratoDepth: 0.6
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 98
+      endHz: 82
+      delay: 0
+      attack: 0.004
+      hold: 1.3
+      release: 0.25
+      volume: 0.3
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  - name: newbest
+    tones:
+    - wave: 2
+      duty: 0.25
+      hz: 523
+      endHz: 0
+      delay: 0
+      attack: 0.004
+      hold: 0.4
+      release: 0.04
+      volume: 0.11
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp:
+      - 0
+      - 4
+      - 7
+      - 12
+      arpStep: 0.1
+    - wave: 1
+      duty: 0.5
+      hz: 1319
+      endHz: 0
+      delay: 0.42
+      attack: 0.004
+      hold: 0.55
+      release: 0.4
+      volume: 0.2
+      vibratoHz: 5.5
+      vibratoDepth: 0.15
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 1568
+      endHz: 0
+      delay: 0.42
+      attack: 0.004
+      hold: 0.55
+      release: 0.4
+      volume: 0.18
+      vibratoHz: 5.5
+      vibratoDepth: 0.15
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 1
+      duty: 0.5
+      hz: 2093
+      endHz: 0
+      delay: 0.42
+      attack: 0.004
+      hold: 0.55
+      release: 0.4
+      volume: 0.14
+      vibratoHz: 5.5
+      vibratoDepth: 0.15
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 0
+      duty: 0.5
+      hz: 3136
+      endHz: 0
+      delay: 0.42
+      attack: 0.004
+      hold: 0.05
+      release: 0.4
+      volume: 0.06
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+    - wave: 0
+      duty: 0.5
+      hz: 4186
+      endHz: 0
+      delay: 0.55
+      attack: 0.004
+      hold: 0.05
+      release: 0.35
+      volume: 0.05
+      vibratoHz: 0
+      vibratoDepth: 0
+      jumpAt: 0
+      jumpRatio: 1
+      arp: []
+      arpStep: 0.05
+  instruments:
+  - name: lead
+    wave: 2
+    duty: 0.25
+    attack: 0.005
+    decay: 0.1
+    sustain: 0.65
+    release: 0.07
+    volume: 0.13
+    vibratoHz: 5.5
+    vibratoDepth: 0.22
+    vibratoDelay: 0.14
+    bellDecay: 0
+    octaveUp: 0
+  - name: counter
+    wave: 2
+    duty: 0.5
+    attack: 0.004
+    decay: 0.08
+    sustain: 0.4
+    release: 0.05
+    volume: 0.06
+    vibratoHz: 0
+    vibratoDepth: 0
+    vibratoDelay: 0.12
+    bellDecay: 0
+    octaveUp: 0
+  - name: arp
+    wave: 2
+    duty: 0.125
+    attack: 0.002
+    decay: 0.05
+    sustain: 0.25
+    release: 0.03
+    volume: 0.055
+    vibratoHz: 0
+    vibratoDepth: 0
+    vibratoDelay: 0.12
+    bellDecay: 0
+    octaveUp: 0
+  - name: bass
+    wave: 1
+    duty: 0.5
+    attack: 0.003
+    decay: 0.12
+    sustain: 0.75
+    release: 0.04
+    volume: 0.34
+    vibratoHz: 0
+    vibratoDepth: 0
+    vibratoDelay: 0.12
+    bellDecay: 0
+    octaveUp: 0
+  - name: bell
+    wave: 0
+    duty: 0.5
+    attack: 0.002
+    decay: 0.08
+    sustain: 0.6
+    release: 0.15
+    volume: 0.16
+    vibratoHz: 0
+    vibratoDepth: 0
+    vibratoDelay: 0.12
+    bellDecay: 4.5
+    octaveUp: 0.35
+  - name: pad
+    wave: 2
+    duty: 0.5
+    attack: 0.03
+    decay: 0.2
+    sustain: 0.5
+    release: 0.12
+    volume: 0.035
+    vibratoHz: 4
+    vibratoDepth: 0.08
+    vibratoDelay: 0
+    bellDecay: 0
+    octaveUp: 0
+  tracks:
+  - name: menu
+    bpm: 104
+    bars: 8
+    volume: 0.9
+    channels:
+    - instrument: bell
+      pattern: G5 . . . E5 . . . C6 . . . G5 . . . | B5 . . . G5 . . . E5 . . . G5
+        . . . | A5 . . . C6 . . . F5 . . . A5 . . . | G5 . . . B5 . . . D6 . . .
+        B5 . . . | C6 . . . G5 . . . E5 . G5 . C6 . . . | B5 . . . G5 . . . E5 .
+        . . B4 . . . | A5 . . . F5 . . . G5 . . . D6 . . . | C6 . . . . . . . G5
+        . E5 . C5 . . .
+    - instrument: bass
+      pattern: C3 - . . G3 - . . C3 - . . G3 - . . | E3 - . . B3 - . . E3 - . . B3
+        - . . | F2 - . . C3 - . . F2 - . . C3 - . . | G2 - . . D3 - . . G2 - . .
+        D3 - . . | C3 - . . G3 - . . C3 - . . G3 - . . | E3 - . . B3 - . . E3 - .
+        . B3 - . . | F2 - . . C3 - . . G2 - . . D3 - . . | C3 - . . G3 - . . C3 -
+        - - - - . .
+    - instrument: pad
+      pattern: E4 - - - - - - - - - - - - - - . | E4 - - - - - - - - - - - - - -
+        . | F4 - - - - - - - - - - - - - - . | D4 - - - - - - - - - - - - - - . |
+        E4 - - - - - - - - - - - - - - . | E4 - - - - - - - - - - - - - - . | F4
+        - - - - - - - D4 - - - - - - . | E4 - - - - - - - - - - - - - - .
+    - instrument: pad
+      pattern: G4 - - - - - - - - - - - - - - . | B4 - - - - - - - - - - - - - -
+        . | A4 - - - - - - - - - - - - - - . | B4 - - - - - - - - - - - - - - . |
+        G4 - - - - - - - - - - - - - - . | B4 - - - - - - - - - - - - - - . | A4
+        - - - - - - - B4 - - - - - - . | G4 - - - - - - - - - - - - - - .
+    - instrument: drums
+      pattern: k . h . . . h . k . h . . . h h | k . h . . . h . k . h . . . h .
+        | k . h . . . h . k . h . . . h h | k . h . . . h . k . h . s . h . | k .
+        h . . . h . k . h . . . h h | k . h . . . h . k . h . . . h . | k . h . .
+        . h . k . h . . . h h | k . h . s . h . k . s . s . s .
+  - name: run_base
+    bpm: 144
+    bars: 8
+    volume: 1
+    channels:
+    - instrument: bass
+      pattern: C3 . C4 . C3 . C4 . C3 . C4 . C3 . C4 . | A2 . A3 . A2 . A3 . A2 .
+        A3 . A2 . A3 . | F2 . F3 . F2 . F3 . F2 . F3 . F2 . F3 . | G2 . G3 . G2 .
+        G3 . G2 . G3 . B2 . D3 . | C3 . C4 . C3 . C4 . C3 . C4 . C3 . C4 . | A2 .
+        A3 . A2 . A3 . A2 . A3 . A2 . A3 . | F2 . F3 . F2 . F3 . F2 . F3 . F2 . F3
+        . | G2 . G3 . G2 . G3 . G2 G2 G3 G3 B2 B2 D3 D3
+    - instrument: arp
+      pattern: C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6 | A4 C5 E5 A5 A4 C5
+        E5 A5 A4 C5 E5 A5 A4 C5 E5 A5 | F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5 F4 A4
+        C5 F5 | G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5 | C5 E5 G5 C6 C5
+        E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6 | A4 C5 E5 A5 A4 C5 E5 A5 A4 C5 E5 A5 A4
+        C5 E5 A5 | F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5 | G4 B4 D5 G5
+        G4 B4 D5 G5 G4 B4 D5 G5 B4 D5 G5 B5
+    - instrument: drums
+      pattern: k . h . s . h . k . k h s . h h | k . h . s . h . k . k h s . h o
+        | k . h . s . h . k . k h s . h h | k . h . s . h . k . k h s . s s | k .
+        h . s . h . k . k h s . h h | k . h . s . h . k . k h s . h o | k . h . s
+        . h . k . k h s . h h | k . s . s . s s k s s s s s s s
+  - name: run_lead
+    bpm: 144
+    bars: 8
+    volume: 1
+    channels:
+    - instrument: lead
+      pattern: E5 - - G5 - - C6 - - - B5 - G5 - E5 - | A5 - - - G5 - E5 - C5 - -
+        - E5 - - - | F5 - - A5 - - C6 - - - A5 - F5 - A5 - | G5 - - - - - D5 - G5
+        - B5 - D6 - - - | E6 - - D6 - - C6 - - - G5 - E5 - G5 - | A5 - C6 - A5 -
+        E5 - - - C5 - E5 - - - | F5 - A5 - C6 - F6 - - - E6 - C6 - A5 - | B5 - -
+        - D6 - - - G6 - - - - - . .
+    - instrument: counter
+      pattern: C5 - - - . . E5 - . . G5 - . . E5 - | C5 - - - . . E5 - . . A4 - .
+        . C5 - | A4 - - - . . C5 - . . F5 - . . C5 - | B4 - - - . . D5 - . . G4 -
+        . . B4 - | C5 - - - . . E5 - . . G5 - . . E5 - | C5 - - - . . E5 - . . A4
+        - . . C5 - | A4 - - - . . C5 - . . F5 - . . A5 - | G5 - - - B5 - - - D6 -
+        - - . . . .

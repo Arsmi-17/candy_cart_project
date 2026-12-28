@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b556087e531acc0c63130c04a2c3643d, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: 
+  laneCount: 4
+  laneSpacing: 1.5
+  roadHalfWidth: 3
+  segmentLength: 8
+  segmentCount: 34
+  startSpeed: 20
+  maxSpeed: 44
+  speedPerGate: 0.22
+  menuSpeed: 10
+  spawnDistance: 62
+  judgeDistance: 0.6
+  rowSpacing: 40
+  rowPoolSize: 6
+  mismatchFromScore: 3
+  mismatchAlwaysFromScore: 5
+  mismatchRampChance: 0.5
+  laneChangeSharpness: 14
+  maxTiltDegrees: 20
+  crashDuration: 1.6
+  crashImpactFraction: 0.35
+  resumeCountdownSeconds: 3
+  resumeGoSeconds: 0.45
+  coinsPerGate: 1
+  coinBonusEveryGates: 5
+  streakChipFromGates: 2
+  gatesPerZone: 10
+  referenceVerticalFov: 42
+  referenceAspect: 1.7777
+  requiredHalfWidth: 3.6
+  kartScreenAnchor: 0.85
+  readPlaneZ: 14
+  maxVerticalFov: 74
+  portraitAspect: 0.462
+  portraitWidthScale: 0.78
+  landscapeWidthScale: 1.36

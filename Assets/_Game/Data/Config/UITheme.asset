@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 070637100193a0408afee246ce5fdb57, type: 3}
+  m_Name: UITheme
+  m_EditorClassIdentifier: 
+  displayFont: {fileID: 11400000, guid: 643d68c8fba566c44a37e3ef18d0238a, type: 2}
+  ink: {r: 0.117647, g: 0.101961, b: 0.180392, a: 1}
+  cream: {r: 1, g: 0.945098, b: 0.788235, a: 1}
+  card: {r: 1, g: 0.972549, b: 0.882353, a: 1}
+  paper: {r: 1, g: 1, b: 1, a: 1}
+  candyPink: {r: 1, g: 0.301961, b: 0.552941, a: 1}
+  bubblegum: {r: 1, g: 0.560784, b: 0.745098, a: 1}
+  sunshine: {r: 1, g: 0.831373, b: 0.231373, a: 1}
+  lemon: {r: 1, g: 0.882353, b: 0.301961, a: 1}
+  aqua: {r: 0.180392, g: 0.772549, b: 1, a: 1}
+  mint: {r: 0.262745, g: 0.85098, b: 0.678431, a: 1}
+  violet: {r: 0.482353, g: 0.380392, b: 1, a: 1}
+  lilac: {r: 0.647059, g: 0.572549, b: 1, a: 1}
+  orange: {r: 1, g: 0.541176, b: 0.239216, a: 1}
+  berry: {r: 0.760784, g: 0, b: 0.372549, a: 1}
+  ice: {r: 0.741176, g: 0.921569, b: 1, a: 1}
+  disabled: {r: 0.85098, g: 0.827451, b: 0.764706, a: 1}
+  alert: {r: 0.878431, g: 0.0980392, b: 0.309804, a: 1}
+  shadowOffset: {x: 3, y: -5}
+  shadowOpacity: 0.3
+  modalShadowOffset: {x: 4, y: -8}
+  modalShadowOpacity: 0.4
+  pressSink: 4
+  pressScale: 0.97
+  hoverLift: 4
+  transitionSeconds: 0.12

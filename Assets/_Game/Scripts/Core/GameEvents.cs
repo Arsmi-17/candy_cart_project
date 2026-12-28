@@ -1,0 +1,167 @@
+using System;
+using CandyKart.Data;
+
+namespace CandyKart.Core
+{
+    /// <summary>
+    /// A single, explicit broadcast point between gameplay and everything that
+    /// watches it (HUD, audio, FX, analytics). Gameplay never holds a reference to
+    /// a UI script, and the UI never pokes gameplay - they only meet here.
+    ///
+    /// Subscribers must unsubscribe in OnDisable; these are static and outlive scenes.
+    /// </summary>
+    public static class GameEvents
+    {
+        /// <summary>Fired after the state machine has moved. (previous, current)</summary>
+        public static event Action<GameState, GameState> StateChanged;
+
+        /// <summary>A gate row was cleared correctly. (gatesCleared, streak)</summary>
+        public static event Action<int, int> GateCleared;
+
+        /// <summary>
+        /// The cleared gate was graded on how early the kart settled in the right lane, and
+        /// points were added. Raised right after <see cref="GateCleared"/>.
+        /// </summary>
+        public static event Action<GateScore> GateGraded;
+
+        /// <summary>The wrong gate was taken. (signColour, gateTheyHit)</summary>
+        public static event Action<CandyColorDef, CandyColorDef> GateMissed;
+
+        /// <summary>Coin balance changed. (newTotal, delta)</summary>
+        public static event Action<int, int> CoinsChanged;
+
+        /// <summary>The next row became the one to read. (wordColour, inkColour, how it asks)</summary>
+        public static event Action<CandyColorDef, CandyColorDef, PromptStyle> PromptChanged;
+
+        /// <summary>A new zone began. (zoneIndex, zone)</summary>
+        public static event Action<int, ZoneDef> ZoneEntered;
+
+        /// <summary>Streak hit a round number worth celebrating. (streak)</summary>
+        public static event Action<int> StreakMilestone;
+
+        /// <summary>The run just beat the player's previous best. Fires once per run. (points)</summary>
+        public static event Action<int> NewBestReached;
+
+        /// <summary>Run finished and totals are final.</summary>
+        public static event Action<RunResult> RunEnded;
+
+        /// <summary>
+        /// The run is offering a revive. Raised once as the offer opens; the screen reads the
+        /// price and the timer off the GameManager.
+        /// </summary>
+        public static event Action ReviveOffered;
+
+        /// <summary>Progress through the current zone, 0..1, for the HUD bar.</summary>
+        public static event Action<float> ZoneProgressChanged;
+
+        /// <summary>
+        /// The resume countdown ticked. 3, 2 and 1 are the numbers; 0 is the "GO!" beat
+        /// that plays as the road lets go. Fires once per change, never per frame.
+        /// </summary>
+        public static event Action<int> ResumeCountdown;
+
+        internal static void RaiseStateChanged(GameState from, GameState to) => StateChanged?.Invoke(from, to);
+        internal static void RaiseGateCleared(int score, int streak) => GateCleared?.Invoke(score, streak);
+        internal static void RaiseGateMissed(CandyColorDef sign, CandyColorDef hit) => GateMissed?.Invoke(sign, hit);
+        internal static void RaiseCoinsChanged(int total, int delta) => CoinsChanged?.Invoke(total, delta);
+        internal static void RaisePromptChanged(CandyColorDef word, CandyColorDef ink, PromptStyle style) => PromptChanged?.Invoke(word, ink, style);
+        internal static void RaiseZoneEntered(int index, ZoneDef zone) => ZoneEntered?.Invoke(index, zone);
+        internal static void RaiseStreakMilestone(int streak) => StreakMilestone?.Invoke(streak);
+        internal static void RaiseNewBestReached(int score) => NewBestReached?.Invoke(score);
+        internal static void RaiseGateGraded(GateScore score) => GateGraded?.Invoke(score);
+        internal static void RaiseRunEnded(RunResult result) => RunEnded?.Invoke(result);
+        internal static void RaiseReviveOffered() => ReviveOffered?.Invoke();
+        internal static void RaiseZoneProgressChanged(float t) => ZoneProgressChanged?.Invoke(t);
+        internal static void RaiseResumeCountdown(int secondsLeft) => ResumeCountdown?.Invoke(secondsLeft);
+
+        /// <summary>
+        /// Drops every subscriber. Called when leaving play mode so that domain
+        /// reloading being switched off cannot leave stale delegates behind.
+        /// </summary>
+        public static void ResetAll()
+        {
+            StateChanged = null;
+            GateCleared = null;
+            GateMissed = null;
+            CoinsChanged = null;
+            PromptChanged = null;
+            ZoneEntered = null;
+            StreakMilestone = null;
+            RunEnded = null;
+            GateGraded = null;
+            ReviveOffered = null;
+            NewBestReached = null;
+            ZoneProgressChanged = null;
+            ResumeCountdown = null;
+        }
+    }
+
+    /// <summary>How a row asks its question. Flags, because the twists combine late in a run.</summary>
+    [Flags]
+    public enum PromptStyle
+    {
+        None = 0,
+        /// <summary>Shown at all: a plain colour word when nothing else is set.</summary>
+        Shown = 1,
+        /// <summary>The target door's emblem instead of the colour word.</summary>
+        Icon = 2,
+        /// <summary>Every door but the named one is safe.</summary>
+        Avoid = 4,
+        /// <summary>The doors swap places on the way in.</summary>
+        Shuffle = 8,
+    }
+
+    /// <summary>How early the kart settled in the right lane, best first.</summary>
+    public enum GateGrade
+    {
+        Perfect,
+        Great,
+        Sweet,
+        /// <summary>A Sweet that was taken in the last moment: same points, a different shout.</summary>
+        Phew,
+    }
+
+    /// <summary>One graded gate. Plain data, raised through <see cref="GameEvents.GateGraded"/>.</summary>
+    public readonly struct GateScore
+    {
+        public readonly GateGrade Grade;
+        /// <summary>Points this gate added, multiplier included.</summary>
+        public readonly int Points;
+        /// <summary>The run's points after this gate.</summary>
+        public readonly int TotalPoints;
+        /// <summary>Multiplier that applied to this gate.</summary>
+        public readonly int Multiplier;
+        /// <summary>Consecutive Perfect/Great gates, after this one.</summary>
+        public readonly int Combo;
+
+        public GateScore(GateGrade grade, int points, int totalPoints, int multiplier, int combo)
+        {
+            Grade = grade;
+            Points = points;
+            TotalPoints = totalPoints;
+            Multiplier = multiplier;
+            Combo = combo;
+        }
+    }
+
+    /// <summary>A finished run's totals, as the game-over card and the audio need them.</summary>
+    public readonly struct RunResult
+    {
+        public readonly int Points;
+        public readonly int BestPoints;
+        public readonly bool NewBest;
+        public readonly int Gates;
+        public readonly int Coins;
+        public readonly int BestMultiplier;
+
+        public RunResult(int points, int bestPoints, bool newBest, int gates, int coins, int bestMultiplier)
+        {
+            Points = points;
+            BestPoints = bestPoints;
+            NewBest = newBest;
+            Gates = gates;
+            Coins = coins;
+            BestMultiplier = bestMultiplier;
+        }
+    }
+}

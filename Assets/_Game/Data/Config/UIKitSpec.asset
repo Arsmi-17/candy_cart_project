@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5aaf90831a33f204a933c8cd333f0b1e, type: 3}
+  m_Name: UIKitSpec
+  m_EditorClassIdentifier: 
+  outlineSmall: 3
+  outline: 5
+  outlineLarge: 6
+  radiusSm: 15
+  radiusMd: 20
+  radiusLg: 30
+  radiusCard: 24
+  radiusModal: 30
+  shadowRest:
+    offset: {x: 3, y: -5}
+    alpha: 0.3
+  shadowChip:
+    offset: {x: 3, y: -4}
+    alpha: 0.3
+  shadowLarge:
+    offset: {x: 4, y: -7}
+    alpha: 0.35
+  shadowModal:
+    offset: {x: 4, y: -8}
+    alpha: 0.4
+  selectedRingWidth: 4
+  selectedRingOffset: 3
+  primaryLargeHeight: {x: 76, y: 92}
+  primaryLargeFont: {x: 42, y: 52}
+  primaryHeight: 64
+  primaryMinWidth: 136
+  primaryFont: 28
+  secondaryHeight: 54
+  secondaryMinWidth: 122
+  secondaryFont: 21
+  buttonHPadding: 20
+  iconRoundSize: {x: 52, y: 60}
+  iconSize: 26
+  iconTileHeight: {x: 72, y: 76}
+  iconTileFont: {x: 18, y: 24}
+  arrowSize: 60
+  arrowChevron: 22
+  arrowEdge: 18
+  arrowBottom: 92
+  arrowTilt: 8
+  linkFont: {x: 18, y: 20}
+  pillHeight: 40
+  pillFont: 19
+  pillHPadding: 16
+  hudChipHeight: {x: 42, y: 50}
+  hudChipFont: {x: 20, y: 24}
+  streakFont: {x: 19, y: 26}
+  scoreBubbleSize: {x: 76, y: 84}
+  scoreBubbleNumber: {x: 36, y: 42}
+  scoreBubbleCaption: {x: 11, y: 13}
+  badgeSize: 24
+  badgeFont: 13
+  signPlateWidth: {x: 210, y: 280}
+  signPlateHeight: {x: 56, y: 68}
+  signPlateFont: {x: 38, y: 46}
+  signPlateRadius: {x: 14, y: 16}
+  signCaptionHeight: {x: 24, y: 28}
+  signCaptionFont: {x: 13, y: 15}
+  signPlateCentreFromTop: {x: 344, y: 292}
+  ribbonHeight: {x: 42, y: 48}
+  ribbonFont: {x: 26, y: 30}
+  resultScoreFont: {x: 104, y: 130}
+  modalWidth: 440
+  modalTitleFont: 30
+  modalTextFont: 19
+  toggleSize: {x: 76, y: 40}
+  toggleKnob: 26
+  keyCapHeight: 30
+  keyCapRadius: 9
+  keyCapFont: 15
+  progressHeight: {x: 32, y: 38}
+  zoneBannerHeight: {x: 104, y: 124}
+  zoneBannerTitle: {x: 40, y: 64}
+  zoneBannerOutline: 7
+  zoneBannerRadius: 16
+  zoneBannerTilt: 3
+  countdownSize: {x: 112, y: 128}
+  countdownNumber: {x: 58, y: 66}
+  tiltPause: 6
+  tiltStreak: -2
+  tiltScore: -5
+  tiltCoin: 2
+  tiltSign: 3
+  tiltRibbon: 3
+  tiltMenuTiles: {x: 2, y: -1, z: 1}
+  buttonTransitionSec: 0.12
+  popInSec: 0.45
+  promptInSec: 0.35
+  scoreBumpSec: 0.3
+  scoreBumpScale: 1.3
+  zoneBannerSec: 2.6
+  zoneBannerPhases: {x: 0.14, y: 0.78, z: 1}
+  logoBobPeriod: 1.5
+  logoBobStagger: 0.12
+  logoBobLift: 10
+  logoBobRotate: 4
+  playPulsePeriod: 1.3
+  playPulseScale: 1.06
+  tutorialNudgePeriod: 1
+  tutorialNudgePx: 10
+  tutorialShowSec: 4.5
+  scoreCountUpMsPerPoint: 35

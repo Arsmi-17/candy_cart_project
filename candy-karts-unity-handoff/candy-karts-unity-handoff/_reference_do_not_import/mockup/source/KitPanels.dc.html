@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI Kit: Panels</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.k{width:1200px;box-sizing:border-box;padding:46px 52px;background-color:#FFF1C9;background-image:radial-gradient(#FFD27A 2.5px,transparent 3px);background-size:16px 16px;font-family:'Lilita One','Trebuchet MS',sans-serif;color:#1E1A2E;position:relative}
+.h{font-size:46px;line-height:1;margin:0 0 6px;letter-spacing:1px}
+.sub{font-size:18px;opacity:.75;margin:0 0 24px}
+.l{font-size:15px;letter-spacing:2px;opacity:.75}
+.card{background:#FFF8E1;border:5px solid #fff;box-shadow:3px 5px 0 rgba(30,26,46,.3);border-radius:28px;box-sizing:border-box}
+.b{font-family:'Lilita One','Trebuchet MS',sans-serif;background:var(--c);color:#1E1A2E;border:5px solid #fff;box-shadow:3px 5px 0 rgba(30,26,46,.3);display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative;cursor:pointer;box-sizing:border-box}
+.b.hov{transform:translateY(-4px) rotate(-1.5deg);box-shadow:3px 11px 0 rgba(30,26,46,.26);filter:brightness(1.08) saturate(1.1)}
+.b.prs{transform:translateY(4px) scale(.97);box-shadow:0 1px 0 rgba(30,26,46,.3);filter:brightness(.9)}
+.b.sel{outline:4px solid #1E1A2E;outline-offset:3px}
+.b.sel::after{content:"\2713";position:absolute;right:-14px;top:-16px;width:26px;height:26px;border-radius:13px;background:#43D9AD;border:3px solid #fff;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 0 rgba(30,26,46,.3)}
+.b.foc{outline:4px dashed #7B61FF;outline-offset:5px}
+.b.dis{background:#D9D3C3 !important;color:#7A7468;border-color:#F3EEE0;box-shadow:none;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;gap:8px;border:4px solid #fff;box-shadow:3px 4px 0 rgba(30,26,46,.3);border-radius:20px;height:40px;padding:0 16px;box-sizing:border-box;font-size:19px}
+</style>
+</helmet>
+<div class="k" style="height:990px">
+<h1 class="h">PANELS AND DIALOGS</h1>
+<p class="sub">Containers for content: cream card, titled card, dark overlay, modal dialog and shop cards.</p>
+<div style="display:flex;gap:40px">
+<div><div class="card" style="width:340px;height:190px;padding:22px"><div style="font-size:28px">BASE PANEL</div><div style="font-size:18px;opacity:.8;margin-top:6px;line-height:1.3">Cream fill, 5px white border, 28px radius and a hard offset shadow.</div></div><div class="l" style="margin-top:10px">PANEL / BASE</div></div>
+<div><div class="card" style="width:340px;height:190px;padding:48px 24px 20px;position:relative"><div class="pill" style="position:absolute;left:50%;top:-22px;transform:translateX(-50%) rotate(-3deg);background:#FF4D8D;height:44px;font-size:24px;letter-spacing:2px">STATS</div><div style="display:flex;justify-content:space-between;font-size:24px"><span>BEST</span><span>18</span></div><div style="display:flex;justify-content:space-between;font-size:24px;margin-top:8px"><span>RUNS</span><span>42</span></div><div style="display:flex;justify-content:space-between;font-size:24px;margin-top:8px"><span>COINS</span><span>240</span></div></div><div class="l" style="margin-top:10px">PANEL / TITLED</div></div>
+<div><div class="card" style="width:340px;height:190px;padding:22px;background:rgba(30,26,46,.9);color:#FFF8E1"><div style="font-size:28px;color:#FFD43B">OVERLAY</div><div style="font-size:18px;opacity:.9;margin-top:6px;line-height:1.3">Dark glass for pause and game-over screens over the road.</div></div><div class="l" style="margin-top:10px">PANEL / OVERLAY</div></div>
+</div>
+<div style="display:flex;gap:44px;margin-top:40px;align-items:flex-start">
+<div><div class="card" style="width:470px;height:330px;padding:60px 30px 24px;position:relative;text-align:center;box-shadow:4px 8px 0 rgba(30,26,46,.4)">
+<div class="pill" style="position:absolute;left:50%;top:-24px;transform:translateX(-50%) rotate(-2deg);background:#2EC5FF;height:48px;font-size:28px;letter-spacing:3px">PAUSED</div>
+<button aria-label="Close" class="b" style="--c:#FF8FBE;position:absolute;right:-14px;top:-16px;width:46px;height:46px;border-radius:50%;padding:0"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="#1E1A2E" stroke-width="4" stroke-linecap="round"/></svg></button>
+<div style="font-size:30px">TAKE A BREATHER!</div><div style="font-size:19px;opacity:.8;margin-top:8px;line-height:1.3">Your streak of 4 is safe while the race is paused.</div>
+<div style="display:flex;gap:14px;justify-content:center;margin-top:30px"><button class="b" style="--c:#FFD43B;height:60px;border-radius:30px;font-size:26px;padding:0 28px"><svg width="22" height="24" viewBox="0 0 30 32" aria-hidden="true"><path d="M5 3l22 13L5 29z" fill="#FF4D8D" stroke="#1E1A2E" stroke-width="3" stroke-linejoin="round"/></svg> RESUME</button><button class="b" style="--c:#2EC5FF;height:60px;border-radius:30px;font-size:22px;padding:0 24px">QUIT</button></div></div><div class="l" style="margin-top:14px">DIALOG / MODAL</div></div>
+<div><div style="display:flex;gap:20px">
+<div class="card" style="width:190px;height:268px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;">
+<div style="width:100%;height:124px;border-radius:18px;background:#FFE0EC;display:flex;align-items:center;justify-content:center;position:relative"><svg viewBox="-66 -70 132 124" width="120" height="112" aria-hidden="true"><g stroke="#fff" stroke-width="5" stroke-linejoin="round"><rect x="-62" y="14" width="20" height="34" rx="8" fill="#1E1A2E"/><rect x="42" y="14" width="20" height="34" rx="8" fill="#1E1A2E"/><circle cy="-30" r="22" fill="#FFD9B8"/><path d="M-24-30a24 24 0 0 1 48 0q-24-12-48 0z" fill="#43D9AD"/><rect x="-48" y="2" width="96" height="40" rx="17" fill="#FF4D8D"/></g><rect x="-36" y="10" width="72" height="7" rx="3.5" fill="#fff" opacity=".85"/><g fill="#1E1A2E"><ellipse cx="-8" cy="-26" rx="3.5" ry="5"/><ellipse cx="8" cy="-26" rx="3.5" ry="5"/></g><path d="M-6-17q6 9 12 0z" fill="#C2005F"/></svg></div>
+<div style="font-size:22px">GUMMY KART</div>
+<button class="b" style="--c:#FFD43B;height:42px;border-radius:21px;font-size:19px;padding:0 16px;border-width:4px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="#FFC53D" stroke="#1E1A2E" stroke-width="2"/><circle cx="11" cy="11" r="5" fill="none" stroke="#1E1A2E" stroke-width="2"/></svg> 500</button>
+</div>
+<div class="card" style="width:190px;height:268px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;outline:4px solid #1E1A2E;outline-offset:3px">
+<div style="width:100%;height:124px;border-radius:18px;background:#D8F8EE;display:flex;align-items:center;justify-content:center;position:relative"><svg viewBox="-66 -70 132 124" width="120" height="112" aria-hidden="true"><g stroke="#fff" stroke-width="5" stroke-linejoin="round"><rect x="-62" y="14" width="20" height="34" rx="8" fill="#1E1A2E"/><rect x="42" y="14" width="20" height="34" rx="8" fill="#1E1A2E"/><circle cy="-30" r="22" fill="#FFD9B8"/><path d="M-24-30a24 24 0 0 1 48 0q-24-12-48 0z" fill="#FFC53D"/><rect x="-48" y="2" width="96" height="40" rx="17" fill="#2EC5FF"/></g><rect x="-36" y="10" width="72" height="7" rx="3.5" fill="#fff" opacity=".85"/><g fill="#1E1A2E"><ellipse cx="-8" cy="-26" rx="3.5" ry="5"/><ellipse cx="8" cy="-26" rx="3.5" ry="5"/></g><path d="M-6-17q6 9 12 0z" fill="#C2005F"/></svg></div>
+<div style="font-size:22px">SKY SCOOTER</div>
+<div class="pill" style="background:#43D9AD;height:36px;font-size:17px;letter-spacing:1px">EQUIPPED</div>
+</div>
+<div class="card" style="width:190px;height:268px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;filter:grayscale(.9);opacity:.85">
+<div style="width:100%;height:124px;border-radius:18px;background:#E7E1D2;display:flex;align-items:center;justify-content:center;position:relative"><svg viewBox="-66 -70 132 124" width="120" height="112" aria-hidden="true"><g stroke="#fff" stroke-width="5" stroke-linejoin="round"><rect x="-62" y="14" width="20" height="34" rx="8" fill="#1E1A2E"/><rect x="42" y="14" width="20" height="34" rx="8" fill="#1E1A2E"/><circle cy="-30" r="22" fill="#FFD9B8"/><path d="M-24-30a24 24 0 0 1 48 0q-24-12-48 0z" fill="#FF8FBE"/><rect x="-48" y="2" width="96" height="40" rx="17" fill="#A592FF"/></g><rect x="-36" y="10" width="72" height="7" rx="3.5" fill="#fff" opacity=".85"/><g fill="#1E1A2E"><ellipse cx="-8" cy="-26" rx="3.5" ry="5"/><ellipse cx="8" cy="-26" rx="3.5" ry="5"/></g><path d="M-6-17q6 9 12 0z" fill="#C2005F"/></svg></div>
+<div style="font-size:22px">MOCHI MAX</div>
+<div class="pill" style="background:#D9D3C3;height:36px;font-size:17px;gap:6px"><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><rect x="3" y="11" width="18" height="13" rx="3" fill="#fff" stroke="#1E1A2E" stroke-width="2.5"/><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#1E1A2E" stroke-width="2.5"/></svg> LEVEL 5</div>
+</div>
+</div><div style="display:flex;gap:20px;margin-top:10px" class="l"><span style="width:190px">SHOP CARD / DEFAULT</span><span style="width:190px">SELECTED</span><span style="width:190px">LOCKED</span></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":990}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,626 @@
+"""
+Candy Kart - procedural 3D kart + rider, toon shaded, rendered to a sprite.
+
+Run inside Blender (5.0+):
+    blender --background --python Tools/kart3d/build_kart.py -- --out <dir>
+or from an open Blender:  exec(open(r"<repo>/Tools/kart3d/build_kart.py").read())
+
+Builds everything from code (no imported meshes), so colours and proportions live here as data.
+The render is a transparent PNG of the rear three-quarter-above view the game uses; finish_sprite.py
+then adds the white sticker border and writes Assets/_Game/Art/Sprites/Kart/kart_classic.png.
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+# ---------------------------------------------------------------------------------------------
+# Data
+# ---------------------------------------------------------------------------------------------
+PALETTE = {
+    "ink":       "#1E1A2E",
+    "body":      "#FF4D8D",   # candy pink
+    "body_trim": "#FF8FBE",   # bubblegum
+    "white":     "#FFF8EC",
+    "mint":      "#43D9AD",
+    "aqua":      "#2EC5FF",
+    "lemon":     "#FFD43B",
+    "lilac":     "#A592FF",
+    "tyre":      "#3A3354",
+    "tread":     "#5A4F7A",
+    "chrome":    "#D6D2E8",
+    "seat":      "#7B61FF",
+    "skin":      "#FFE3CC",
+}
+OUTLINE = 0.028           # inverted-hull thickness, metres
+CAM_ELEVATION_DEG = 24.0  # look-down angle from behind (matches the game camera's read)
+RENDER_PX = (864, 992)    # 2x of the final 432x496 sprite
+SUPERSAMPLE = 2
+
+# Idle-drive loop: FRAMES images played at the fps the game's SpriteFrameAnimator uses.
+FRAMES = 12
+TREAD_BANDS = 16          # light/dark blocks around each tyre
+TREAD_BANDS_PER_LOOP = 3  # wheel turn per loop, in bands: < half a band per frame, so it reads as rolling
+HEAD_BOB = 0.025          # metres
+HEAD_ROLL_DEG = 3.0
+ARM_WAVE_DEG = 11.0
+LOLLY_WIGGLE_DEG = 9.0
+
+
+def args_out():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--out" in argv:
+        return argv[argv.index("--out") + 1]
+    here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    return os.path.join(here, "out")
+
+
+def lin(hex_):
+    h = hex_.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    return tuple(((v / 12.92) if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in c) + (1.0,)
+
+
+def mix(a, b, t):
+    return tuple(a[i] * (1 - t) + b[i] * t for i in range(3)) + (1.0,)
+
+
+# ---------------------------------------------------------------------------------------------
+# Scene
+# ---------------------------------------------------------------------------------------------
+def reset():
+    bpy.context.scene.eevee.taa_render_samples = 64
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras, bpy.data.curves):
+        for d in list(coll):
+            if d.users == 0:
+                coll.remove(d)
+    sc = bpy.context.scene
+    try:
+        sc.render.engine = "BLENDER_EEVEE"
+    except TypeError:
+        sc.render.engine = "BLENDER_EEVEE_NEXT"
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.look = "None"
+    sc.render.resolution_x, sc.render.resolution_y = RENDER_PX
+    sc.render.resolution_percentage = 100
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.render.filter_size = 1.2
+    if sc.world is None:
+        sc.world = bpy.data.worlds.new("World")
+    sc.world.use_nodes = True
+    bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs[0].default_value = (0.6, 0.6, 0.65, 1)
+    bg.inputs[1].default_value = 0.0
+
+
+_mats = {}
+
+
+def toon(key, shade=0.70, spec=0.30, hard_spec=0.62, stripe=None, tread=None):
+    """Two-tone cel shade + hard highlight, all emission so colours land exactly on the palette.
+    stripe=(key2, half_width): paints a band |object x| < half_width in a second colour."""
+    mkey = key if stripe is None else f"{key}+{stripe[0]}"
+    if tread is not None:
+        mkey = f"{key}~{tread[0]}"
+    if key == "tyre":
+        spec = 0.0
+    if mkey in _mats:
+        return _mats[mkey]
+    base = lin(PALETTE[key])
+    shadow = mix(tuple(c * shade for c in base[:3]), lin(PALETTE["lilac"]), 0.18)
+    m = bpy.data.materials.new("toon_" + mkey)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    diff = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    s2r = nt.nodes.new("ShaderNodeShaderToRGB")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp.color_ramp.elements[0].color = shadow
+    ramp.color_ramp.elements[1].position = 0.28
+    ramp.color_ramp.elements[1].color = base
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(diff.outputs[0], s2r.inputs[0])
+    nt.links.new(s2r.outputs[0], ramp.inputs[0])
+    colour_out = ramp.outputs[0]
+    if tread is not None:
+        # Blocks around the wheel axis (object Z), so turning the wheel scrolls them.
+        stripe = (tread[0], None)
+    if stripe is not None:
+        base2 = lin(PALETTE[stripe[0]])
+        shadow2 = mix(tuple(c * shade for c in base2[:3]), lin(PALETTE["lilac"]), 0.18)
+        rampb = nt.nodes.new("ShaderNodeValToRGB")
+        rampb.color_ramp.interpolation = "CONSTANT"
+        rampb.color_ramp.elements[0].color = shadow2
+        rampb.color_ramp.elements[1].position = 0.28
+        rampb.color_ramp.elements[1].color = base2
+        nt.links.new(s2r.outputs[0], rampb.inputs[0])
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        lt = nt.nodes.new("ShaderNodeMath"); lt.operation = "LESS_THAN"
+        mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        if tread is None:
+            ab = nt.nodes.new("ShaderNodeMath"); ab.operation = "ABSOLUTE"
+            lt.inputs[1].default_value = stripe[1]
+            nt.links.new(sep.outputs[0], ab.inputs[0])
+            nt.links.new(ab.outputs[0], lt.inputs[0])
+        else:
+            at = nt.nodes.new("ShaderNodeMath"); at.operation = "ARCTAN2"
+            mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
+            mul.inputs[1].default_value = tread[1] / (2 * math.pi)
+            fr = nt.nodes.new("ShaderNodeMath"); fr.operation = "FRACT"
+            lt.inputs[1].default_value = 0.5
+            nt.links.new(sep.outputs[1], at.inputs[0])
+            nt.links.new(sep.outputs[0], at.inputs[1])
+            nt.links.new(at.outputs[0], mul.inputs[0])
+            nt.links.new(mul.outputs[0], fr.inputs[0])
+            nt.links.new(fr.outputs[0], lt.inputs[0])
+        nt.links.new(lt.outputs[0], mx.inputs["Factor"])
+        nt.links.new(ramp.outputs[0], mx.inputs[6])
+        nt.links.new(rampb.outputs[0], mx.inputs[7])
+        colour_out = mx.outputs[2]
+    nt.links.new(colour_out, em.inputs[0])
+    final = em.outputs[0]
+    if spec > 0:
+        gl = nt.nodes.new("ShaderNodeBsdfGlossy" if "ShaderNodeBsdfGlossy" in dir(bpy.types) else "ShaderNodeBsdfAnisotropic")
+        gl.inputs["Roughness"].default_value = 0.22
+        s2 = nt.nodes.new("ShaderNodeShaderToRGB")
+        r2 = nt.nodes.new("ShaderNodeValToRGB")
+        r2.color_ramp.interpolation = "CONSTANT"
+        r2.color_ramp.elements[0].color = (0, 0, 0, 1)
+        r2.color_ramp.elements[1].position = hard_spec
+        r2.color_ramp.elements[1].color = (spec, spec, spec, 1)
+        e2 = nt.nodes.new("ShaderNodeEmission")
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(gl.outputs[0], s2.inputs[0])
+        nt.links.new(s2.outputs[0], r2.inputs[0])
+        nt.links.new(r2.outputs[0], e2.inputs[0])
+        nt.links.new(em.outputs[0], add.inputs[0])
+        nt.links.new(e2.outputs[0], add.inputs[1])
+        final = add.outputs[0]
+    nt.links.new(final, out.inputs[0])
+    _mats[mkey] = m
+    return m
+
+
+def ink_mat():
+    if "ink_outline" in _mats:
+        return _mats["ink_outline"]
+    m = bpy.data.materials.new("ink_outline")
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs[0].default_value = lin(PALETTE["ink"])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    m.use_backface_culling = True
+    if hasattr(m, "use_backface_culling_shadow"):
+        m.use_backface_culling_shadow = True
+    _mats["ink_outline"] = m
+    return m
+
+
+def finish(o, key, bevel=0.0, segs=4, subsurf=0, outline=OUTLINE, smooth=True, stripe=None, tread=None):
+    o.data.materials.clear()
+    o.data.materials.append(toon(key, stripe=stripe, tread=tread))
+    o.data.materials.append(ink_mat())
+    if bevel > 0:
+        b = o.modifiers.new("Bevel", "BEVEL")
+        b.width = bevel
+        b.segments = segs
+        b.limit_method = "NONE"
+    if subsurf:
+        s = o.modifiers.new("Subsurf", "SUBSURF")
+        s.levels = s.render_levels = subsurf
+    if smooth:
+        for p in o.data.polygons:
+            p.use_smooth = True
+    if outline > 0:
+        h = o.modifiers.new("Outline", "SOLIDIFY")
+        h.thickness = outline
+        h.offset = 1.0
+        h.use_flip_normals = True
+        h.use_rim = False
+        h.material_offset = 1
+    return o
+
+
+def apply_scale(o):
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+
+
+def box(name, size, loc, key, bevel=0.08, **kw):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = size
+    apply_scale(o)
+    return finish(o, key, bevel=bevel, **kw)
+
+
+def ball(name, radius, loc, key, scale=(1, 1, 1), **kw):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=loc, segments=40, ring_count=20)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = scale
+    apply_scale(o)
+    return finish(o, key, **kw)
+
+
+def cyl(name, radius, depth, loc, rot, key, bevel=0.0, verts=48, **kw):
+    bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=depth, location=loc, rotation=rot, vertices=verts)
+    o = bpy.context.active_object
+    o.name = name
+    return finish(o, key, bevel=bevel, **kw)
+
+
+def capsule(name, a, b, radius, key, **kw):
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(a + b) / 2, segments=32, ring_count=16)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (radius, radius, d.length / 2 + radius * 0.6)
+    apply_scale(o)
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = d.normalized().to_track_quat("Z", "Y")
+    return finish(o, key, **kw)
+
+
+def tyre(name, outer, minor, loc, width_scale):
+    """Chunky rounded tyre: a torus around the X axis, fattened sideways."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=outer - minor, minor_radius=minor, location=loc,
+                                     rotation=(0, math.radians(90), 0), major_segments=48, minor_segments=20)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (1, 1, width_scale)
+    apply_scale(o)
+    return finish(o, "tyre", tread=("tread", TREAD_BANDS))
+
+
+def torus(name, major, minor, loc, rot, key, **kw):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, location=loc, rotation=rot,
+                                     major_segments=48, minor_segments=16)
+    o = bpy.context.active_object
+    o.name = name
+    return finish(o, key, **kw)
+
+
+# ---------------------------------------------------------------------------------------------
+# The kart.  X right, Y forward (away from camera), Z up.  Wheels sit on z = 0.
+# ---------------------------------------------------------------------------------------------
+def build():
+    parts = []
+    P = parts.append
+    R90Y = (0, math.radians(90), 0)
+    R90X = (math.radians(90), 0, 0)
+
+    # Wheels: chunky rear, smaller front; lemon hubs on the outside.
+    for sx in (-1, 1):
+        P(tyre(f"WheelRear{sx}", 0.44, 0.19, (sx * 0.98, -0.62, 0.44), 1.15))
+        P(cyl(f"HubRear{sx}", 0.22, 0.30, (sx * 0.98, -0.62, 0.44), R90Y, "lemon", bevel=0.04, outline=0.018))
+        P(tyre(f"WheelFront{sx}", 0.34, 0.15, (sx * 0.90, 0.95, 0.34), 1.1))
+        P(cyl(f"HubFront{sx}", 0.17, 0.24, (sx * 0.90, 0.95, 0.34), R90Y, "lemon", bevel=0.03, outline=0.018))
+
+    # Chassis tub: low, wide and rounded like a bath-toy.
+    P(box("Chassis", (1.62, 2.30, 0.46), (0, 0.10, 0.50), "body", bevel=0.20, segs=6, stripe=("white", 0.13)))
+    # Nose: a lower, narrower front.
+    P(box("Nose", (1.16, 0.70, 0.30), (0, 1.25, 0.40), "body", bevel=0.14, segs=5, stripe=("white", 0.13)))
+    # Rear bumper bar (the cream stripe across the back) + tail lights + side markers.
+    P(box("Bumper", (1.36, 0.18, 0.20), (0, -1.08, 0.56), "white", bevel=0.09, segs=5))
+    for sx in (-1, 1):
+        P(cyl(f"TailLight{sx}", 0.12, 0.06, (sx * 0.50, -1.08, 0.33), R90X, "lemon", bevel=0.02, outline=0.02))
+        P(capsule(f"Marker{sx}", (sx * 0.74, -1.07, 0.56), (sx * 0.86, -1.02, 0.56), 0.07, "aqua", outline=0.018))
+        # Exhausts poking out underneath.
+        P(cyl(f"Exhaust{sx}", 0.075, 0.30, (sx * 0.22, -1.15, 0.26), R90X, "chrome", bevel=0.02, outline=0.02))
+    # Seat back, grape, behind the rider.
+    P(box("SeatBack", (0.72, 0.20, 0.30), (0, -0.50, 0.84), "seat", bevel=0.09, segs=6))
+    # Steering wheel, peeking over the rider's shoulder.
+    P(torus("Steering", 0.20, 0.04, (0, 0.38, 1.02), (math.radians(60), 0, 0), "ink", outline=0.0))
+
+    # Rider: chibi proportions, big helmet.
+    P(ball("Torso", 0.40, (0, -0.15, 1.10), "aqua", scale=(1.0, 0.85, 1.05)))
+    # Left arm on the wheel, right arm up waving a lollipop.
+    P(capsule("ArmL", (-0.34, -0.08, 1.24), (-0.22, 0.28, 1.06), 0.11, "aqua"))
+    P(capsule("ArmR", (0.34, -0.10, 1.28), (0.70, -0.05, 1.70), 0.11, "aqua"))
+    P(ball("Glove", 0.13, (0.74, -0.05, 1.78), "white"))
+    P(cyl("LollyStick", 0.03, 0.55, (0.78, -0.05, 2.04), (0, math.radians(-8), 0), "white", outline=0.015))
+    P(cyl("Lolly", 0.25, 0.08, (0.82, -0.06, 2.38), R90X, "lemon", bevel=0.03))
+    P(torus("LollySwirl", 0.14, 0.035, (0.82, -0.115, 2.38), R90X, "body", outline=0.0))
+    P(ball("LollyDot", 0.05, (0.82, -0.12, 2.38), "body", outline=0.0))
+    P(torus("LollySwirlF", 0.14, 0.035, (0.82, -0.005, 2.38), R90X, "body", outline=0.0))
+    P(ball("LollyDotF", 0.05, (0.82, 0.0, 2.38), "body", outline=0.0))
+    # Helmet: mint dome, cream racing stripe front-to-back, pink ear pads, lemon pompom.
+    P(ball("Helmet", 0.56, (0, -0.12, 1.80), "mint", scale=(1.0, 0.98, 0.95), stripe=("white", 0.11)))
+    for sx in (-1, 1):
+        P(ball(f"EarPad{sx}", 0.17, (sx * 0.55, -0.12, 1.74), "body", scale=(0.55, 1.0, 1.1)))
+    P(cyl("PomStem", 0.04, 0.14, (0, -0.12, 2.38), (0, 0, 0), "white", outline=0.0))
+    P(ball("Pompom", 0.15, (0, -0.12, 2.50), "lemon"))
+
+    # Face (only seen from the front: menu and game-over heroes). A raised cream window in the
+    # helmet, big ink eyes with glints, blush, and two mouths / two eye sets swapped per mood.
+    P(ball("Face", 0.36, (0, 0.30, 1.74), "skin", scale=(1.0, 0.45, 0.82)))
+    for sx, side in ((-1, "L"), (1, "R")):
+        P(ball(f"Eye{side}", 0.08, (sx * 0.13, 0.452, 1.80), "ink", scale=(0.75, 0.35, 1.2), outline=0.0))
+        P(ball(f"Glint{side}", 0.026, (sx * 0.13 - 0.018, 0.485, 1.84), "white", outline=0.0))
+        P(ball(f"Cheek{side}", 0.06, (sx * 0.22, 0.43, 1.68), "body", scale=(1.2, 0.3, 0.7), outline=0.0))
+        for k, ang in (("a", 45), ("b", -45)):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * 0.13, 0.46, 1.80), rotation=(0, math.radians(ang), 0))
+            o = bpy.context.active_object
+            o.name = f"XEye{side}{k}"
+            o.scale = (0.18, 0.03, 0.04)
+            P(finish(o, "ink", bevel=0.0, outline=0.0))
+    P(ball("Mouth", 0.07, (0, 0.455, 1.64), "ink", scale=(1.0, 0.3, 0.6), outline=0.0))
+    P(ball("Tongue", 0.035, (0, 0.472, 1.625), "body", scale=(1.0, 0.3, 0.6), outline=0.0))
+    P(torus("MouthO", 0.035, 0.013, (0, 0.455, 1.63), (math.radians(90), 0, 0), "ink", outline=0.0))
+
+    # Front: headlights and a cream bumper on the nose.
+    for sx in (-1, 1):
+        P(cyl(f"HeadLight{sx}", 0.10, 0.05, (sx * 0.33, 1.61, 0.44), R90X, "lemon", bevel=0.02, outline=0.02))
+    P(box("FrontBumper", (0.90, 0.12, 0.12), (0, 1.62, 0.29), "white", bevel=0.05, segs=4))
+    return parts
+
+
+def light_and_camera(parts):
+    sc = bpy.context.scene
+    sun = bpy.data.lights.new("Key", "SUN")
+    sun.energy = 3.0
+    sun.angle = math.radians(2)
+    so = bpy.data.objects.new("Key", sun)
+    sc.collection.objects.link(so)
+    so.rotation_mode = "QUATERNION"
+    # Light from behind the camera, high and to the left: the faces we see are lit, shadows fall right.
+    so.rotation_quaternion = Vector((0.55, 0.85, -1.1)).normalized().to_track_quat("-Z", "Y")
+
+    cam_d = bpy.data.cameras.new("Cam")
+    cam_d.type = "ORTHO"
+    cam = bpy.data.objects.new("Cam", cam_d)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    el = math.radians(CAM_ELEVATION_DEG)
+    view = Vector((0, math.cos(el), -math.sin(el)))  # camera looks forward (+Y) and down
+    cam.rotation_mode = "QUATERNION"
+    cam.rotation_quaternion = view.to_track_quat("-Z", "Y")
+
+    # Fit: project every evaluated vertex into camera space and frame it with a margin.
+    dg = bpy.context.evaluated_depsgraph_get()
+    right = cam.rotation_quaternion @ Vector((1, 0, 0))
+    up = cam.rotation_quaternion @ Vector((0, 1, 0))
+    xs, ys = [], []
+    for o in parts:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        mw = o.matrix_world
+        for v in me.vertices:
+            w = mw @ v.co
+            xs.append(w.dot(right))
+            ys.append(w.dot(up))
+        ev.to_mesh_clear()
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    aspect = RENDER_PX[0] / RENDER_PX[1]
+    margin = 1.16  # head-room for the waving arm
+    # ortho_scale spans the longer side of the frame.
+    cam_d.ortho_scale = (max(w / aspect, h) if aspect < 1 else max(w, h * aspect)) * margin
+    centre = right * cx + up * cy
+    cam.location = centre - view * 20.0
+    cam_d.clip_end = 100
+    return cam
+
+
+def pivot(name, loc, children):
+    e = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(e)
+    e.location = loc
+    bpy.context.view_layer.update()
+    for c in children:
+        mw = c.matrix_world.copy()
+        c.parent = e
+        c.matrix_parent_inverse = e.matrix_world.inverted()
+        c.matrix_world = mw
+    return e
+
+
+def rig():
+    O = bpy.data.objects
+    pick = lambda *names: [O[n] for n in names if n in O]
+    rigs = {
+        "head": pivot("HeadPivot", (0, -0.12, 1.32), pick(
+            "Helmet", "EarPad-1", "EarPad1", "PomStem", "Pompom", "Face", "EyeL", "EyeR", "GlintL", "GlintR",
+            "CheekL", "CheekR", "XEyeLa", "XEyeLb", "XEyeRa", "XEyeRb", "Mouth", "Tongue", "MouthO")),
+        "arm": pivot("ShoulderR", (0.34, -0.10, 1.28), pick("ArmR", "Glove", "LollyStick", "Lolly", "LollySwirl", "LollyDot", "LollySwirlF", "LollyDotF")),
+        "wheels": [],
+    }
+    rigs["lolly"] = pivot("LollyGrip", (0.76, -0.05, 1.80), pick("LollyStick", "Lolly", "LollySwirl", "LollyDot", "LollySwirlF", "LollyDotF"))
+    rigs["lolly"].parent = rigs["arm"]
+    rigs["lolly"].matrix_parent_inverse = rigs["arm"].matrix_world.inverted()
+    for n in ("Rear", "Front"):
+        for sx in (-1, 1):
+            w, h = O[f"Wheel{n}{sx}"], O[f"Hub{n}{sx}"]
+            rigs["wheels"].append(pivot(f"Axle{n}{sx}", w.location.copy(), [w, h]))
+    return rigs
+
+
+def pose(rigs, t):
+    """t in [0, 1): one loop of the idle-drive animation."""
+    tau = 2 * math.pi
+    head = rigs["head"]
+    head.location.z = 1.32 + HEAD_BOB * math.sin(tau * t)
+    head.rotation_euler = (math.radians(1.5) * math.sin(tau * t + 1.0), math.radians(HEAD_ROLL_DEG) * math.sin(tau * t), 0)
+    rigs["arm"].rotation_euler = (0, math.radians(ARM_WAVE_DEG) * math.sin(tau * t + 0.6), 0)
+    rigs["lolly"].rotation_euler = (0, math.radians(LOLLY_WIGGLE_DEG) * math.sin(tau * t + 2.0), 0)
+    spin = -tau * TREAD_BANDS_PER_LOOP / TREAD_BANDS * t
+    for a in rigs["wheels"]:
+        a.rotation_euler = (spin, 0, 0)
+
+
+def render_frames(out_dir, rigs):
+    os.makedirs(out_dir, exist_ok=True)
+    paths = []
+    for i in range(FRAMES):
+        pose(rigs, i / FRAMES)
+        path = os.path.join(out_dir, f"kart_classic_raw_{i:02d}.png")
+        bpy.context.scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        paths.append(path)
+    pose(rigs, 0.0)
+    return paths
+
+
+def set_mood(mood):
+    """happy: round eyes + open smile.  dizzy: X eyes + little 'o' mouth."""
+    O = bpy.data.objects
+    dizzy = mood == "dizzy"
+    for n in ("EyeL", "EyeR", "GlintL", "GlintR", "Mouth", "Tongue"):
+        if n in O:
+            O[n].hide_render = O[n].hide_viewport = dizzy
+    for n in ("XEyeLa", "XEyeLb", "XEyeRa", "XEyeRb", "MouthO"):
+        if n in O:
+            O[n].hide_render = O[n].hide_viewport = not dizzy
+
+
+# --- Hero loops (menu = happy, game over = dizzy), three-quarter front view ---------------------
+HERO_FRAMES = 24              # 2 s at 12 fps
+HERO_PX = (1152, 1056)        # 2x of the 576x528 UI hero
+HERO_VIEW = (-0.42, -1.0, -0.36)   # camera looks from front-right, a little above
+HERO_WAVE_DEG = 20.0
+HERO_LIGHT = (-0.75, -1.0, -1.1)   # key light for the front view: from over the camera's shoulder
+HERO_BOUNCE = 0.03
+BLINK_FRAMES = (18, 19)
+
+
+def hero_camera(parts):
+    sc = bpy.context.scene
+    cam_d = bpy.data.cameras.new("HeroCam")
+    cam_d.type = "ORTHO"
+    cam = bpy.data.objects.new("HeroCam", cam_d)
+    sc.collection.objects.link(cam)
+    view = Vector(HERO_VIEW).normalized()
+    cam.rotation_mode = "QUATERNION"
+    cam.rotation_quaternion = view.to_track_quat("-Z", "Y")
+    dg = bpy.context.evaluated_depsgraph_get()
+    right = cam.rotation_quaternion @ Vector((1, 0, 0))
+    up = cam.rotation_quaternion @ Vector((0, 1, 0))
+    xs, ys = [], []
+    for o in parts:
+        if o.name not in bpy.data.objects:
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        for v in me.vertices:
+            w = o.matrix_world @ v.co
+            xs.append(w.dot(right))
+            ys.append(w.dot(up))
+        ev.to_mesh_clear()
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    aspect = HERO_PX[0] / HERO_PX[1]
+    cam_d.ortho_scale = (max(w / aspect, h) if aspect < 1 else max(w, h * aspect)) * 1.22
+    cam.location = right * cx + up * cy - view * 20.0
+    cam_d.clip_end = 100
+    cam["base"] = list(cam.location)
+    return cam
+
+
+def pose_hero(rigs, cam, i, mood):
+    tau = 2 * math.pi
+    t = i / HERO_FRAMES
+    up = cam.rotation_quaternion @ Vector((0, 1, 0))
+    fwd = cam.rotation_quaternion @ Vector((0, 0, -1))
+    base = Vector(cam["base"])
+    head = rigs["head"]
+    O = bpy.data.objects
+    if mood == "happy":
+        w = 2 * tau * t                                    # two bob / wave cycles per loop
+        cam.location = base - up * HERO_BOUNCE * abs(math.sin(w))  # kart hops = camera dips
+        cam.rotation_quaternion = Vector(HERO_VIEW).normalized().to_track_quat("-Z", "Y")
+        head.location.z = 1.32 + HEAD_BOB * math.sin(w)
+        head.rotation_euler = (0, math.radians(HEAD_ROLL_DEG) * math.sin(w), math.radians(4) * math.sin(w * 0.5))
+        rigs["arm"].rotation_euler = (0, math.radians(HERO_WAVE_DEG) * math.sin(w + 0.6), 0)
+        rigs["lolly"].rotation_euler = (0, math.radians(LOLLY_WIGGLE_DEG) * math.sin(w + 2.0), 0)
+        spin = -tau * 6 / TREAD_BANDS * t
+        for a in rigs["wheels"]:
+            a.rotation_euler = (spin, 0, 0)
+        blink = i in BLINK_FRAMES
+        for n in ("EyeL", "EyeR"):
+            O[n].scale = (1, 1, 0.15 if blink else 1)
+        for n in ("GlintL", "GlintR"):
+            O[n].hide_render = blink
+    else:
+        w = tau * t
+        roll = math.radians(7) + math.radians(3) * math.sin(w)          # kart slumped on one side
+        q = Vector(HERO_VIEW).normalized().to_track_quat("-Z", "Y")
+        from mathutils import Quaternion
+        cam.rotation_quaternion = Quaternion(fwd, roll) @ q
+        cam.location = base
+        head.location.z = 1.28
+        head.rotation_euler = (math.radians(7) * math.sin(w), math.radians(7) * math.cos(w), math.radians(5) * math.sin(w))
+        rigs["arm"].rotation_euler = (0, math.radians(62) + math.radians(5) * math.sin(w + 1.0), 0)
+        rigs["lolly"].rotation_euler = (0, math.radians(35) + math.radians(8) * math.sin(w + 2.0), 0)
+        for a in rigs["wheels"]:
+            a.rotation_euler = (0, 0, 0)
+        for n in ("EyeL", "EyeR"):
+            O[n].scale = (1, 1, 1)
+
+
+def render_hero(out_dir, rigs, parts, mood):
+    sc = bpy.context.scene
+    game_cam = sc.camera
+    cam = bpy.data.objects.get("HeroCam") or hero_camera(parts)
+    sc.camera = cam
+    rx, ry = sc.render.resolution_x, sc.render.resolution_y
+    sc.render.resolution_x, sc.render.resolution_y = HERO_PX
+    set_mood(mood)
+    key = bpy.data.objects["Key"]
+    key_rot = key.rotation_quaternion.copy()
+    key.rotation_quaternion = Vector(HERO_LIGHT).normalized().to_track_quat("-Z", "Y")
+    os.makedirs(out_dir, exist_ok=True)
+    paths = []
+    for i in range(HERO_FRAMES):
+        pose_hero(rigs, cam, i, mood)
+        path = os.path.join(out_dir, f"hero_{mood}_raw_{i:02d}.png")
+        sc.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        paths.append(path)
+    set_mood("happy")
+    pose(rigs, 0.0)
+    for n in ("EyeL", "EyeR"):
+        bpy.data.objects[n].scale = (1, 1, 1)
+    sc.render.resolution_x, sc.render.resolution_y = rx, ry
+    sc.camera = game_cam
+    key.rotation_quaternion = key_rot
+    return paths
+
+
+def main(do_render=True):
+    reset()
+    parts = build()
+    light_and_camera(parts)
+    rigs = rig()
+    set_mood("happy")
+    if do_render:
+        out = args_out()
+        for p in render_frames(out, rigs):
+            print("[kart3d] wrote", p)
+        for mood in ("happy", "dizzy"):
+            render_hero(out, rigs, parts, mood)
+            print("[kart3d] wrote hero", mood)
+    return rigs, parts
+
+
+if __name__ == "__main__":
+    main(do_render="--no-render" not in sys.argv)
