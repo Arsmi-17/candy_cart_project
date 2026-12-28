@@ -288,3 +288,28 @@ Design: `Docs/superpowers/specs/2026-12-28-m3-modes-daily-design.md`. Plan: `Doc
 - Captures log a `[deal]` hash. Two Daily runs on the same date, at 390×844 and 1280×720, logged the same hash.
 
 **Most gates (`BestScore`) is a Classic record only.** A Zen run never ends, so it would inflate the distance record.
+
+## 2026-12-28: M3 part 2, daily
+
+**The Daily rules are pure functions of the profile and a UTC day number.**
+- They live in `LoginCalendar`, `MissionBook`, `MissionProgress` and `DailyBadge`.
+- Tests pass plain day numbers, so the spec's `IClock` became the existing `GameClock.UtcNow` seam.
+
+**The clock guard.**
+- The calendar stores the last claimed day number. Only a later day can be claimed, so moving the clock back only makes it wait.
+- Missions keep their slots when the clock goes back, so claimed missions can't reopen.
+
+**The Day-7 chest picks from the unowned calendar exclusives and saves the pick with the claim**, followed by an immediate flush, so reloading can't reroll it. Owning all 8 pays +500 coins instead.
+
+**Missions count from `GameEvents` alone.**
+- A new `GatePassed` event carries each cleared row's colour, whether it lied or was an AVOID row, and the grade.
+- Shielded rows don't count.
+- High marks (combo, zone, Time Attack score, Zen run length) take the best value.
+- A run starts when play begins from the menu or game over, so revives and Zen bumps don't reset the in-one-run missions.
+
+**The reroll is spent only when it is applied.** On Arsmi that's after a rewarded ad this screen asked for finishes as watched. A failed or skipped ad costs nothing.
+
+**The DAILY badge is lit by `DailyBadge`.** It shows for a claimable calendar day, a finished unclaimed mission, the mission chest, or an unplayed challenge (once Daily is unlocked). `GameEvents.DailyChanged` refreshes it.
+
+**Seven new chest exclusives, all recolours.** Paints Cotton Cloud and Midnight Mint, drivers Gold Foil, Bubblegum Pop and Starlight, trails Golden Sprinkles and Heart Comet. The names and colours were my call; the spec left them open.
+
