@@ -10025,6 +10025,7 @@ MonoBehaviour:
   palette: {fileID: 11400000, guid: 25da0d0d3711690d81c034c6289f45cc, type: 2}
   zones: {fileID: 11400000, guid: 9ed3c3d8ddf0a1989282cd3c05c278db, type: 2}
   powerUpSet: {fileID: 11400000, guid: 3f0529c4a270c12418a853674e0519ea, type: 2}
+  shopCatalog: {fileID: 11400000, guid: 98ddd52149cfb6b42b5a5e26d2738b39, type: 2}
   track: {fileID: 102535}
   rowSpawner: {fileID: 102561}
   kart: {fileID: 102483}

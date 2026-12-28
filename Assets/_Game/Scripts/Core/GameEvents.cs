@@ -173,9 +173,19 @@ namespace CandyKart.Core
         public readonly int Gates;
         public readonly int Coins;
         public readonly int BestMultiplier;
+        /// <summary>XP the run earned.</summary>
+        public readonly int Xp;
+        public readonly int LevelBefore;
+        public readonly int LevelAfter;
 
-        public RunResult(int points, int bestPoints, bool newBest, int gates, int coins, int bestMultiplier)
+        public bool LeveledUp => LevelAfter > LevelBefore;
+
+        public RunResult(int points, int bestPoints, bool newBest, int gates, int coins, int bestMultiplier,
+                         int xp = 0, int levelBefore = 1, int levelAfter = 1)
         {
+            Xp = xp;
+            LevelBefore = levelBefore;
+            LevelAfter = levelAfter;
             Points = points;
             BestPoints = bestPoints;
             NewBest = newBest;

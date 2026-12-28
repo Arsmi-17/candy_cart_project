@@ -134,3 +134,31 @@ Plan: `Docs/PRODUCTION_PLAN.md` §3.2–3.3. All tuning lives in `Data/Config/Po
 **HUD.** `PowerUpHudView` (built by UIKitBuilder) shows a column of up to 5 slots under the coin chip. Each shades its used time like a clock and blinks in its last 2 s. Pickup shouts reuse the grade-pop spot.
 
 **Build order:** Rebuild UI Kit + Screens → Rebuild Scenery → **Rebuild Power-Ups + Road Items**. The new builder creates the asset only if it is missing, so later tuning is never overwritten.
+
+---
+
+## 2026-12-28: M2 part 1, progression and shop rules
+
+Plan: `Docs/PRODUCTION_PLAN.md` §4–5. Economy model: `Docs/ECONOMY.md`.
+
+**Profile v3.**
+- Adds `TotalXp`, `OwnedItemIds` (one list for every tab), an equipped id per tab (kart, driver, trail), `BoostLevels` (indexed by `PowerUpKind`) and `HeadStartShields`.
+- v2's `OwnedKartIds` is folded into `OwnedItemIds` on load and then emptied. The field stays only so old saves still read.
+- Starter items (`kart_classic`, `driver_mascot`, `trail_none`) are always owned. An equipped id the profile does not own falls back to the starter.
+- Only XP is saved; the level is worked out from `GameConfig.Levels`, so retuning the curve can never leave a save holding a level its XP does not reach.
+
+**Level curve** (`LevelCurve` in `GameConfig`): `xpToNext = 100 + 60 × level`, max 30. A run earns `points / 10` XP, minimum 5. `RunResult` now carries `Xp`, `LevelBefore` and `LevelAfter`, and `run_end` analytics include xp and level.
+
+**Shop.**
+- `ShopCatalog` asset (`Data/Config/ShopCatalog.asset`, created by `ShopBuilder` only if missing, then tuned in the inspector). It holds the cosmetics and the power-up upgrades.
+- `ShopRules` holds the rules as pure functions: card state, buy, equip, upgrade, bonus seconds, head-start shields.
+- Buying a cosmetic equips it straight away. A level-locked item shows "LEVEL N" and can be bought at that level. Calendar items show locked until M3 gives them out.
+- Tabs are KARTS / DRIVERS / TRAILS, plus BOOSTS for the upgrades and consumables. The spec's "HATS" tab is DRIVERS: helmet tints for now, candy hats once the art exists.
+
+**Launch content is recolours only.** The plan's 4 new kart bodies, 2 legendaries and candy hats need new renders, so they move to M5 content. They are data rows in the catalog when they come.
+
+**Power-up upgrades.** Taffy, Magnet, Double and Specs only; the shield is one charge, so its "upgrade" is the Head-start Shield consumable instead. There are 5 levels at 250 / 500 / 1,000 / 2,000 / 4,000, each adding +10 / 20 / 30 / 45 / 60% of the base duration (rounded to 0.5 s). `GameManager.CollectPowerUp` adds `ShopRules.BonusSeconds`.
+
+**Head-start Shield.** 150 coins, at most 5 held. One goes up automatically at the start of every run while any are held. It is spent and saved the moment it goes up, so quitting does not hand it back. Arming it per run would need a toggle on the menu, which is a UI cost for little gain; revisit if playtests show players want to save them.
+
+**Zone Skip** (plan §5) is deferred to M3. It changes where a run starts, so it belongs with `IRunRules` and the modes.

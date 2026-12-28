@@ -1,0 +1,264 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aebcec7f68fe8d8439f1949824421653, type: 3}
+  m_Name: ShopCatalog
+  m_EditorClassIdentifier: 
+  items:
+  - id: kart_classic
+    displayName: CANDY CLASSIC
+    description: The original. Bubblegum pink, built for speed.
+    category: 0
+    source: 0
+    price: 0
+    unlockLevel: 1
+    primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
+    secondary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
+    icon: {fileID: 0}
+  - id: kart_sky
+    displayName: SKY SCOOTER
+    description: A breezy blue scooter with a lemon trim.
+    category: 0
+    source: 0
+    price: 500
+    unlockLevel: 1
+    primary: {r: 0.18039216, g: 0.77254903, b: 1, a: 1}
+    secondary: {r: 1, g: 0.77254903, b: 0.23921569, a: 1}
+    icon: {fileID: 0}
+  - id: kart_minty
+    displayName: MINT RACER
+    description: Cool as a fresh mint, quick as a sneeze.
+    category: 0
+    source: 0
+    price: 500
+    unlockLevel: 1
+    primary: {r: 0.2627451, g: 0.8509804, b: 0.6784314, a: 1}
+    secondary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
+    icon: {fileID: 0}
+  - id: kart_berry
+    displayName: BERRY BUGGY
+    description: Sunny yellow with a strawberry stripe.
+    category: 0
+    source: 0
+    price: 800
+    unlockLevel: 2
+    primary: {r: 1, g: 0.77254903, b: 0.23921569, a: 1}
+    secondary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
+    icon: {fileID: 0}
+  - id: kart_mochi
+    displayName: MOCHI MAX
+    description: Soft lilac, squishy bumpers, serious attitude.
+    category: 0
+    source: 0
+    price: 1000
+    unlockLevel: 5
+    primary: {r: 0.64705884, g: 0.57254905, b: 1, a: 1}
+    secondary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
+    icon: {fileID: 0}
+  - id: kart_plum
+    displayName: PLUM POD
+    description: Deep plum with a gold streak. Fancy.
+    category: 0
+    source: 0
+    price: 1500
+    unlockLevel: 8
+    primary: {r: 0.48235294, g: 0.38039216, b: 1, a: 1}
+    secondary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
+    icon: {fileID: 0}
+  - id: kart_licorice
+    displayName: LICORICE LUXE
+    description: Black licorice and cherry. For the pros.
+    category: 0
+    source: 0
+    price: 2500
+    unlockLevel: 12
+    primary: {r: 0.16862746, g: 0.14509805, b: 0.2509804, a: 1}
+    secondary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
+    icon: {fileID: 0}
+  - id: kart_sugarstar
+    displayName: SUGAR STAR
+    description: Spun from sugar glass. Only from the Day-7 calendar chest.
+    category: 0
+    source: 1
+    price: 0
+    unlockLevel: 1
+    primary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    secondary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
+    icon: {fileID: 0}
+  - id: driver_mascot
+    displayName: MINTY
+    description: The mascot. Never seen without the mint helmet.
+    category: 1
+    source: 0
+    price: 0
+    unlockLevel: 1
+    primary: {r: 0.2627451, g: 0.8509804, b: 0.6784314, a: 1}
+    secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    icon: {fileID: 0}
+  - id: driver_berry
+    displayName: BERRY
+    description: Strawberry helmet, strawberry mood.
+    category: 1
+    source: 0
+    price: 400
+    unlockLevel: 1
+    primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
+    secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    icon: {fileID: 0}
+  - id: driver_splash
+    displayName: SPLASH
+    description: Blue raspberry, cool head.
+    category: 1
+    source: 0
+    price: 600
+    unlockLevel: 2
+    primary: {r: 0.18039216, g: 0.77254903, b: 1, a: 1}
+    secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    icon: {fileID: 0}
+  - id: driver_sunny
+    displayName: SUNNY
+    description: Lemon drop helmet. Shines on sunny days.
+    category: 1
+    source: 0
+    price: 900
+    unlockLevel: 3
+    primary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
+    secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    icon: {fileID: 0}
+  - id: driver_grape
+    displayName: GRAPE
+    description: Grape soda helmet with extra fizz.
+    category: 1
+    source: 0
+    price: 1400
+    unlockLevel: 6
+    primary: {r: 0.64705884, g: 0.57254905, b: 1, a: 1}
+    secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    icon: {fileID: 0}
+  - id: driver_cocoa
+    displayName: COCOA
+    description: Hot chocolate helmet. Very cosy.
+    category: 1
+    source: 0
+    price: 2000
+    unlockLevel: 10
+    primary: {r: 0.54509807, g: 0.3529412, b: 0.23529412, a: 1}
+    secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    icon: {fileID: 0}
+  - id: trail_none
+    displayName: PUFFS
+    description: Little clouds of candy floss.
+    category: 2
+    source: 0
+    price: 0
+    unlockLevel: 1
+    primary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    secondary: {r: 1, g: 0.8901961, b: 0.93333334, a: 1}
+    icon: {fileID: 0}
+  - id: trail_sprinkles
+    displayName: SPRINKLES
+    description: A rainbow of sprinkles bouncing off the road.
+    category: 2
+    source: 0
+    price: 600
+    unlockLevel: 1
+    primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
+    secondary: {r: 0.2627451, g: 0.8509804, b: 0.6784314, a: 1}
+    icon: {fileID: 0}
+  - id: trail_bubbles
+    displayName: BUBBLES
+    description: Bubblegum bubbles that pop behind you.
+    category: 2
+    source: 0
+    price: 900
+    unlockLevel: 2
+    primary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
+    secondary: {r: 1, g: 1, b: 1, a: 1}
+    icon: {fileID: 0}
+  - id: trail_stars
+    displayName: STARS
+    description: Sparkly sugar stars.
+    category: 2
+    source: 0
+    price: 1200
+    unlockLevel: 4
+    primary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
+    secondary: {r: 1, g: 0.972549, b: 0.9254902, a: 1}
+    icon: {fileID: 0}
+  - id: trail_hearts
+    displayName: HEARTS
+    description: Candy hearts. Lots of love.
+    category: 2
+    source: 0
+    price: 1600
+    unlockLevel: 6
+    primary: {r: 1, g: 0.3019608, b: 0.5529412, a: 1}
+    secondary: {r: 1, g: 0.56078434, b: 0.74509805, a: 1}
+    icon: {fileID: 0}
+  - id: trail_rainbow
+    displayName: RAINBOW
+    description: A ribbon of every flavour at once.
+    category: 2
+    source: 0
+    price: 2400
+    unlockLevel: 10
+    primary: {r: 0.18039216, g: 0.77254903, b: 1, a: 1}
+    secondary: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
+    icon: {fileID: 0}
+  - id: trail_licorice
+    displayName: LICORICE SMOKE
+    description: Dark, swirly and a bit mysterious.
+    category: 2
+    source: 0
+    price: 3000
+    unlockLevel: 15
+    primary: {r: 0.16862746, g: 0.14509805, b: 0.2509804, a: 1}
+    secondary: {r: 0.48235294, g: 0.38039216, b: 1, a: 1}
+    icon: {fileID: 0}
+  boosts:
+  - kind: 1
+    displayName: TAFFY TIME
+    prices: fa000000f4010000e8030000d0070000a00f0000
+    bonusSeconds:
+    - 1
+    - 1.5
+    - 2.5
+    - 3.5
+    - 5
+  - kind: 2
+    displayName: COIN MAGNET
+    prices: fa000000f4010000e8030000d0070000a00f0000
+    bonusSeconds:
+    - 1
+    - 2
+    - 3
+    - 4.5
+    - 6
+  - kind: 3
+    displayName: DOUBLE COINS
+    prices: fa000000f4010000e8030000d0070000a00f0000
+    bonusSeconds:
+    - 1.5
+    - 3
+    - 4.5
+    - 7
+    - 9
+  - kind: 4
+    displayName: TRUTH SPECS
+    prices: fa000000f4010000e8030000d0070000a00f0000
+    bonusSeconds:
+    - 1
+    - 1.5
+    - 2.5
+    - 3.5
+    - 5
+  headStartShieldPrice: 150
+  maxHeadStartShields: 5

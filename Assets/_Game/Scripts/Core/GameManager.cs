@@ -31,6 +31,8 @@ namespace CandyKart.Core
         [SerializeField] private ZoneSet zones;
         [Tooltip("Power-ups and gumdrops. Optional: without it the road carries neither.")]
         [SerializeField] private PowerUpSet powerUpSet;
+        [Tooltip("Shop catalog: power-up upgrades lengthen pickups. Optional: without it there are none.")]
+        [SerializeField] private ShopCatalog shopCatalog;
 
         [Header("Scene wiring")]
         [SerializeField] private TrackScroller track;
@@ -82,6 +84,10 @@ namespace CandyKart.Core
         public PowerUpState PowerUps => _powerUps;
 
         public PowerUpSet PowerUpSet => powerUpSet;
+        public ShopCatalog Catalog => shopCatalog;
+
+        /// <summary>The player's level, from the saved lifetime XP.</summary>
+        public int PlayerLevel => config.Levels.LevelFor(SaveSystem.Profile.TotalXp);
 
         /// <summary>Every coin is worth this many while Double Coins runs.</summary>
         public int CoinMultiplier =>
@@ -275,6 +281,7 @@ namespace CandyKart.Core
             SetState(GameState.Playing);
             GameEvents.RaiseZoneEntered(0, zones.At(0));
             GameEvents.RaiseZoneProgressChanged(0f);
+            UseHeadStartShield();
             Analytics.Track("run_start", $"{{\"seed\":{RunSeed},\"runs\":{SaveSystem.Profile.RunsPlayed}}}");
         }
 
@@ -573,13 +580,20 @@ namespace CandyKart.Core
             profile.TotalGatesCleared += Gates;
             if (BestStreakThisRun > profile.BestStreak) profile.BestStreak = BestStreakThisRun;
             if (BestMultiplierThisRun > profile.BestMultiplier) profile.BestMultiplier = BestMultiplierThisRun;
+
+            LevelCurve levels = config.Levels;
+            int xp = levels.XpForRun(Points);
+            int levelBefore = levels.LevelFor(profile.TotalXp);
+            profile.TotalXp = (int)Math.Min(int.MaxValue, (long)profile.TotalXp + xp);
+            int levelAfter = levels.LevelFor(profile.TotalXp);
             SaveSystem.Save();
             SaveSystem.Flush();   // a new best reaches the player's account straight away
 
             SetState(GameState.GameOver);
-            GameEvents.RaiseRunEnded(new RunResult(Points, profile.BestPoints, newBest, Gates, CoinsThisRun, BestMultiplierThisRun));
+            GameEvents.RaiseRunEnded(new RunResult(Points, profile.BestPoints, newBest, Gates, CoinsThisRun,
+                BestMultiplierThisRun, xp, levelBefore, levelAfter));
             Analytics.Track("run_end",
-                $"{{\"points\":{Points},\"gates\":{Gates},\"zone\":{ZoneIndex},\"coins\":{CoinsThisRun}," +
+                $"{{\"points\":{Points},\"gates\":{Gates},\"xp\":{xp},\"level\":{levelAfter},\"zone\":{ZoneIndex},\"coins\":{CoinsThisRun}," +
                 $"\"revives\":{RevivesUsed},\"seconds\":{Mathf.RoundToInt(Time.unscaledTime - _runStartedAt)}}}");
         }
 
@@ -626,7 +640,8 @@ namespace CandyKart.Core
         public void CollectPowerUp(PowerUpSet.PowerUpDef def)
         {
             if (_state != GameState.Playing || def == null) return;
-            _powerUps.Activate(def.kind, def.duration);
+            float bonus = ShopRules.BonusSeconds(SaveSystem.Profile, shopCatalog, def.kind);
+            _powerUps.Activate(def.kind, def.duration + bonus);
 
             if (def.kind == PowerUpKind.Specs)
             {
@@ -640,6 +655,23 @@ namespace CandyKart.Core
 
             GameEvents.RaisePowerUpCollected(def);
             Analytics.Track("powerup", $"{{\"kind\":\"{def.kind}\",\"gates\":{Gates}}}");
+        }
+
+        /// <summary>
+        /// Puts up a Sprinkle Shield bought in the shop as the run starts. One per run; it is spent
+        /// (and saved) the moment it goes up, so quitting the run does not hand it back.
+        /// </summary>
+        private void UseHeadStartShield()
+        {
+            PlayerProfile profile = SaveSystem.Profile;
+            PowerUpSet.PowerUpDef shield = powerUpSet != null ? powerUpSet.Find(PowerUpKind.Shield) : null;
+            if (profile.HeadStartShields <= 0 || shield == null) return;
+
+            profile.HeadStartShields--;
+            SaveSystem.Save();
+            _powerUps.Activate(PowerUpKind.Shield, 0f);
+            GameEvents.RaisePowerUpCollected(shield);
+            Analytics.Track("head_start", $"{{\"left\":{profile.HeadStartShields}}}");
         }
 
         /// <summary>Rolls whether the next row asks with an icon. Called by the spawner.</summary>
