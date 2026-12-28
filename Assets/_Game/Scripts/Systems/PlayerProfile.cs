@@ -237,6 +237,20 @@ namespace CandyKart.Systems
             ChallengeDayNumber = Mathf.Max(-1, ChallengeDayNumber);
             ChallengeRankedPoints = Mathf.Max(0, ChallengeRankedPoints);
             ChallengeTier = Mathf.Clamp(ChallengeTier, 0, 3);
+
+            // v6: login calendar and daily missions. A day out of range restarts the cycle.
+            if (CalendarDay < 1 || CalendarDay > 7) CalendarDay = 1;
+            LastClaimDayNumber = Mathf.Max(-1, LastClaimDayNumber);
+            LastChestItemId ??= "";
+            Missions ??= new List<MissionSlot>();
+            Missions.RemoveAll(m => m == null);
+            foreach (MissionSlot m in Missions)
+            {
+                m.TemplateId ??= "";
+                m.Progress = Mathf.Max(0, m.Progress);
+            }
+            MissionDayNumber = Mathf.Max(-1, MissionDayNumber);
+            RerollUsedDay = Mathf.Max(-1, RerollUsedDay);
         }
     }
 
