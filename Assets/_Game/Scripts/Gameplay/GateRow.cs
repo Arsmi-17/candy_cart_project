@@ -187,6 +187,17 @@ namespace CandyKart.Gameplay
             return Mathf.Clamp01((_settledAtZ - judgeZ) / span);
         }
 
+        /// <summary>
+        /// Truth Specs: if this sign lies about its ink, it stops. Icon rows have no ink to fix,
+        /// and a row already judged is left alone.
+        /// </summary>
+        public void RevealTruth()
+        {
+            if (Resolved || AsksWithIcon || _inkColour == _signColour) return;
+            _inkColour = _signColour;
+            if (sign != null) sign.Show(_signColour, _inkColour);
+        }
+
         public Vector3 SignAnchorWorld => signAnchor != null ? signAnchor.position : transform.position;
 
         /// <summary>Gates in use on this row.</summary>

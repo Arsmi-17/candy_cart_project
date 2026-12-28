@@ -232,7 +232,36 @@ namespace CandyKart.Data
                 T(Wave.Pulse, 196f, 0.40f, 0.05f, endHz: 784f, attack: 0.06f, release: 0.2f, duty: 0.25f),
             }};
 
-            return new[] { move, correct, wrong, zone, streak, coin, press, back, tick, go, over, best, boost };
+            // gumdrop: a short soft bloop; AudioManager climbs it a semitone per gumdrop in a trail.
+            var gumdrop = new Sfx { name = "gumdrop", tones = new[]
+            {
+                T(Wave.Sine, 880f, 0.03f, 0.26f, endHz: 1320f, release: 0.06f),
+                T(Wave.Triangle, 1760f, 0.02f, 0.08f, delay: 0.02f, release: 0.05f),
+            }};
+
+            // pickup: a power-up grabbed - quick rising sparkle arpeggio over a warm blip.
+            var sparkle = T(Wave.Pulse, 784f, 0.22f, 0.10f, duty: 0.125f, release: 0.10f);
+            sparkle.arp = new[] { 0f, 7f, 12f, 19f, 24f }; sparkle.arpStep = 0.035f;
+            var pickup = new Sfx { name = "pickup", tones = new[]
+            {
+                T(Wave.Triangle, 392f, 0.10f, 0.26f, endHz: 784f, release: 0.10f),
+                sparkle,
+                T(Wave.Sine, 3136f, 0.04f, 0.05f, delay: 0.16f, release: 0.2f),
+            }};
+
+            // shield: the wrong gate bounces off - a glassy ping with a soft thud under it.
+            var ping = T(Wave.Sine, 1568f, 0.05f, 0.24f, release: 0.35f);
+            ping.vibratoHz = 9f; ping.vibratoDepth = 0.4f;
+            var shield = new Sfx { name = "shield", tones = new[]
+            {
+                ping,
+                T(Wave.Sine, 2349f, 0.04f, 0.10f, delay: 0.03f, release: 0.3f),
+                T(Wave.Triangle, 196f, 0.06f, 0.24f, endHz: 98f, release: 0.10f),
+                T(Wave.Noise, 6000f, 0.03f, 0.06f, endHz: 2000f, release: 0.08f),
+            }};
+
+            return new[] { move, correct, wrong, zone, streak, coin, press, back, tick, go, over, best, boost,
+                           gumdrop, pickup, shield };
         }
 
         private static Instrument[] DefaultInstruments() => new[]

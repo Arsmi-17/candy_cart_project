@@ -38,6 +38,15 @@ namespace CandyKart.Gameplay
         /// <summary>Raised when a different row becomes the one to read.</summary>
         public Action<GateRow> PromptBecameCurrent;
 
+        /// <summary>
+        /// A row was dealt. (row, Z of the row in front of it, or -infinity if it is the first.)
+        /// The road items fill the gap between the two from this.
+        /// </summary>
+        public event Action<GateRow, float> RowDealt;
+
+        /// <summary>The road was cleared (run start, revive, quit).</summary>
+        public event Action RowsReset;
+
         private readonly List<GateRow> _live = new List<GateRow>(8);
         private readonly List<int> _colourBuffer = new List<int>(8);
         private PrefabPool _pool;
@@ -123,6 +132,7 @@ namespace CandyKart.Gameplay
 
         private void DealOne(GameManager game, float atZ)
         {
+            float previousZ = FurthestZ();
             GateRow row = _pool.Take<GateRow>();
             row.transform.SetParent(rowHolder, false);
             row.transform.localPosition = new Vector3(0f, 0f, Mathf.Min(atZ, config.SpawnDistance));
@@ -146,6 +156,7 @@ namespace CandyKart.Gameplay
             bool shuffle = game.ShouldShuffle();
             row.Deal(palette, _colourBuffer, targetLane, !icon && game.ShouldSignLie(), rng, icon, avoid, shuffle);
             _live.Add(row);
+            RowDealt?.Invoke(row, previousZ);
         }
 
         private void JudgeArrivals(GameManager game)
@@ -229,6 +240,15 @@ namespace CandyKart.Gameplay
             _live.Clear();
             _currentPrompt = null;
             PromptBecameCurrent?.Invoke(null);
+            RowsReset?.Invoke();
+        }
+
+        /// <summary>
+        /// Truth Specs: every sign still on the road stops lying, the one being read included.
+        /// </summary>
+        public void RevealTruth()
+        {
+            for (int i = 0; i < _live.Count; i++) _live[i].RevealTruth();
         }
     }
 }

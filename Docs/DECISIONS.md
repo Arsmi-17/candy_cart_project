@@ -102,3 +102,35 @@ Plan: `Docs/PRODUCTION_PLAN.md` §3. Owner decisions: the score becomes points, 
 - `Scripts/Tests/EditMode` has grade thresholds, the multiplier steps, the new-player lie ramp, seeded roll determinism and the profile v1→v2 migration.
 
 **Scene.** Built by `UIKitBuilder`: a Grade Pop and a Lie Hint on the HUD, and `Screen Revive`. Run **Rebuild UI Kit + Screens**, then **Rebuild Scenery**.
+
+## M1 fun pass, part 2: power-ups and gumdrop trails (2026-12-28)
+
+Plan: `Docs/PRODUCTION_PLAN.md` §3.2–3.3. All tuning lives in `Data/Config/PowerUpSet.asset`.
+
+**Power-ups.**
+
+| Power-up | Effect |
+|---|---|
+| Sprinkle Shield | Absorbs one wrong gate. The gate counts and the streak and combo survive, but it scores 0 and pays nothing. Shout: SAVED!, with a bubble round the kart while held. |
+| Taffy Time | Road speed x0.6 for 8 s, eased in and out. |
+| Coin Magnet | 10 s. Gumdrops within 16 m slide to the kart's lane and are always collected. |
+| Double Coins | 15 s. Gate coins and gumdrops are worth x2. |
+| Truth Specs | 8 s, not dealt before gate 10. New signs stop lying, and signs already on the road are put right through `GateRow.RevealTruth` plus a re-raised prompt for the HUD echo. |
+
+- At most one of each runs at a time; picking up a running one refills it. Clocks run only in `Playing`. A crash clears everything.
+- The lie roll is still made under Specs and its answer discarded, so a pickup never shifts the seeded road.
+
+**Dealing.**
+- `RoadItemSpawner` rides on the new `GateRowSpawner.RowDealt(row, previousZ)` event. Items therefore only exist in a real gap between two rows, and every roll comes from the run RNG in deal order.
+- Gumdrop trails: 60% of gaps from gate 1. 5 gumdrops 2.6 m apart, starting 7 m past the nearer row and stopping 4 m short of the farther one. 35% of trails step one lane over halfway. Each gumdrop is 1 coin. The sound climbs a semitone per gumdrop.
+- Pickups: 16% of gaps from gate 8, at least 3 gaps apart, placed 62% of the way into the gap. The next sign is already up while the pickup approaches; that is the risk.
+
+**Sorting.** `GateRow.prefab` and `RoadItem.prefab` now carry a SortingGroup at order 0, like the roadside props, so rows, items and props sort by distance. The kart (20) and bursts (40) stay on top.
+
+**Art.**
+- `Tools/make_powerup_sprites.py` draws five badges (which double as the HUD timer icons), the gumdrop as a tint layer plus a sugar layer, the shield bubble and a contact shadow.
+- Imported at 256 ppu. Badge 0.9 units and gumdrop 0.55 units, set in `PowerUpSet`.
+
+**HUD.** `PowerUpHudView` (built by UIKitBuilder) shows a column of up to 5 slots under the coin chip. Each shades its used time like a clock and blinks in its last 2 s. Pickup shouts reuse the grade-pop spot.
+
+**Build order:** Rebuild UI Kit + Screens → Rebuild Scenery → **Rebuild Power-Ups + Road Items**. The new builder creates the asset only if it is missing, so later tuning is never overwritten.

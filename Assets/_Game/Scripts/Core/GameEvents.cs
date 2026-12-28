@@ -42,6 +42,18 @@ namespace CandyKart.Core
         /// <summary>The run just beat the player's previous best. Fires once per run. (points)</summary>
         public static event Action<int> NewBestReached;
 
+        /// <summary>A power-up was picked up off the road (or refilled).</summary>
+        public static event Action<PowerUpSet.PowerUpDef> PowerUpCollected;
+
+        /// <summary>A timed power-up ran out.</summary>
+        public static event Action<PowerUpKind> PowerUpEnded;
+
+        /// <summary>The shield took a wrong gate: the run goes on. (gatesCleared)</summary>
+        public static event Action<int> ShieldSaved;
+
+        /// <summary>A gumdrop was collected. (coinsGained)</summary>
+        public static event Action<int> GumdropCollected;
+
         /// <summary>Run finished and totals are final.</summary>
         public static event Action<RunResult> RunEnded;
 
@@ -69,6 +81,10 @@ namespace CandyKart.Core
         internal static void RaiseStreakMilestone(int streak) => StreakMilestone?.Invoke(streak);
         internal static void RaiseNewBestReached(int score) => NewBestReached?.Invoke(score);
         internal static void RaiseGateGraded(GateScore score) => GateGraded?.Invoke(score);
+        internal static void RaisePowerUpCollected(PowerUpSet.PowerUpDef def) => PowerUpCollected?.Invoke(def);
+        internal static void RaisePowerUpEnded(PowerUpKind kind) => PowerUpEnded?.Invoke(kind);
+        internal static void RaiseShieldSaved(int gates) => ShieldSaved?.Invoke(gates);
+        internal static void RaiseGumdropCollected(int coins) => GumdropCollected?.Invoke(coins);
         internal static void RaiseRunEnded(RunResult result) => RunEnded?.Invoke(result);
         internal static void RaiseReviveOffered() => ReviveOffered?.Invoke();
         internal static void RaiseZoneProgressChanged(float t) => ZoneProgressChanged?.Invoke(t);
@@ -89,6 +105,10 @@ namespace CandyKart.Core
             StreakMilestone = null;
             RunEnded = null;
             GateGraded = null;
+            PowerUpCollected = null;
+            PowerUpEnded = null;
+            ShieldSaved = null;
+            GumdropCollected = null;
             ReviveOffered = null;
             NewBestReached = null;
             ZoneProgressChanged = null;

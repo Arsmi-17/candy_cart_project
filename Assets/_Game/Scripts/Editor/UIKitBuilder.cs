@@ -1276,7 +1276,37 @@ namespace CandyKart.EditorTools
             Text(lieTip, "Content/Label", "THE INK LIES! READ THE WORD");
             Place(lieTip, At(0.5f, 0.42f, 0, 0, 300, 52), At(0.5f, 0.42f, 0, 0, 360, 56));
 
+            // Running power-ups, stacked down the left edge under the coin chip. Each slot is the
+            // pickup's own badge with the used share of its time shaded over it like a clock.
+            RectTransform puRoot = Stretch(UI("Power-Ups", root));
+            var puView = puRoot.gameObject.AddComponent<PowerUpHudView>();
+            var puSo = new SerializedObject(puView);
+            var puSlots = puSo.FindProperty("slots");
+            const int puCount = 5;
+            puSlots.arraySize = puCount;
+            for (int i = 0; i < puCount; i++)
+            {
+                RectTransform slot = UI($"Slot {i}", puRoot);
+                Place(slot, At(0, 1, 41, -152 - i * 54, 46, 46), At(0, 1, 66, -180 - i * 60, 52, 52));
+                Image icon = Img(Stretch(UI("Icon", slot)), null, White);
+                icon.preserveAspect = true;
+                Image used = Img(Stretch(UI("Elapsed", slot), 6, 6, 6, 6), Spr("UI/ui_circle"),
+                    new Color(Ink.r, Ink.g, Ink.b, 0.45f));
+                used.type = Image.Type.Filled;
+                used.fillMethod = Image.FillMethod.Radial360;
+                used.fillOrigin = (int)Image.Origin360.Top;
+                used.fillClockwise = true;
+                used.fillAmount = 0f;
+                SerializedProperty e = puSlots.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("root").objectReferenceValue = slot.gameObject;
+                e.FindPropertyRelative("icon").objectReferenceValue = icon;
+                e.FindPropertyRelative("elapsed").objectReferenceValue = used;
+                slot.gameObject.SetActive(false);
+            }
+            puSo.ApplyModifiedPropertiesWithoutUndo();
+
             Set(screen, "gradePop", gradePopper);
+            Set(screen, "shieldSavedColour", T.Bubblegum);
             Set(screen, "perfectColour", T.Sunshine);
             Set(screen, "greatColour", T.Mint);
             Set(screen, "sweetColour", White);

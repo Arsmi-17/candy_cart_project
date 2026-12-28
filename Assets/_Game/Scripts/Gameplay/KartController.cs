@@ -31,6 +31,9 @@ namespace CandyKart.Gameplay
         [Tooltip("The body's rendered drive loop (rolling wheels, rider bob). Runs while driving.")]
         [SerializeField] private SpriteFrameAnimator bodyFrames;
 
+        [Tooltip("Bubble round the kart while a Sprinkle Shield is held.")]
+        [SerializeField] private GameObject shieldBubble;
+
         [Header("Feel")]
         [Tooltip("Height and rate of the idle bob while driving.")]
         [SerializeField] private float bobHeight = 0.06f;
@@ -43,6 +46,7 @@ namespace CandyKart.Gameplay
         private float _x;
         private float _crashTime = -1f;
         private System.Random _rng;
+        private Vector3 _bubbleScale = Vector3.one;
 
         /// <summary>The lane the player has steered to. Gates are judged against this.</summary>
         public int CurrentLane => _lane;
@@ -60,6 +64,11 @@ namespace CandyKart.Gameplay
             }
 
             _rng = new System.Random(System.Environment.TickCount * 17);
+            if (shieldBubble != null)
+            {
+                _bubbleScale = shieldBubble.transform.localScale;
+                shieldBubble.SetActive(false);
+            }
             ResetToStartLane();
         }
 
@@ -120,6 +129,7 @@ namespace CandyKart.Gameplay
         {
             _crashTime = 0f;
             if (exhaustPuffs != null) exhaustPuffs.SetActive(false);
+            if (shieldBubble != null) shieldBubble.SetActive(false);
             if (bodyFrames != null) bodyFrames.Playing = false;
         }
 
@@ -156,6 +166,17 @@ namespace CandyKart.Gameplay
 
                 float bob = driving ? Mathf.Sin(Time.time * bobRate) * bobHeight : 0f;
                 body.localPosition = new Vector3(0f, bob, 0f);
+            }
+
+            if (shieldBubble != null)
+            {
+                bool shielded = game != null && game.PowerUps.HasShield && state.IsDuringRun();
+                if (shieldBubble.activeSelf != shielded) shieldBubble.SetActive(shielded);
+                if (shielded)
+                {
+                    float pulse = 1f + Mathf.Sin(Time.time * 5f) * 0.035f;
+                    shieldBubble.transform.localScale = _bubbleScale * pulse;
+                }
             }
 
             if (exhaustPuffs != null)

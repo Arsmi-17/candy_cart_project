@@ -119,6 +119,9 @@ namespace CandyKart.Systems
             GameEvents.ResumeCountdown += OnResumeCountdown;
             GameEvents.RunEnded += OnRunEnded;
             GameEvents.GateGraded += OnGateGraded;
+            GameEvents.GumdropCollected += OnGumdrop;
+            GameEvents.PowerUpCollected += OnPowerUp;
+            GameEvents.ShieldSaved += OnShieldSaved;
             ArsmiPlatform.PlatformMuteChanged += ApplyMute;
             SaveSystem.Reloaded += ApplyMute;   // the Sound setting may have come from another device
 
@@ -138,6 +141,9 @@ namespace CandyKart.Systems
             GameEvents.ResumeCountdown -= OnResumeCountdown;
             GameEvents.RunEnded -= OnRunEnded;
             GameEvents.GateGraded -= OnGateGraded;
+            GameEvents.GumdropCollected -= OnGumdrop;
+            GameEvents.PowerUpCollected -= OnPowerUp;
+            GameEvents.ShieldSaved -= OnShieldSaved;
             ArsmiPlatform.PlatformMuteChanged -= ApplyMute;
             SaveSystem.Reloaded -= ApplyMute;
         }
@@ -364,6 +370,21 @@ namespace CandyKart.Systems
             if (score.Grade != GateGrade.Perfect) return;
             PlayClip(Synth_("coin"), 0.55f, score.Multiplier > 1 ? 1.5f : 1.3f);
         }
+
+        private int _gumdropChain;
+        private float _lastGumdropAt = -10f;
+
+        private void OnGumdrop(int coins)
+        {
+            // A trail plays as a rising run: a semitone up per gumdrop, reset after a pause.
+            _gumdropChain = Time.unscaledTime - _lastGumdropAt < 0.6f ? Mathf.Min(_gumdropChain + 1, 12) : 0;
+            _lastGumdropAt = Time.unscaledTime;
+            PlayClip(Synth_("gumdrop"), 0.7f, Mathf.Pow(2f, _gumdropChain / 12f));
+        }
+
+        private void OnPowerUp(PowerUpSet.PowerUpDef def) => PlayClip(Synth_("pickup"), 0.9f, 1f);
+
+        private void OnShieldSaved(int gates) => PlayClip(Synth_("shield"), 0.95f, 1f);
 
         private void OnRunEnded(RunResult result)
         {

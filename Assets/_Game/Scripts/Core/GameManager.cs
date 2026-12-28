@@ -29,6 +29,8 @@ namespace CandyKart.Core
         [SerializeField] private GameConfig config;
         [SerializeField] private CandyColorPalette palette;
         [SerializeField] private ZoneSet zones;
+        [Tooltip("Power-ups and gumdrops. Optional: without it the road carries neither.")]
+        [SerializeField] private PowerUpSet powerUpSet;
 
         [Header("Scene wiring")]
         [SerializeField] private TrackScroller track;
@@ -52,6 +54,8 @@ namespace CandyKart.Core
         private float _reviveLeft;
         private bool _reviveAdPending;
         private float _runStartedAt;
+        private float _taffyScale = 1f;
+        private readonly PowerUpState _powerUps = new PowerUpState();
 
         // --- run state -------------------------------------------------------
 
@@ -73,6 +77,15 @@ namespace CandyKart.Core
         public int CoinsThisRun { get; private set; }
         public int ZoneIndex { get; private set; }
         public int RevivesUsed { get; private set; }
+
+        /// <summary>Which power-ups are running, and for how long. Read by the HUD, the kart and the road items.</summary>
+        public PowerUpState PowerUps => _powerUps;
+
+        public PowerUpSet PowerUpSet => powerUpSet;
+
+        /// <summary>Every coin is worth this many while Double Coins runs.</summary>
+        public int CoinMultiplier =>
+            powerUpSet != null && _powerUps.IsActive(PowerUpKind.Double) ? powerUpSet.DoubleCoinsMultiplier : 1;
 
         /// <summary>The seed this run's road was dealt from.</summary>
         public int RunSeed { get; private set; }
@@ -125,7 +138,7 @@ namespace CandyKart.Core
             }
         }
 
-        private float RunSpeed => (_runSpeed + config.ZoneBoostSpeed * Surge) * _lessonScale;
+        private float RunSpeed => (_runSpeed + config.ZoneBoostSpeed * Surge) * _lessonScale * _taffyScale;
 
         /// <summary>
         /// 0..1, how much of the zone surge is left, eased so it fades out smoothly.
@@ -211,6 +224,11 @@ namespace CandyKart.Core
                 // The first lie a player meets comes in slow, so the tip has time to land.
                 float lesson = _lieLessonRow != null ? config.FirstLieSpeedScale : 1f;
                 _lessonScale = Mathf.MoveTowards(_lessonScale, lesson, Time.deltaTime * 1.5f);
+
+                // Power-up clocks run in live play only: pause, the count-in and CONTINUE? hold them.
+                _powerUps.Tick(Time.deltaTime, GameEvents.RaisePowerUpEnded);
+                float taffy = powerUpSet != null && _powerUps.IsActive(PowerUpKind.Taffy) ? powerUpSet.TaffySpeedScale : 1f;
+                _taffyScale = Mathf.MoveTowards(_taffyScale, taffy, Time.deltaTime * 1.2f);
             }
 
             // The scroller is the single source of "how far the world moved this
@@ -240,6 +258,8 @@ namespace CandyKart.Core
             _reviveAdPending = false;
             _lieLessonRow = null;
             _lessonScale = 1f;
+            _taffyScale = 1f;
+            _powerUps.Clear();
             NewRandom(seed);
             _runSpeed = config.StartSpeed;
             _surgeLeft = 0f;
@@ -313,6 +333,8 @@ namespace CandyKart.Core
             Time.timeScale = 1f;
             _resumeShown = int.MinValue;
             _reviveAdPending = false;
+            _powerUps.Clear();
+            _taffyScale = 1f;
             rowSpawner.ResetRows();
             kart.ResetToStartLane(_rng);
             dresser.Apply(zones.At(0), instant: true);
@@ -433,7 +455,16 @@ namespace CandyKart.Core
             int lane = kart.CurrentLane;
             if (row.IsCorrectLane(lane))
             {
-                AwardGate(row);
+                AwardGate(row, shielded: false);
+                return true;
+            }
+
+            // Sprinkle Shield: the wrong door is forgiven once. The gate counts, the streak and
+            // the combo survive, but it scores nothing and pays nothing.
+            if (_powerUps.TryConsumeShield())
+            {
+                AwardGate(row, shielded: true);
+                Analytics.Track("shield_saved", $"{{\"gates\":{Gates}}}");
                 return true;
             }
 
@@ -441,7 +472,7 @@ namespace CandyKart.Core
             return false;
         }
 
-        private void AwardGate(GateRow row)
+        private void AwardGate(GateRow row, bool shielded)
         {
             Gates++;
             Streak++;
@@ -449,26 +480,36 @@ namespace CandyKart.Core
 
             if (row == _lieLessonRow)
             {
-                // They read the word through a lying ink: the lesson is learnt.
+                // They read the word through a lying ink: the lesson is learnt. (Not when the
+                // shield took the hit - that was the wrong door.)
                 _lieLessonRow = null;
-                SaveSystem.Profile.HasSeenLieTip = true;
+                if (!shielded) SaveSystem.Profile.HasSeenLieTip = true;
             }
 
-            // Sweet Timing: grade on how early the kart settled, then apply the combo
-            // the player had built going into this gate.
-            GateGrade grade = config.GradeFor(row.WindowLeftAtSettle(config.JudgeDistance));
-            int multiplier = Multiplier;
-            int gained = config.PointsFor(grade) * multiplier;
-            Points += gained;
-            if (GameConfig.GrowsCombo(grade)) Combo++;
-            BestMultiplierThisRun = Mathf.Max(BestMultiplierThisRun, Multiplier);
+            int coins = 0;
+            if (shielded)
+            {
+                GameEvents.RaiseGateCleared(Gates, Streak);
+                GameEvents.RaiseShieldSaved(Gates);
+            }
+            else
+            {
+                // Sweet Timing: grade on how early the kart settled, then apply the combo
+                // the player had built going into this gate.
+                GateGrade grade = config.GradeFor(row.WindowLeftAtSettle(config.JudgeDistance));
+                int multiplier = Multiplier;
+                int gained = config.PointsFor(grade) * multiplier;
+                Points += gained;
+                if (GameConfig.GrowsCombo(grade)) Combo++;
+                BestMultiplierThisRun = Mathf.Max(BestMultiplierThisRun, Multiplier);
 
-            int coins = config.CoinsForGate(Gates);
-            CoinsThisRun += coins;
-            SaveSystem.Profile.AddCoins(coins);
+                coins = config.CoinsForGate(Gates) * CoinMultiplier;
+                CoinsThisRun += coins;
+                SaveSystem.Profile.AddCoins(coins);
 
-            GameEvents.RaiseGateCleared(Gates, Streak);
-            GameEvents.RaiseGateGraded(new GateScore(grade, gained, Points, multiplier, Combo));
+                GameEvents.RaiseGateCleared(Gates, Streak);
+                GameEvents.RaiseGateGraded(new GateScore(grade, gained, Points, multiplier, Combo));
+            }
 
             // The chase for the record is the reason to play again; call the moment it falls.
             if (!_newBestRaised && _bestAtRunStart > 0 && Points > _bestAtRunStart)
@@ -476,7 +517,7 @@ namespace CandyKart.Core
                 _newBestRaised = true;
                 GameEvents.RaiseNewBestReached(Points);
             }
-            GameEvents.RaiseCoinsChanged(SaveSystem.Profile.Coins, coins);
+            if (coins > 0) GameEvents.RaiseCoinsChanged(SaveSystem.Profile.Coins, coins);
 
             if (Streak > 0 && Streak % config.CoinBonusEveryGates == 0)
                 GameEvents.RaiseStreakMilestone(Streak);
@@ -505,6 +546,8 @@ namespace CandyKart.Core
             Combo = 0;
             _crashTimer = 0f;
             _lieLessonRow = null;
+            _powerUps.Clear();
+            _taffyScale = 1f;
             kart.PlayCrash();
             SetState(GameState.Crashing);
             GameEvents.RaiseGateMissed(row.SignColour, row.ColourInLane(laneHit));
@@ -556,7 +599,48 @@ namespace CandyKart.Core
         }
 
         /// <summary>Rolls whether the next sign lies about its ink. Called by the spawner.</summary>
-        public bool ShouldSignLie() => config.ShouldMismatch(Gates, _rng, _newPlayer);
+        /// <remarks>
+        /// The roll is always made, Truth Specs or not, so a pickup never shifts the rest of the
+        /// seeded road; Specs only throws the answer away.
+        /// </remarks>
+        public bool ShouldSignLie()
+        {
+            bool lie = config.ShouldMismatch(Gates, _rng, _newPlayer);
+            return lie && !_powerUps.IsActive(PowerUpKind.Specs);
+        }
+
+        // --- road items ------------------------------------------------------
+
+        /// <summary>A gumdrop reached the kart. Called by the road item spawner.</summary>
+        public void CollectGumdrop()
+        {
+            if (_state != GameState.Playing || powerUpSet == null) return;
+            int coins = powerUpSet.CoinsPerGumdrop * CoinMultiplier;
+            CoinsThisRun += coins;
+            SaveSystem.Profile.AddCoins(coins);
+            GameEvents.RaiseGumdropCollected(coins);
+            GameEvents.RaiseCoinsChanged(SaveSystem.Profile.Coins, coins);
+        }
+
+        /// <summary>A power-up badge reached the kart. Called by the road item spawner.</summary>
+        public void CollectPowerUp(PowerUpSet.PowerUpDef def)
+        {
+            if (_state != GameState.Playing || def == null) return;
+            _powerUps.Activate(def.kind, def.duration);
+
+            if (def.kind == PowerUpKind.Specs)
+            {
+                // Put right every sign already on the road, the one being read included, and
+                // tell the HUD so its echo of the sign stops lying too.
+                rowSpawner.RevealTruth();
+                GateRow current = rowSpawner.CurrentPrompt;
+                if (current != null) GameEvents.RaisePromptChanged(current.SignColour, current.InkColour, current.Style);
+                if (_lieLessonRow != null && current == _lieLessonRow) _lieLessonRow = null;
+            }
+
+            GameEvents.RaisePowerUpCollected(def);
+            Analytics.Track("powerup", $"{{\"kind\":\"{def.kind}\",\"gates\":{Gates}}}");
+        }
 
         /// <summary>Rolls whether the next row asks with an icon. Called by the spawner.</summary>
         public bool ShouldShowIcon() => config.ShouldShowIcon(Gates, _rng);

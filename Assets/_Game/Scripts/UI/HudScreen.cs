@@ -95,6 +95,11 @@ namespace CandyKart.UI
         [SerializeField] private Color sweetColour = Color.white;
         [SerializeField] private Color phewColour = new Color(1f, 0.56f, 0.75f);
 
+        [Header("Power-ups")]
+        [Tooltip("Shout when the shield takes a wrong gate.")]
+        [SerializeField] private string shieldSavedText = "SAVED!";
+        [SerializeField] private Color shieldSavedColour = new Color(1f, 0.56f, 0.75f);
+
         [Header("First lying sign")]
         [Tooltip("THE INK LIES! tip, shown while the first lying sign a player ever meets is the one to read.")]
         [SerializeField] private GameObject lieHint;
@@ -131,6 +136,8 @@ namespace CandyKart.UI
             GameEvents.GateCleared += OnGateCleared;
             GameEvents.GateGraded += OnGateGraded;
             GameEvents.GateMissed += OnGateMissed;
+            GameEvents.PowerUpCollected += OnPowerUpCollected;
+            GameEvents.ShieldSaved += OnShieldSaved;
             GameEvents.CoinsChanged += OnCoinsChanged;
             GameEvents.PromptChanged += OnPromptChanged;
             GameEvents.ZoneProgressChanged += OnZoneProgress;
@@ -141,6 +148,8 @@ namespace CandyKart.UI
             GameEvents.GateCleared -= OnGateCleared;
             GameEvents.GateGraded -= OnGateGraded;
             GameEvents.GateMissed -= OnGateMissed;
+            GameEvents.PowerUpCollected -= OnPowerUpCollected;
+            GameEvents.ShieldSaved -= OnShieldSaved;
             GameEvents.CoinsChanged -= OnCoinsChanged;
             GameEvents.PromptChanged -= OnPromptChanged;
             GameEvents.ZoneProgressChanged -= OnZoneProgress;
@@ -212,6 +221,16 @@ namespace CandyKart.UI
                 if (score.Multiplier > 1) shout += $" x{score.Multiplier}";
                 gradePop.PlayInPlace(shout, GradeColour(score.Grade));
             }
+        }
+
+        private void OnPowerUpCollected(PowerUpSet.PowerUpDef def)
+        {
+            if (gradePop != null && def != null) gradePop.PlayInPlace(def.shout, def.colour);
+        }
+
+        private void OnShieldSaved(int gates)
+        {
+            if (gradePop != null) gradePop.PlayInPlace(shieldSavedText, shieldSavedColour);
         }
 
         private string GradeText(GateGrade grade) => grade switch
