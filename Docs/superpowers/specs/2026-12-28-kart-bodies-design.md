@@ -85,3 +85,58 @@ Every shop kart is currently the same 3D model in a different colour, so choosin
 - Exact proportions and details of each body, within the silhouettes above and the existing toon/outline style.
 - Hero layer split details, such as where the front layer cuts across the rider's legs.
 - Exact perk copy text.
+
+## Addendum (2026-12-28, approved): shared paints and driver colours in the Karts tab
+
+The user approved the five shapes from the lineup (`Logs/kart_bodies_lineup.png`) and asked for each kart's colours to be chosen in the shop. User decisions:
+- **Shared colours.** A paint bought once works on every body, and so does a driver colour.
+- **Picking a kart** shows two swatch rows under the preview, KART and DRIVER. Tapping a swatch repaints the preview immediately.
+- **The Drivers tab goes away.** Tabs become KARTS · TRAILS · BOOSTS.
+
+**Catalog.** Categories become Kart (the 5 bodies), Paint, Driver and Trail.
+
+| Body item | Price / level | Perk |
+|---|---|---|
+| `body_tub` | starter | none |
+| `body_scooter` | 500 / L1 | Magnet ×1.30 |
+| `body_buggy` | 800 / L2 | coins ×1.10 (ceil) |
+| `body_pod` | 1000 / L5 | start shield |
+| `body_luxe` | 2500 / L12 | timed power-ups ×1.20 |
+
+- **Paints keep the old kart ids,** since they already carry the colours, so saves need little migration. Each gets a new name and price:
+
+| Paint id | Name | Price / level |
+|---|---|---|
+| `kart_classic` | Candy Pink | starter |
+| `kart_sky` | Sky Blue | 300 / L1 |
+| `kart_minty` | Mint | 300 / L1 |
+| `kart_berry` | Sunny | 400 / L2 |
+| `kart_mochi` | Mochi Lilac | 500 / L5 |
+| `kart_plum` | Plum | 700 / L8 |
+| `kart_licorice` | Licorice | 1200 / L12 |
+| `kart_sugarstar` | Sugar Star | Day-7 chest |
+
+- **Drivers and trails** are unchanged.
+
+**Profile v4 migration.**
+- `EquippedPaintId` is new. The old `EquippedKartId` (a paint id) moves into it, and `EquippedKartId` becomes that paint's body.
+- Every owned old kart id also grants its body:
+  - sky, minty → scooter
+  - berry → buggy
+  - mochi, plum → pod
+  - licorice, sugarstar → luxe
+- Starters: `body_tub`, `kart_classic`, `driver_mascot`, `trail_none`.
+
+**Data.**
+- Perk kind and value live on the body's `ItemDef`.
+- `KartBodySet` holds only the art for each body.
+
+**Hero layering, made concrete.**
+- A static white sticker border can't follow the waving arm. So each hero has four layers, bottom to top:
+  1. The driver's border, drawn at runtime by a UI outline shader from the driver sprite.
+  2. The body's back still, with its own baked border.
+  3. The shared driver loop, with no border.
+  4. The body's front still.
+- **Front layer.** The front still is the body's render multiplied by "how much of the rider the body hides". That is the rider's coverage minus the rider's coverage with the body as a holdout, taken as the maximum over sampled frames.
+- **Motion.** The renders use a fixed camera. The happy hop and the dizzy roll were camera moves, so they become a 2D transform on the hero root. Wheels in the hero are static.
+- **Shared scale.** All bodies share one drive camera frame and one hero camera frame, so the rider is the same size in every kart. Each drive sprite's pivot comes from its own tyre line.

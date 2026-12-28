@@ -16,7 +16,7 @@
 
 **Tech Stack:** Blender 5.0 (headless + live MCP preview), Python/PIL/numpy, Unity 6000.0.73f1, C#, NUnit EditMode tests.
 
-**Spec:** `Docs/superpowers/specs/2026-12-28-kart-bodies-design.md`
+**Spec:** `Docs/superpowers/specs/2026-12-28-kart-bodies-design.md` (including the Addendum, which supersedes the body→item mapping and the hero split)
 
 ## Global Constraints
 
@@ -135,3 +135,16 @@
 - [ ] Add the perk values and the buggy rounding note to `ECONOMY.md`. Add the rule change to `DECISIONS.md` (cosmetics may carry perks, never points).
 - [ ] Measure the new sprite bytes on disk, and note them against the WebGL budget.
 - [ ] Commit.
+
+### Revision after the addendum
+
+- **Task 1:** done (`2b6c62e`). The user approved the shapes.
+- **Tasks 2–3:** add a shared camera frame per view. The hero is the 4-layer split from the addendum.
+- **Task 4:**
+  - Categories become Kart, Paint, Driver and Trail. `ItemDef` gains `perk` (KartPerk) and `perkValue`. Bodies are `body_*` items; paints keep the `kart_*` ids.
+  - `PlayerProfile` v4 gains `EquippedPaintId`, with the migration from the addendum.
+  - Tests: v3 → v4 migration (owned and equipped). Starters are owned. `PerkRules` reads the perk off the equipped body item.
+- **Task 6:**
+  - Shop tabs become KARTS · TRAILS · BOOSTS. The KARTS preview gets two swatch rows (paints, drivers). New prefab `Button_Swatch`.
+  - The action button acts on the last tapped item: body, paint or driver.
+  - `KartAppearance`'s `KartLookData` gains `Body`.
