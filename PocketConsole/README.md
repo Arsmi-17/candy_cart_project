@@ -6,7 +6,7 @@ The Unity side is on the Boot scene's GameHub object. `PocketConsoleController` 
 
 ## Party flow
 
-1. **Lobby.** P1 is the host and taps **START**. With one player the phone shows a "Playing solo" popup, then starts the existing solo game (it plays on the computer's save). With two or more, START opens the garage.
+1. **Lobby.** P1 is the host and taps **START**. With one player the phone shows a "Playing solo" popup: **START SOLO** starts the existing solo game (it plays on the computer's save) and **WAIT FOR FRIENDS** closes the popup. With two or more, START opens the garage.
 2. **Garage.** Each player browses karts and taps **READY!**. The race starts when everyone is ready. If fewer than two players remain, the party returns to the lobby.
 3. **Race.** A 3-2-1 countdown, then the split screen. Every kart sees the same gate row; a wrong gate puts that kart out. The last kart standing wins; if the last ones go out on the same row it is a draw.
 4. **Out.** That player's phone shows their own result (place, gates, coins, XP) and **SHOP**.
@@ -40,8 +40,9 @@ Every screen except `left` has a leave button with a confirm popup. It sends `le
 - **Unreadable save:** the game falls back to `candykart.profile.bak`. If neither can be read, it writes nothing.
 - **When rewards are written:** when a player is out, presses LEAVE while racing, or the round ends. A phone that drops without LEAVE while still racing gets no reward for that race, because the SDK renumbers or deletes its seat save before the leave event reaches the game.
 - **Guests** see their rewards, but their save is not kept.
+- **"Saved" on the phone** means the reward is on the player's profile. While a reward is still held (the save has not arrived or cannot be read), the phone shows "SAVING…" instead.
 - **Reward rule** (a proposal, not yet confirmed; `PartyRewards` in `PartyRules.cs`): coins = gates × 2, XP = max(5, gates × 3), each plus a place bonus of 30 / 15 / 5 for 1st / 2nd / 3rd.
-- **Karts:** Candy Classic, Sky Scooter and Berry Buggy are free in Party. Mochi Pod and Licorice Luxe need to be owned on the player's own profile. The Party shop sells karts only, paid with the player's own coins, and the catalog's unlock levels apply (the phone does not show a level lock yet: a buy below the level does nothing).
+- **Karts:** Candy Classic, Sky Scooter and Berry Buggy are free in Party. Mochi Pod and Licorice Luxe need to be owned on the player's own profile. The Party shop sells karts only, paid with the player's own coins, and the catalog's unlock levels apply: below a kart's level the phone shows a grey "LV n" lock instead of a price, and the game refuses the buy too.
 - **Names** come from the join or reconnect JSON: `displayName`, then `username`, cut to 12 characters. Without either, the player shows as P1–P4. **The platform still has to add these fields** to `player_joined` / `player_reconnected`.
 - **Seat (helmet) colours** are P1 `#FF4D4D`, P2 `#FFA233`, P3 `#FFD633`, P4 `#5AD469`. Keep them equal in `PartyRules.cs` (`SeatColors`), `controller/controller.js` (`SEAT_COLORS`) and `Tools/pocket/render_heroes.py` (`SEATS`). The kart keeps the player's own paint on the big screen.
 
@@ -78,8 +79,8 @@ These need real phones and the `arsmi-games-platform` tools, and have not been r
 **1. Editor run with `pocket:dev` and 3 phones** (setup above)
 
 1. Note the coin count on the computer's main menu.
-2. Play the whole flow: lobby, garage, race, results. In the garage, try READY on a kart you don't own (Mochi Pod or Licorice Luxe); it must be refused.
-3. Let one player go out, open SHOP and buy a kart. This needs a profile with enough coins and the kart's unlock level.
+2. Play the whole flow: lobby, garage, race, results. In the garage, browse to a kart you don't own (Mochi Pod or Licorice Luxe): it shows LOCKED and a disabled **PICK ANOTHER KART** button instead of READY.
+3. Let one player go out, open SHOP and buy a kart. This needs a profile with enough coins and the kart's unlock level; below the level the kart shows "LV n" and cannot be tapped.
 4. Play a second time. Press LEAVE on one phone while its kart is still racing, then use PLAY AGAIN and HOME from the host's results screen.
 5. Watch the Unity Console: the `PocketSetString` logs must name the right seat numbers.
 6. Check that the computer's coin count has not changed (`SaveSystem.Profile.Coins`).
