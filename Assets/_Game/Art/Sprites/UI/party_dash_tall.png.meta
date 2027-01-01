@@ -1,0 +1,2574 @@
+fileFormatVersion: 2
+guid: eb4d6d2826885b04aba7d7c094604ce8
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7579647172715554589
+    second: party_dash_tall_0
+  - first:
+      213: -156282303299892927
+    second: party_dash_tall_1
+  - first:
+      213: -3745507968552287699
+    second: party_dash_tall_2
+  - first:
+      213: 8499533507891511208
+    second: party_dash_tall_3
+  - first:
+      213: -191486088728626140
+    second: party_dash_tall_4
+  - first:
+      213: 847741678433164330
+    second: party_dash_tall_5
+  - first:
+      213: -8394176466510511753
+    second: party_dash_tall_6
+  - first:
+      213: 5905321096814958502
+    second: party_dash_tall_7
+  - first:
+      213: 985226814234745320
+    second: party_dash_tall_8
+  - first:
+      213: -6348050894595084494
+    second: party_dash_tall_9
+  - first:
+      213: -7181278411546544742
+    second: party_dash_tall_10
+  - first:
+      213: -3456987426096521371
+    second: party_dash_tall_11
+  - first:
+      213: -1079274000079730754
+    second: party_dash_tall_12
+  - first:
+      213: 1860740021897104716
+    second: party_dash_tall_13
+  - first:
+      213: 8832687645901703359
+    second: party_dash_tall_14
+  - first:
+      213: -3036862001535043216
+    second: party_dash_tall_15
+  - first:
+      213: 5386930598368388714
+    second: party_dash_tall_16
+  - first:
+      213: -16268606768971951
+    second: party_dash_tall_17
+  - first:
+      213: 2214838199452043582
+    second: party_dash_tall_18
+  - first:
+      213: 897419609141585422
+    second: party_dash_tall_19
+  - first:
+      213: 3043552784691266949
+    second: party_dash_tall_20
+  - first:
+      213: 7655601807937804675
+    second: party_dash_tall_21
+  - first:
+      213: -4003701608264528383
+    second: party_dash_tall_22
+  - first:
+      213: 2593093010852808413
+    second: party_dash_tall_23
+  - first:
+      213: -8279510519531068503
+    second: party_dash_tall_24
+  - first:
+      213: -8911950807482978078
+    second: party_dash_tall_25
+  - first:
+      213: -7218578043396076469
+    second: party_dash_tall_26
+  - first:
+      213: 8987120059533714422
+    second: party_dash_tall_27
+  - first:
+      213: -1982830005806486114
+    second: party_dash_tall_28
+  - first:
+      213: 454943753151460584
+    second: party_dash_tall_29
+  - first:
+      213: 5730400276847694592
+    second: party_dash_tall_30
+  - first:
+      213: 1587255169982184880
+    second: party_dash_tall_31
+  - first:
+      213: 6405248620696673246
+    second: party_dash_tall_32
+  - first:
+      213: 189283498683831823
+    second: party_dash_tall_33
+  - first:
+      213: 7388020628509394976
+    second: party_dash_tall_34
+  - first:
+      213: -7856308761125883595
+    second: party_dash_tall_35
+  - first:
+      213: 7830447856463272257
+    second: party_dash_tall_36
+  - first:
+      213: 3399900810250805122
+    second: party_dash_tall_37
+  - first:
+      213: 2837959652015593112
+    second: party_dash_tall_38
+  - first:
+      213: -3166065772302557769
+    second: party_dash_tall_39
+  - first:
+      213: -41337471011183222
+    second: party_dash_tall_40
+  - first:
+      213: -4538656130537955723
+    second: party_dash_tall_41
+  - first:
+      213: -905933883703218774
+    second: party_dash_tall_42
+  - first:
+      213: -4334454083711190129
+    second: party_dash_tall_43
+  - first:
+      213: -1189406402696071307
+    second: party_dash_tall_44
+  - first:
+      213: -1607541094218065352
+    second: party_dash_tall_45
+  - first:
+      213: -3495093173489280295
+    second: party_dash_tall_46
+  - first:
+      213: 1504773922206635809
+    second: party_dash_tall_47
+  - first:
+      213: 1849002818561967829
+    second: party_dash_tall_48
+  - first:
+      213: 514642601113549583
+    second: party_dash_tall_49
+  - first:
+      213: -3381194462316593373
+    second: party_dash_tall_50
+  - first:
+      213: -1641058859569989925
+    second: party_dash_tall_51
+  - first:
+      213: 2822550428148022207
+    second: party_dash_tall_52
+  - first:
+      213: -3625698004112489921
+    second: party_dash_tall_53
+  - first:
+      213: 7241505960775863849
+    second: party_dash_tall_54
+  - first:
+      213: -8158681156114108918
+    second: party_dash_tall_55
+  - first:
+      213: 6692396138453779032
+    second: party_dash_tall_56
+  - first:
+      213: -1700160270337648543
+    second: party_dash_tall_57
+  - first:
+      213: -4027576189838832689
+    second: party_dash_tall_58
+  - first:
+      213: -4871317389563302900
+    second: party_dash_tall_59
+  - first:
+      213: -2799810043409747985
+    second: party_dash_tall_60
+  - first:
+      213: 7049636636440030113
+    second: party_dash_tall_61
+  - first:
+      213: 4060518664666604404
+    second: party_dash_tall_62
+  - first:
+      213: 7593531045341833626
+    second: party_dash_tall_63
+  - first:
+      213: 3694578637782002604
+    second: party_dash_tall_64
+  - first:
+      213: 6607510030295681633
+    second: party_dash_tall_65
+  - first:
+      213: -7566660968302263687
+    second: party_dash_tall_66
+  - first:
+      213: -6184995723303396136
+    second: party_dash_tall_67
+  - first:
+      213: -22646670616379049
+    second: party_dash_tall_68
+  - first:
+      213: 7225077595290882413
+    second: party_dash_tall_69
+  - first:
+      213: 8337463697954793829
+    second: party_dash_tall_70
+  - first:
+      213: 6891716708765203452
+    second: party_dash_tall_71
+  - first:
+      213: -5958202207457588693
+    second: party_dash_tall_72
+  - first:
+      213: 5810474320841853208
+    second: party_dash_tall_73
+  - first:
+      213: -866497518609408892
+    second: party_dash_tall_74
+  - first:
+      213: -8489600943314539566
+    second: party_dash_tall_75
+  - first:
+      213: 5274676499791900917
+    second: party_dash_tall_76
+  - first:
+      213: 4254359273474851859
+    second: party_dash_tall_77
+  - first:
+      213: 4106309618681154355
+    second: party_dash_tall_78
+  - first:
+      213: -2481679135985130330
+    second: party_dash_tall_79
+  - first:
+      213: -166819064721741569
+    second: party_dash_tall_80
+  - first:
+      213: 1315251999795441829
+    second: party_dash_tall_81
+  - first:
+      213: 1068457939621665449
+    second: party_dash_tall_82
+  - first:
+      213: -6423222295310628325
+    second: party_dash_tall_83
+  - first:
+      213: 1447740373686305234
+    second: party_dash_tall_84
+  - first:
+      213: -5331231574431503141
+    second: party_dash_tall_85
+  - first:
+      213: -142784322322123985
+    second: party_dash_tall_86
+  - first:
+      213: -3686124522090815521
+    second: party_dash_tall_87
+  - first:
+      213: 5759639702439467051
+    second: party_dash_tall_88
+  - first:
+      213: -6517721500054591838
+    second: party_dash_tall_89
+  - first:
+      213: 599356615385415070
+    second: party_dash_tall_90
+  - first:
+      213: 7473046705506778200
+    second: party_dash_tall_91
+  - first:
+      213: -8603284947558026149
+    second: party_dash_tall_92
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: party_dash_tall_0
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 849
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e8de7b1e0fafc690800000000000000
+      internalID: -7579647172715554589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_1
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 865
+        width: 27
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 149412bb216c4ddf0800000000000000
+      internalID: -156282303299892927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_2
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 866
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d22cb0fd858450cc0800000000000000
+      internalID: -3745507968552287699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_3
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 866
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8af376661b864f570800000000000000
+      internalID: 8499533507891511208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_4
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42cb6e5ba64b75df0800000000000000
+      internalID: -191486088728626140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_5
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2c5d44a098c3cb00800000000000000
+      internalID: 847741678433164330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_6
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77182bb5af4e18b80800000000000000
+      internalID: -8394176466510511753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_7
+      rect:
+        serializedVersion: 2
+        x: 211
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a79644ff3ae3f150800000000000000
+      internalID: 5905321096814958502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_8
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 866
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e9d6ad419a3cad00800000000000000
+      internalID: 985226814234745320
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_9
+      rect:
+        serializedVersion: 2
+        x: 270
+        y: 866
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23f2f83485137e7a0800000000000000
+      internalID: -6348050894595084494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_10
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 866
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a95369e2559f65c90800000000000000
+      internalID: -7181278411546544742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_11
+      rect:
+        serializedVersion: 2
+        x: 330
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56f568a70405600d0800000000000000
+      internalID: -3456987426096521371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_12
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb7cee1e306a501f0800000000000000
+      internalID: -1079274000079730754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_13
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4d8788f03da2d910800000000000000
+      internalID: 1860740021897104716
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_14
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 866
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb8c3f9cd92049a70800000000000000
+      internalID: 8832687645901703359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_15
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 866
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0793f9e7916ead5d0800000000000000
+      internalID: -3036862001535043216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_16
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 866
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a662e6986d832ca40800000000000000
+      internalID: 5386930598368388714
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_17
+      rect:
+        serializedVersion: 2
+        x: 509
+        y: 865
+        width: 27
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15f7b80d9c336cff0800000000000000
+      internalID: -16268606768971951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_18
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 849
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e390e419b9facbe10800000000000000
+      internalID: 2214838199452043582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_19
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 822
+        width: 15
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e06aa593166447c00800000000000000
+      internalID: 897419609141585422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_20
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 822
+        width: 15
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5858caad12fdc3a20800000000000000
+      internalID: 3043552784691266949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_21
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 792
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38998ff78492e3a60800000000000000
+      internalID: 7655601807937804675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_22
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 792
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10e8bbc899eff68c0800000000000000
+      internalID: -4003701608264528383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_23
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 762
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd60e65ca548cf320800000000000000
+      internalID: 2593093010852808413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_24
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 762
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a3ad399c05491d80800000000000000
+      internalID: -8279510519531068503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_25
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 732
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e0b83845f3625480800000000000000
+      internalID: -8911950807482978078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_26
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 732
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4c41f3e38572db90800000000000000
+      internalID: -7218578043396076469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_27
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 702
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f36b4e041aa8bc70800000000000000
+      internalID: 8987120059533714422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_28
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 702
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9d2bed7d929b74e0800000000000000
+      internalID: -1982830005806486114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_29
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 672
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e4306fdee8405600800000000000000
+      internalID: 454943753151460584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_30
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 672
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0039e4ad0b8768f40800000000000000
+      internalID: 5730400276847694592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_31
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 643
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bdb0beda20170610800000000000000
+      internalID: 1587255169982184880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_32
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 643
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edb9fae1fa304e850800000000000000
+      internalID: 6405248620696673246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_33
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 613
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0694e4d65870a200800000000000000
+      internalID: 189283498683831823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_34
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 613
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0288f834e95878660800000000000000
+      internalID: 7388020628509394976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_35
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 583
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5317d476ec8c8f290800000000000000
+      internalID: -7856308761125883595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_36
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 583
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14956b486d65bac60800000000000000
+      internalID: 7830447856463272257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_37
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 553
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28fdf8206cfde2f20800000000000000
+      internalID: 3399900810250805122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_38
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 553
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 896d7417445726720800000000000000
+      internalID: 2837959652015593112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_39
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 523
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7bd126264ffdf04d0800000000000000
+      internalID: -3166065772302557769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_40
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 523
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8527740ac32d6ff0800000000000000
+      internalID: -41337471011183222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_41
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 493
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57ed2adcb447301c0800000000000000
+      internalID: -4538656130537955723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_42
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 493
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aad21efbee97d63f0800000000000000
+      internalID: -905933883703218774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_43
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 464
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8b372dc9fce8d3c0800000000000000
+      internalID: -4334454083711190129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_44
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 464
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 577b9b1bd216e7fe0800000000000000
+      internalID: -1189406402696071307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_45
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 434
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83a1a4554edd0b9e0800000000000000
+      internalID: -1607541094218065352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_46
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 434
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9da5749c64fee7fc0800000000000000
+      internalID: -3495093173489280295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_47
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 404
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 127d56cd8e702e410800000000000000
+      internalID: 1504773922206635809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_48
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 404
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d6051d544af8a910800000000000000
+      internalID: 1849002818561967829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_49
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 374
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0bf7a118b0642700800000000000000
+      internalID: 514642601113549583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_50
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 374
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32ff9150d859311d0800000000000000
+      internalID: -3381194462316593373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_51
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 344
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd6b2d379a9c939e0800000000000000
+      internalID: -1641058859569989925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_52
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 344
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbbb36ee8a6bb2720800000000000000
+      internalID: 2822550428148022207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_53
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 314
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f32480200eeeeadc0800000000000000
+      internalID: -3625698004112489921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_54
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 314
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92e4beedd4ffe7460800000000000000
+      internalID: 7241505960775863849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_55
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 285
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0e252e07ba86ce80800000000000000
+      internalID: -8158681156114108918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_56
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 285
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 852cbb084da20ec50800000000000000
+      internalID: 6692396138453779032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_57
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 255
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 168da41fd31d768e0800000000000000
+      internalID: -1700160270337648543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_58
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 255
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcbc5da5bcc2b18c0800000000000000
+      internalID: -4027576189838832689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_59
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 225
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0c65eeb4aa956cb0800000000000000
+      internalID: -4871317389563302900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_60
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 225
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fefadfb79931529d0800000000000000
+      internalID: -2799810043409747985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_61
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 195
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ab66969b2755d160800000000000000
+      internalID: 7049636636440030113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_62
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 195
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 473eb43463cd95830800000000000000
+      internalID: 4060518664666604404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_63
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 165
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a992084e044a16960800000000000000
+      internalID: 7593531045341833626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_64
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 165
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cab2eb342b7c54330800000000000000
+      internalID: 3694578637782002604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_65
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 135
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16aca9d4d5792bb50800000000000000
+      internalID: 6607510030295681633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_66
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 135
+        width: 14
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 972c78070f1ddf690800000000000000
+      internalID: -7566660968302263687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_67
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 106
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dcd03fb82b7a2aa0800000000000000
+      internalID: -6184995723303396136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_68
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 106
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 751c09a19fa8faff0800000000000000
+      internalID: -22646670616379049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_69
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 76
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6152f5fac1a44460800000000000000
+      internalID: 7225077595290882413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_70
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 76
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5696f4c3f0f94b370800000000000000
+      internalID: 8337463697954793829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_71
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 46
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfbf29e25db44af50800000000000000
+      internalID: 6891716708765203452
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_72
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 46
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2aca8409a6305da0800000000000000
+      internalID: -5958202207457588693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_73
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 17
+        width: 21
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 819ce4e0c93f2a050800000000000000
+      internalID: 5810474320841853208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_74
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 0
+        width: 26
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48c5784091599f3f0800000000000000
+      internalID: -866497518609408892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_75
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 0
+        width: 26
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2db6ae00ce0ee2a80800000000000000
+      internalID: -8489600943314539566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_76
+      rect:
+        serializedVersion: 2
+        x: 547
+        y: 17
+        width: 21
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f07233845a633940800000000000000
+      internalID: 5274676499791900917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_77
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3148b5af7358a0b30800000000000000
+      internalID: 4254359273474851859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_78
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33b824f87da8cf830800000000000000
+      internalID: 4106309618681154355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_79
+      rect:
+        serializedVersion: 2
+        x: 106
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a4ab1d69fd4f8dd0800000000000000
+      internalID: -2481679135985130330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_80
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff86f79c1f65fadf0800000000000000
+      internalID: -166819064721741569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_81
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a0fdeda9b6b04210800000000000000
+      internalID: 1315251999795441829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_82
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9aa589cc5dce3de00800000000000000
+      internalID: 1068457939621665449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_83
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1a04a6aa512cd6a0800000000000000
+      internalID: -6423222295310628325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_84
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d1409c0338671410800000000000000
+      internalID: 1447740373686305234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_85
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdce9ae0129a306b0800000000000000
+      internalID: -5331231574431503141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_86
+      rect:
+        serializedVersion: 2
+        x: 315
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f23be745a6ab40ef0800000000000000
+      internalID: -142784322322123985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_87
+      rect:
+        serializedVersion: 2
+        x: 345
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdf9beee64148dcc0800000000000000
+      internalID: -3686124522090815521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_88
+      rect:
+        serializedVersion: 2
+        x: 375
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2814222bc95eef40800000000000000
+      internalID: 5759639702439467051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_89
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 0
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a6e15cf3d66c85a0800000000000000
+      internalID: -6517721500054591838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_90
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9df3d98aa7515800800000000000000
+      internalID: 599356615385415070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_91
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85c72af726895b760800000000000000
+      internalID: 7473046705506778200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: party_dash_tall_92
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b54b65f1cedfa9880800000000000000
+      internalID: -8603284947558026149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      party_dash_tall_0: -7579647172715554589
+      party_dash_tall_1: -156282303299892927
+      party_dash_tall_10: -7181278411546544742
+      party_dash_tall_11: -3456987426096521371
+      party_dash_tall_12: -1079274000079730754
+      party_dash_tall_13: 1860740021897104716
+      party_dash_tall_14: 8832687645901703359
+      party_dash_tall_15: -3036862001535043216
+      party_dash_tall_16: 5386930598368388714
+      party_dash_tall_17: -16268606768971951
+      party_dash_tall_18: 2214838199452043582
+      party_dash_tall_19: 897419609141585422
+      party_dash_tall_2: -3745507968552287699
+      party_dash_tall_20: 3043552784691266949
+      party_dash_tall_21: 7655601807937804675
+      party_dash_tall_22: -4003701608264528383
+      party_dash_tall_23: 2593093010852808413
+      party_dash_tall_24: -8279510519531068503
+      party_dash_tall_25: -8911950807482978078
+      party_dash_tall_26: -7218578043396076469
+      party_dash_tall_27: 8987120059533714422
+      party_dash_tall_28: -1982830005806486114
+      party_dash_tall_29: 454943753151460584
+      party_dash_tall_3: 8499533507891511208
+      party_dash_tall_30: 5730400276847694592
+      party_dash_tall_31: 1587255169982184880
+      party_dash_tall_32: 6405248620696673246
+      party_dash_tall_33: 189283498683831823
+      party_dash_tall_34: 7388020628509394976
+      party_dash_tall_35: -7856308761125883595
+      party_dash_tall_36: 7830447856463272257
+      party_dash_tall_37: 3399900810250805122
+      party_dash_tall_38: 2837959652015593112
+      party_dash_tall_39: -3166065772302557769
+      party_dash_tall_4: -191486088728626140
+      party_dash_tall_40: -41337471011183222
+      party_dash_tall_41: -4538656130537955723
+      party_dash_tall_42: -905933883703218774
+      party_dash_tall_43: -4334454083711190129
+      party_dash_tall_44: -1189406402696071307
+      party_dash_tall_45: -1607541094218065352
+      party_dash_tall_46: -3495093173489280295
+      party_dash_tall_47: 1504773922206635809
+      party_dash_tall_48: 1849002818561967829
+      party_dash_tall_49: 514642601113549583
+      party_dash_tall_5: 847741678433164330
+      party_dash_tall_50: -3381194462316593373
+      party_dash_tall_51: -1641058859569989925
+      party_dash_tall_52: 2822550428148022207
+      party_dash_tall_53: -3625698004112489921
+      party_dash_tall_54: 7241505960775863849
+      party_dash_tall_55: -8158681156114108918
+      party_dash_tall_56: 6692396138453779032
+      party_dash_tall_57: -1700160270337648543
+      party_dash_tall_58: -4027576189838832689
+      party_dash_tall_59: -4871317389563302900
+      party_dash_tall_6: -8394176466510511753
+      party_dash_tall_60: -2799810043409747985
+      party_dash_tall_61: 7049636636440030113
+      party_dash_tall_62: 4060518664666604404
+      party_dash_tall_63: 7593531045341833626
+      party_dash_tall_64: 3694578637782002604
+      party_dash_tall_65: 6607510030295681633
+      party_dash_tall_66: -7566660968302263687
+      party_dash_tall_67: -6184995723303396136
+      party_dash_tall_68: -22646670616379049
+      party_dash_tall_69: 7225077595290882413
+      party_dash_tall_7: 5905321096814958502
+      party_dash_tall_70: 8337463697954793829
+      party_dash_tall_71: 6891716708765203452
+      party_dash_tall_72: -5958202207457588693
+      party_dash_tall_73: 5810474320841853208
+      party_dash_tall_74: -866497518609408892
+      party_dash_tall_75: -8489600943314539566
+      party_dash_tall_76: 5274676499791900917
+      party_dash_tall_77: 4254359273474851859
+      party_dash_tall_78: 4106309618681154355
+      party_dash_tall_79: -2481679135985130330
+      party_dash_tall_8: 985226814234745320
+      party_dash_tall_80: -166819064721741569
+      party_dash_tall_81: 1315251999795441829
+      party_dash_tall_82: 1068457939621665449
+      party_dash_tall_83: -6423222295310628325
+      party_dash_tall_84: 1447740373686305234
+      party_dash_tall_85: -5331231574431503141
+      party_dash_tall_86: -142784322322123985
+      party_dash_tall_87: -3686124522090815521
+      party_dash_tall_88: 5759639702439467051
+      party_dash_tall_89: -6517721500054591838
+      party_dash_tall_9: -6348050894595084494
+      party_dash_tall_90: 599356615385415070
+      party_dash_tall_91: 7473046705506778200
+      party_dash_tall_92: -8603284947558026149
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using CandyKart.Daily;
 using CandyKart.Data;
 using CandyKart.Gameplay;
 using CandyKart.UI;
@@ -22,7 +23,7 @@ namespace CandyKart.EditorTools
     /// Candy Kart > Rebuild UI Kit + Screens, or in batchmode
     /// -executeMethod CandyKart.EditorTools.UIKitBuilder.RunBatch.
     /// </summary>
-    public static class UIKitBuilder
+    public static partial class UIKitBuilder
     {
         private const string Root = "Assets/_Game";
         private const string PrefabDir = Root + "/Prefabs/UI";
@@ -84,6 +85,7 @@ namespace CandyKart.EditorTools
             FixImport("UI/ui_dotted_paper", Vector4.zero, true, true);
             FixImport("World/dash_pattern", Vector4.zero, true, true, 64f);
             // The hero layers (Kart/Hero) are imported by KartFxBuilder, which also builds KartBodySet.
+            // icon_clock and icon_zen are imported by ModeBuilder, whose mode assets reference them.
             foreach (string icon in new[] { "icon_lock", "icon_check", "icon_boost" })
                 FixImport("Icons/" + icon, Vector4.zero, false, true);   // Tools/make_shop_icons.py
             foreach (string f in Directory.GetFiles(Root + "/Art/Sprites/UI", "logo_*.png"))
@@ -122,6 +124,7 @@ namespace CandyKart.EditorTools
             MatShadowLarge = FontMaterial("LilitaOne SDF - Ink Shadow Large", m => Underlay(m, 0.27f, -0.36f));
 
             if (!AssetDatabase.IsValidFolder(PrefabDir)) AssetDatabase.CreateFolder(Root + "/Prefabs", "UI");
+            PrepareParty();
         }
 
         private static void Underlay(Material m, float x, float y)
@@ -1070,8 +1073,8 @@ namespace CandyKart.EditorTools
             MainMenuScreen menu = BuildMainMenu(safe);
             HudScreen hud = BuildHud(safe);
             ShopScreen shop = BuildShop(safe);
-            StubScreen modes = BuildStub(safe, "Screen Modes", "MODES", "Zen, Time Attack and the\nDaily Challenge are on their way.");
-            StubScreen missions = BuildStub(safe, "Screen Missions", "DAILY", "Daily missions and the streak\ncalendar are on their way.");
+            ModesScreen modes = BuildModes(safe);
+            DailyScreen missions = BuildDaily(safe);
             StubScreen ranks = BuildStub(safe, "Screen Leaderboard", "RANKS", "Your best runs will be\nranked here.");
             PauseScreen pause = BuildPause(safe, hud);
             ReviveScreen revive = BuildRevive(safe);
@@ -1088,6 +1091,9 @@ namespace CandyKart.EditorTools
             Set(uiRoot, "missions", missions);
             Set(uiRoot, "leaderboard", ranks);
             Set(uiRoot, "zoneBanner", banner);
+
+            // The Pocket Console Party big screen, on its own canvas above this one.
+            BuildPartyCanvas();
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
@@ -1208,6 +1214,14 @@ namespace CandyKart.EditorTools
             RectTransform daily = Tile(tiles, "Daily", "DAILY", "icon_daily", T.Bubblegum, S.tiltMenuTiles.z);
             RectTransform badge = daily.Find("Badge") as RectTransform;
             Place(badge, At(1, 1, 8, 10, 22, 22, px: 1f, py: 1f), At(1, 1, 8, 12, 28, 28, px: 1f, py: 1f));
+            RectTransform modesBadge = modes.Find("Badge") as RectTransform;
+            Place(modesBadge, At(1, 1, 8, 10, 22, 22, px: 1f, py: 1f), At(1, 1, 8, 12, 28, 28, px: 1f, py: 1f));
+
+            // The mode PLAY starts, on a tag pinned to the button's top edge.
+            RectTransform modeTag = Use("Chip_Pill", play, "Mode Tag");
+            ConfigurePill(modeTag, T.Lilac, null, White, "CLASSIC");
+            Part<TMP_Text>(modeTag, "Content/Row/Label").color = White;
+            Place(modeTag, At(0.5f, 1, 0, 4, 150, 30, -3f), At(0.5f, 1, 0, 6, 170, 32, -3f));
 
             RectTransform hint = KeyHint(root, "Steer Hint", 300f, 44f, new[] { "A", "D", "or", "<", ">", "TO STEER" });
             Place(hint, Off(At(0, 1, 70, -586, 300, 44, px: 0f)), At(0, 1, 70, -608, 300, 44, px: 0f));
@@ -1226,6 +1240,11 @@ namespace CandyKart.EditorTools
             Set(screen, "soundButton", sound.GetComponent<Button>());
             Set(screen, "mutedSlash", slash);
             Set(screen, "dailyBadge", badge.gameObject);
+            MissionTracker tracker = Object.FindFirstObjectByType<MissionTracker>(FindObjectsInactive.Include);
+            if (tracker == null) throw new System.Exception("[uikit] no MissionTracker in Game.unity: run DailyBuilder first");
+            Set(screen, "missionTracker", tracker);
+            Set(screen, "modesBadge", modesBadge.gameObject);
+            Set(screen, "playModeLabel", Part<TMP_Text>(modeTag, "Content/Row/Label"));
             return screen;
         }
 
@@ -1492,6 +1511,28 @@ namespace CandyKart.EditorTools
             Set(screen, "lieHint", lieTip.gameObject);
             Set(screen, "scoreLabel", Part<TMP_Text>(score, "Content/Value"));
             Set(screen, "scoreBadge", score);
+            Set(screen, "scoreCaption", Part<TMP_Text>(score, "Content/Caption"));
+
+            // Time Attack's clock, under the score bubble.
+            RectTransform timer = Use("Chip_Pill", root, "Timer");
+            ConfigurePill(timer, T.Aqua, Spr("Icons/icon_clock"), White, "1:00");
+            Part<TMP_Text>(timer, "Content/Row/Label").color = White;
+            Place(timer, At(1, 1, -18, -(20 + S.scoreBubbleSize.x + 26), 92, 36, 2f, px: 1f),
+                At(1, 1, -40, -(26 + S.scoreBubbleSize.y + 30), 104, 40, 2f, px: 1f));
+            Responsive(Part<TMP_Text>(timer, "Content/Row/Label"), new Vector2(20, 22));
+            timer.gameObject.SetActive(false);
+            RectTransform timePopRoot = UI("Time Pop", root);
+            Point(timePopRoot, new Vector2(1, 1), new Vector2(-70, -150), new Vector2(100, 44));
+            TextMeshProUGUI timePopLabel = Label("Label", timePopRoot, "+1", 30f, White, MatOutline);
+            Stretch(timePopLabel.rectTransform);
+            var timePopper = timePopRoot.gameObject.AddComponent<ScorePopLabel>();
+            Set(timePopper, "label", timePopLabel);
+            Set(timePopper, "rect", timePopRoot);
+            Set(screen, "timerChip", timer.gameObject);
+            Set(screen, "timerLabel", Part<TMP_Text>(timer, "Content/Row/Label"));
+            Set(screen, "timerFace", Part<Image>(timer, "Content/Face"));
+            Set(screen, "timerColour", T.Aqua);
+            Set(screen, "timePop", timePopper);
             Set(screen, "coinsLabel", Part<TMP_Text>(coins, "Content/Row/Label"));
             Set(screen, "streakChip", streak.gameObject);
             Set(screen, "streakLabel", Part<TMP_Text>(streak, "Content/Row/Label"));
@@ -1689,6 +1730,113 @@ namespace CandyKart.EditorTools
             return screen;
         }
 
+        // --- Modes (M3) ------------------------------------------------------------------------------
+        private static ModesScreen BuildModes(Transform safe)
+        {
+            RectTransform root = NewScreen(safe, "Screen Modes", out ModesScreen screen);
+            Use("Panel_Paper", root, "Paper");
+
+            RectTransform back = Use("Button_IconRound", root, "Back");
+            Face(back, T.Bubblegum);
+            SetIcon(back, "icon_chevron_left", null, 24);
+            Place(back, TL(18, 24, S.iconRoundSize.x, S.iconRoundSize.x), TL(40, 26, S.iconRoundSize.y, S.iconRoundSize.y));
+
+            RectTransform title = Use("Panel_Ribbon", root, "Title");
+            Text(title, "Content/Label", "MODES");
+            Face(title, T.Lilac);
+            Place(title, At(0.5f, 1, 0, -48, 190, 50, S.tiltRibbon), At(0.5f, 1, 0, -52, 230, 54, S.tiltRibbon));
+
+            RectTransform coins = Use("Chip_Coin", root, "Coins");
+            Place(coins, At(1, 1, -18, -50, 100, S.hudChipHeight.x, S.tiltCoin, px: 1f),
+                At(1, 1, -40, -56, 110, S.hudChipHeight.y, S.tiltCoin, px: 1f));
+            Responsive(Part<TMP_Text>(coins, "Content/Row/Label"), S.hudChipFont);
+
+            // Four cards: a column in portrait, a 2 x 2 grid in landscape.
+            const int count = 4;
+            var cards = new Object[count];
+            float[] tilts = { -1f, 1f, -0.5f, 0.8f };
+            for (int i = 0; i < count; i++)
+            {
+                float top = 104 + i * 164;
+                int col = i % 2, row = i / 2;
+                RectTransform card = Use("Panel_Card", root, "Card " + i);
+                Place(card, Band(1, 1, 22, -(top + 150), 22, top, tilts[i]),
+                    At(0.5f, 1, col == 0 ? -282 : 282, -(130 + row * 226 + 100), 540, 200, tilts[i]));
+                cards[i] = ModeCard(card);
+            }
+
+            Set(screen, "coinsLabel", Part<TMP_Text>(coins, "Content/Row/Label"));
+            Set(screen, "backButton", back.GetComponent<Button>());
+            Set(screen, "cards", cards);
+            return screen;
+        }
+
+        private static ModeCardView ModeCard(RectTransform card)
+        {
+            Image face = Part<Image>(card, "Content/Face");
+            face.raycastTarget = true;
+            var button = card.gameObject.AddComponent<Button>();
+            button.targetGraphic = face;
+            button.transition = Selectable.Transition.None;
+            var group = card.gameObject.AddComponent<CanvasGroup>();
+
+            // Selected: an ink ring round the card.
+            Image ring = Shape("Selected", Part<RectTransform>(card, "Content"), Ink, S.radiusModal, 6f, RingSprite);
+            Stretch(ring.rectTransform, -6, -6, -6, -6);
+            ring.transform.SetAsFirstSibling();
+
+            RectTransform discRt = UI("Disc", card);
+            Place(discRt, At(0, 0.5f, 62, 0, 84, 84), At(0, 0.5f, 84, 0, 112, 112));
+            Image disc = Shape("Face", discRt, T.CandyPink, -1, 0f);
+            Image icon = Img(Point(UI("Icon", discRt), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46)),
+                Spr("Icons/icon_play"), White);
+            icon.preserveAspect = true;
+            Stretch(icon.rectTransform, 19, 19, 19, 19);
+
+            TextMeshProUGUI name = Label("Title", card, "CLASSIC", 26f, Ink);
+            name.alignment = TextAlignmentOptions.Left;
+            name.enableAutoSizing = true;
+            name.fontSizeMin = 16f;
+            name.fontSizeMax = 26f;
+            Place(name.rectTransform, Band(0.5f, 0.5f, 118, 14, 18, -46), Band(0.5f, 0.5f, 160, 26, 24, -66));
+            Responsive(name, new Vector2(26, 32));
+
+            TextMeshProUGUI rules = Label("Rules", card, "One wrong gate ends the run.", 15f,
+                new Color(Ink.r, Ink.g, Ink.b, 0.8f));
+            rules.alignment = TextAlignmentOptions.Left;
+            rules.textWrappingMode = TextWrappingModes.Normal;
+            Place(rules.rectTransform, Band(0.5f, 0.5f, 118, -22, 18, -12), Band(0.5f, 0.5f, 160, -22, 24, -24));
+            Responsive(rules, new Vector2(15, 19));
+
+            RectTransform pill = Use("Chip_Pill", card, "Status");
+            ConfigurePill(pill, T.Lemon, Spr("Icons/icon_star"), Ink, "PLAY");
+            Place(pill, At(0, 0.5f, 118, -44, 160, 32, px: 0f), At(0, 0.5f, 160, -60, 200, 38, px: 0f));
+            Responsive(Part<TMP_Text>(pill, "Content/Row/Label"), new Vector2(16, 19));
+
+            RectTransform isNew = Use("Chip_Pill", card, "New");
+            ConfigurePill(isNew, T.Alert, null, White, "NEW");
+            Part<TMP_Text>(isNew, "Content/Row/Label").color = White;
+            Place(isNew, At(1, 1, -12, -4, 66, 30, 8f, px: 1f), At(1, 1, -14, -4, 74, 34, 8f, px: 1f));
+
+            var view = card.gameObject.AddComponent<ModeCardView>();
+            Set(view, "button", button);
+            Set(view, "group", group);
+            Set(view, "disc", disc);
+            Set(view, "icon", icon);
+            Set(view, "titleLabel", name);
+            Set(view, "rulesLabel", rules);
+            Set(view, "pillFace", Part<Image>(pill, "Content/Face"));
+            Set(view, "pillIcon", Part<Image>(pill, "Content/Row/Icon"));
+            Set(view, "pillLabel", Part<TMP_Text>(pill, "Content/Row/Label"));
+            Set(view, "newBadge", isNew.gameObject);
+            Set(view, "selectedRing", ring.gameObject);
+            Set(view, "theme", T);
+            Set(view, "lockIcon", Spr("Icons/icon_lock"));
+            Set(view, "checkIcon", Spr("Icons/icon_check"));
+            Set(view, "starIcon", Spr("Icons/icon_star"));
+            return view;
+        }
+
         private static StubScreen BuildStub(Transform safe, string name, string title, string body)
         {
             RectTransform root = NewScreen(safe, name, out StubScreen screen);
@@ -1774,6 +1922,7 @@ namespace CandyKart.EditorTools
             Set(screen, "resumeButton", resume.GetComponent<Button>());
             Set(screen, "closeButton", close.GetComponent<Button>());
             Set(screen, "homeButton", quit.GetComponent<Button>());
+            Set(screen, "homeLabel", Part<TMP_Text>(quit, "Content/Row/Label"));
             Set(screen, "soundToggle", sound);
             Set(screen, "arrowsToggle", arrows);
             Set(screen, "hud", hud);
@@ -1953,6 +2102,8 @@ namespace CandyKart.EditorTools
             Set(screen, "headlineLabel", Part<TMP_Text>(ribbon, "Content/Label"));
             Set(screen, "scoreLabel", scoreText);
             Set(screen, "bestLabel", Part<TMP_Text>(best, "Content/Row/Label"));
+            Set(screen, "bestChip", best.gameObject);
+            Set(screen, "scoreCaption", caption);
             Set(screen, "coinsLabel", Part<TMP_Text>(coins, "Content/Row/Label"));
             Set(screen, "xpLabel", Part<TMP_Text>(xpChip, "Content/Row/Label"));
             Set(screen, "mistakeRow", mistake.gameObject);

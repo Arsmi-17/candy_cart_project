@@ -38,6 +38,8 @@ namespace CandyKart.EditorTools
             ("trail_hearts", "fx_trail_heart", false),
             ("trail_rainbow", "fx_trail_sprinkle", true),
             ("trail_licorice", "fx_puff", false),
+            ("trail_goldsprinkles", "fx_trail_sprinkle", false),
+            ("trail_heartcomet", "fx_trail_heart", false),
         };
 
         // Upgrade ladder shared by the four timed power-ups: price and the share of the base
@@ -51,6 +53,7 @@ namespace CandyKart.EditorTools
             ImportParticles();
             EnsureCatalog();
             MigrateToBodies();
+            AppendExclusives();
             FillTrailParticles();
             AssetDatabase.SaveAssets();
             WireScene();
@@ -166,6 +169,39 @@ namespace CandyKart.EditorTools
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             Debug.Log("[shop] catalog moved to kart bodies + paints");
+        }
+
+        /// <summary>
+        /// The Day-7 chest's exclusives (Docs/superpowers/specs/2026-12-28-m3-modes-daily-design.md).
+        /// Appended to an existing catalog where missing; never sold for coins. Sugar Star is in Paints().
+        /// </summary>
+        private static ShopCatalog.ItemDef[] Exclusives()
+        {
+            const string only = " Only from the Day-7 calendar chest.";
+            ShopCatalog.ItemDef[] items =
+            {
+                Item("kart_cottoncloud", "COTTON CLOUD", "Soft as spun sugar, cool as the sky." + only, ShopCategory.Paint, 0, 1, "#F4F1FF", "#9AD8FF"),
+                Item("kart_midnightmint", "MIDNIGHT MINT", "Mint under moonlight." + only, ShopCategory.Paint, 0, 1, "#1F2A44", "#43D9AD"),
+                Driver("driver_goldfoil", "GOLD FOIL", "Wrapped like the best chocolate in the box." + only, 0, 1, "#E8B931"),
+                Driver("driver_bubblegum", "BUBBLEGUM POP", "Blows a bubble at every gate." + only, 0, 1, "#FF9ED2"),
+                Driver("driver_starlight", "STARLIGHT", "A helmet full of night sky." + only, 0, 1, "#C9D7FF"),
+                Trail("trail_goldsprinkles", "GOLDEN SPRINKLES", "Sprinkles dipped in gold." + only, 0, 1, "#FFD43B", "#E8B931"),
+                Trail("trail_heartcomet", "HEART COMET", "A comet tail of candy hearts." + only, 0, 1, "#FF4D8D", "#FFD43B"),
+            };
+            foreach (ShopCatalog.ItemDef item in items) item.source = UnlockSource.Calendar;
+            return items;
+        }
+
+        private static void AppendExclusives()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ShopCatalog>(CatalogPath);
+            if (catalog == null) return;
+            ShopCatalog.ItemDef[] missing = Exclusives().Where(e => catalog.Find(e.id) == null).ToArray();
+            Debug.Log($"[shop] calendar exclusives added: {missing.Length}");
+            if (missing.Length == 0) return;
+            catalog.SetContent(catalog.Items.Concat(missing).ToArray(), catalog.Boosts.ToArray());
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
         }
 
         private static ShopCatalog.ItemDef Body(string id, string name, string text, int price, int level,

@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.arsmi.gamehub": {
-      "version": "https://github.com/Arsmi-17/ArsmiGames_SDK.git?path=/Packages/com.arsmi.gamehub",
+      "version": "https://github.com/Arsmi-17/ArsmiGames_SDK.git?path=/Packages/com.arsmi.gamehub#ee17fd5c76ee5bc56b0f34651bb2c48f71c94bd4",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -9,7 +9,7 @@
         "com.unity.modules.audio": "1.0.0",
         "com.unity.ugui": "1.0.0"
       },
-      "hash": "d6e8c54834e7f7597be8bc771ff6504a91148dc8"
+      "hash": "ee17fd5c76ee5bc56b0f34651bb2c48f71c94bd4"
     },
     "com.unity.2d.animation": {
       "version": "10.2.2",

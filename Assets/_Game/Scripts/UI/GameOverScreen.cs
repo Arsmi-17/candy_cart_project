@@ -19,9 +19,13 @@ namespace CandyKart.UI
         [Header("Headline")]
         [SerializeField] private TMP_Text headlineLabel;
         [SerializeField] private TMP_Text scoreLabel;
+        [Tooltip("\"YOUR SCORE\", or \"GATES\" after a Zen run.")]
+        [SerializeField] private TMP_Text scoreCaption;
 
         [Header("Chips")]
         [SerializeField] private TMP_Text bestLabel;
+        [Tooltip("The BEST pill: hidden after a Zen run, which has no best.")]
+        [SerializeField] private GameObject bestChip;
         [SerializeField] private TMP_Text coinsLabel;
 
         [Tooltip("\"+12 XP\", or the new level when the run levelled the player up.")]
@@ -54,6 +58,8 @@ namespace CandyKart.UI
         [Header("Copy")]
         [SerializeField] private string headlineNormal = "OOPS!";
         [SerializeField] private string headlineNewBest = "NEW BEST!";
+        [SerializeField] private string headlineTime = "TIME!";
+        [SerializeField] private string headlineZen = "ZEN RUN";
         [SerializeField] private string watchAdCopy = "DOUBLE COINS";
         [Tooltip("Shown while the ad is on screen, in case the overlay does not cover us.")]
         [SerializeField] private string watchAdWaitingCopy = "LOADING...";
@@ -71,6 +77,7 @@ namespace CandyKart.UI
         private int _pendingCoins;
         private int _pendingXp;
         private int _pendingLevelUp;   // the new level, or 0 when the run did not level up
+        private RunResult _result;
         private CandyColorDef _signColour;
         private CandyColorDef _hitColour;
         private Coroutine _countUp;
@@ -120,7 +127,9 @@ namespace CandyKart.UI
 
         private void OnRunEnded(RunResult result)
         {
-            _pendingScore = result.Points;
+            _result = result;
+            // Zen scores nothing: the big number is the gates driven.
+            _pendingScore = result.ModeId == "zen" ? result.Gates : result.Points;
             _pendingBest = result.BestPoints;
             _pendingNewBest = result.NewBest;
             _pendingCoins = result.Coins;
@@ -139,8 +148,18 @@ namespace CandyKart.UI
 
         private void Paint()
         {
-            if (headlineLabel != null) headlineLabel.text = _pendingNewBest ? headlineNewBest : headlineNormal;
-            if (bestLabel != null) bestLabel.text = $"BEST {_pendingBest}";
+            string mode = _result.ModeId ?? "classic";
+            if (headlineLabel != null)
+                headlineLabel.text = _pendingNewBest ? headlineNewBest
+                    : mode == "zen" ? headlineZen
+                    : mode == "time_attack" ? headlineTime
+                    : headlineNormal;
+            if (bestChip != null) bestChip.SetActive(mode != "zen");
+            if (scoreCaption != null) scoreCaption.text = mode == "zen" ? "GATES" : "YOUR SCORE";
+            if (bestLabel != null)
+            {
+                bestLabel.text = mode == "daily" ? DailyLine(_result) : $"BEST {_pendingBest}";
+            }
             if (coinsLabel != null) coinsLabel.text = $"+{_pendingCoins} COINS";
 
             if (xpLabel != null)
@@ -153,6 +172,14 @@ namespace CandyKart.UI
 
             if (_countUp != null) StopCoroutine(_countUp);
             if (scoreLabel != null) _countUp = StartCoroutine(CountUp(_pendingScore));
+        }
+
+        /// <summary>The Daily's pill: the tier the ranked try reached and its chest, or PRACTICE.</summary>
+        private static string DailyLine(RunResult r)
+        {
+            if (!r.Ranked) return "PRACTICE";
+            if (r.Tier == Modes.DailyTier.None) return "RANKED";
+            return $"{r.Tier.ToString().ToUpperInvariant()} +{r.ChestCoins}";
         }
 
         // --- the rewarded ad offer -------------------------------------------

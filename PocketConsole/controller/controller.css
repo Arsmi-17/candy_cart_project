@@ -1,0 +1,161 @@
+/* Candy Karts phone pad. Sizes, colours and shadows follow the Pocket Party design boards (390 x 844). */
+/* Lilita One by Juan Montoreano, SIL Open Font License 1.1 (fonts/OFL.txt). The game's own font, converted to woff2 unchanged, so phones make no font request. */
+@font-face { font-family: 'Lilita One'; src: url(fonts/LilitaOne.woff2) format('woff2'); font-display: swap; }
+* { box-sizing: border-box; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overscroll-behavior: none; }
+body { background: #FFF1C9; }
+[hidden] { display: none !important; }
+img { -webkit-user-drag: none; pointer-events: none; }
+
+:root { --seat: #FF4D4D; }
+
+.ph {
+  position: relative; width: 100%; height: 100vh; height: 100dvh; overflow: hidden;
+  font-family: 'Lilita One', 'Trebuchet MS', sans-serif; color: #2C2641;
+  background-color: #FFF1C9; background-image: radial-gradient(#FFFFFF 2px, transparent 2.6px); background-size: 20px 20px;
+}
+.ph button { font-family: 'Lilita One', 'Trebuchet MS', sans-serif; color: #2C2641; cursor: pointer; box-sizing: border-box; margin: 0; }
+:where(.ph) :where(div, span, button) { position: relative; }
+/* fit() in controller.js zooms the pad to the phone; a zoomed-down pad is wider than the boards, so the column stays centred. */
+section { position: absolute; inset: 0; margin: 0 auto; max-width: 480px; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+section > [data-fill] { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+/* Kit */
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 4px solid #fff; border-radius: 999px; box-shadow: 0 4px 0 rgba(44,38,65,.22); box-sizing: border-box; white-space: nowrap; }
+.card { background: #FFF8E1; border: 4px solid #fff; border-radius: 26px; box-shadow: 0 6px 0 rgba(44,38,65,.14); box-sizing: border-box; }
+.btn { width: 100%; border: 5px solid #fff; border-radius: 26px; box-shadow: 0 7px 0 rgba(44,38,65,.28); font-size: 28px; letter-spacing: .5px; flex: none; }
+.btn2 { width: 100%; border: 4px solid #fff; border-radius: 22px; box-shadow: 0 5px 0 rgba(44,38,65,.2); background: #C4EFFF; font-size: 20px; min-height: 56px; flex: none; }
+.btn.active, .btn2.active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(44,38,65,.28), inset 0 0 0 999px rgba(44,38,65,.08); }
+.pill.active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(44,38,65,.22); }
+.btn:disabled { background: #E3DDDB !important; color: #6E6A6E !important; box-shadow: 0 7px 0 rgba(44,38,65,.12); cursor: default; }
+.head { box-sizing: content-box; position: relative; overflow: hidden; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(44,38,65,.2); flex: none; }
+.head img { position: absolute; width: 209%; left: -68%; top: 0; }
+.halo { text-shadow: 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff, 2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff; }
+.halo3 { text-shadow: 3px 0 0 #fff, -3px 0 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff, 3px 3px 0 #fff, -3px 3px 0 #fff, 3px -3px 0 #fff, -3px -3px 0 #fff, 0 7px 0 rgba(44,38,65,.18); }
+.halo4 { text-shadow: 4px 0 0 #fff, -4px 0 0 #fff, 0 4px 0 #fff, 0 -4px 0 #fff, 4px 4px 0 #fff, -4px 4px 0 #fff, 4px -4px 0 #fff, -4px -4px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff, 3px 3px 0 #fff, -3px 3px 0 #fff, 3px -3px 0 #fff, -3px -3px 0 #fff, 0 9px 0 rgba(44,38,65,.2); }
+.sub { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 700; color: #5B5470; }
+.tag { height: 46px; padding: 0 22px; background: #FF4D8D; color: #fff; font-size: 24px; letter-spacing: 1px; transform: rotate(-2deg); text-shadow: 0 2px 0 rgba(44,38,65,.25); }
+.center { display: flex; justify-content: center; }
+.spacer { flex: 1; }
+
+/* Top bar */
+.top { display: flex; align-items: center; gap: 8px; padding: 14px 14px 0; flex: none; }
+.seat-pill { height: 44px; padding: 0 12px 0 6px; background: var(--seat); font-size: 16px; min-width: 0; max-width: 200px; }
+.seat-pill > span:first-child { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 13px; flex: none; }
+.seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.coins { height: 40px; padding: 0 12px 0 6px; background: #FFF8E1; font-size: 17px; flex: none; }
+.close { width: 44px; height: 44px; background: #FFF8E1; padding: 0; flex: none; }
+
+/* Body column */
+.body { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 48px; min-height: 0; overflow-x: hidden; overflow-y: auto; }
+/* A phone shorter than the boards can scroll the column; the steer buttons are outside it. */
+.body, .body * { touch-action: pan-y; }
+.body > * { flex-shrink: 0; }
+.body > .spacer { flex-shrink: 1; }
+
+/* Hero stage: tinted circle, floor shadow, kart */
+.stage { position: relative; display: grid; place-items: center; flex: none; }
+.stage > .disc { position: absolute; border-radius: 50%; opacity: .26; }
+.stage > .floor { position: absolute; height: 28px; border-radius: 50%; background: rgba(44,38,65,.12); }
+.stage > img { position: relative; z-index: 0; }
+
+/* Logo */
+.logo { font-size: 56px; line-height: .95; text-align: center; letter-spacing: 1px; text-shadow: 0 4px 0 #fff, 4px 0 0 #fff, -4px 0 0 #fff, 0 -4px 0 #fff, 3px 3px 0 #fff, -3px 3px 0 #fff, 3px -3px 0 #fff, -3px -3px 0 #fff, 0 9px 0 rgba(44,38,65,.18); }
+.logo span { display: inline-block; }
+
+/* Player list (lobby) */
+.seats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seat { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 10px; border-radius: 18px; background: #fff; min-width: 0; }
+.seat.away { opacity: .5; }
+.seat.free { background: none; border: 3px dashed #E0C98F; }
+.seat .who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.seat .who > span:first-child, .row .who > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .who > .seat-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.05; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.dot-free { width: 44px; height: 44px; border-radius: 50%; opacity: .3; flex: none; }
+.dots { display: flex; gap: 5px; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--seat); }
+
+/* Status badge on a head */
+.badge { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; box-sizing: border-box; font-size: 12px; }
+
+/* Garage */
+.show { position: relative; height: 292px; display: grid; place-items: center; overflow: hidden; flex: none; }
+.arrow { position: absolute; top: 118px; width: 56px; height: 56px; padding: 0; background: #FFD43B; }
+.thumbs { display: flex; justify-content: center; gap: 9px; padding-top: 4px; }
+.thumb { position: relative; width: 62px; height: 62px; padding: 0; border-radius: 18px; border: 4px solid #fff; background: #FFF8E1; box-shadow: 0 3px 0 rgba(44,38,65,.2); display: grid; place-items: center; }
+.thumb.on { border-color: var(--seat); box-shadow: 0 5px 0 rgba(44,38,65,.2); transform: translateY(-4px); }
+.thumb img { max-width: 50px; max-height: 48px; }
+.thumb.locked img { filter: grayscale(1); opacity: .45; }
+.corner { position: absolute; right: -5px; top: -5px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; }
+
+/* Race */
+.race-top { display: flex; align-items: center; gap: 12px; padding: 14px 16px 0; flex: none; }
+.gates { flex-direction: column; gap: 0; width: 76px; height: 64px; background: #fff; border-color: var(--seat); line-height: .9; }
+.steer { display: flex; justify-content: center; gap: 24px; padding: 0 16px 56px; flex: none; }
+.steer-btn { width: 150px; height: 150px; border: 5px solid #fff; border-radius: 36px; background: var(--seat); box-shadow: 0 7px 0 rgba(44,38,65,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0; }
+.steer-btn.active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(44,38,65,.3), inset 0 0 0 999px rgba(44,38,65,.08); }
+.steer-dot { width: 72px; height: 72px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 4px 0 rgba(44,38,65,.18); }
+.steer-word { font-size: 20px; }
+.mini { height: 34px; padding: 0 12px; background: #FFF8E1; font-size: 14px; }
+
+/* Out / results rows */
+.mate { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 10px; border-radius: 18px; background: #fff; flex: 1; min-width: 0; }
+.row { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 10px; border-radius: 18px; background: #fff; flex: none; }
+.row.me { box-shadow: inset 0 0 0 3px var(--seat); }
+.row .who { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.place { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; font-size: 16px; box-sizing: border-box; box-shadow: 0 2px 0 rgba(44,38,65,.15); flex: none; }
+.reward { height: 40px; padding: 0 14px 0 8px; font-size: 19px; }
+.saved { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.saved > span { width: 16px; height: 16px; border-radius: 50%; background: #43D9AD; display: grid; place-items: center; }
+
+/* Shop */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.item { display: flex; align-items: center; gap: 4px; flex-direction: column; padding: 8px; border-radius: 22px; }
+.item img { max-width: 104px; max-height: 84px; }
+.item.wide { grid-column: span 2; flex-direction: row; justify-content: space-between; padding: 8px 16px; }
+.item.wide img { max-width: 130px; max-height: 100px; }
+.item .info { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.item.wide .info { align-items: flex-start; }
+/* A kart below its unlock level: grey like the "short" price, with a lock; never a button. */
+.item .lv { height: 32px; padding: 0 12px; background: #E3DDDB; color: #6E6A6E; font-size: 14px; border-width: 3px; gap: 4px; }
+.tab { height: 40px; padding: 0 16px; background: #FFF8E1; font-size: 15px; }
+.tab.on { background: #FFD43B; border-color: #2C2641; }
+.tab:disabled { cursor: default; }
+
+/* Popups */
+.overlay { position: absolute; inset: 0; z-index: 5; background: rgba(44,38,65,.45); }
+.overlay#leave { top: calc(58px + env(safe-area-inset-top)); }
+.overlay#leave.full { top: 0; }
+.sheet { position: absolute; left: 12px; right: 12px; max-width: 456px; margin: 0 auto; bottom: calc(40px + env(safe-area-inset-bottom)); padding: 30px 18px 18px; background: #FFF8E1; border: 5px solid #fff; border-radius: 32px; box-shadow: 0 8px 0 rgba(44,38,65,.25); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#leave .sheet { padding-top: 22px; }
+.sheet-tag { position: absolute; top: -24px; height: 46px; padding: 0 22px; color: #fff; font-size: 24px; transform: rotate(-2deg); text-shadow: 0 2px 0 rgba(44,38,65,.25); }
+#leave .sheet-tag { position: relative; top: auto; height: 44px; padding: 0 20px; font-size: 22px; margin-top: -46px; background: #FF4D8D; }
+.sheet-title { font-size: 24px; text-align: center; line-height: 1.15; }
+.sheet-text { font-size: 14px; text-align: center; line-height: 1.35; }
+
+/* fit() adds .tight when a screen is taller than the phone: the hero karts shrink first, so the
+   whole pad needs less zooming down and the text stays larger. */
+.tight .body > .center > .stage, .tight .body > div > .stage:not(.show .stage) { zoom: .72; }
+.tight .logo { font-size: 40px; }
+.tight .stage.shrink { transform: none; margin: 0; }
+.tight .col > .stage { zoom: .72; }
+.tight .body { gap: 8px; }
+
+/* Short phones: tighten the column so the bottom buttons stay on screen. */
+@media (max-height: 760px) {
+  .body { gap: 8px; padding-top: 10px !important; padding-bottom: 20px !important; }
+  .logo { font-size: 44px; }
+  .stage.shrink { transform: scale(.75); margin: -24px 0; }
+  .show { height: 220px; }
+  .show .stage { transform: scale(.8); }
+  .arrow { top: 82px; }
+  .thumb { width: 54px; height: 54px; border-radius: 16px; }
+  .thumb img { max-width: 42px; max-height: 40px; }
+  .row { height: 44px; }
+  .item img { max-height: 60px; }
+  .item.wide img { max-height: 72px; }
+  .halo3 { font-size: 34px !important; }
+  .btn { min-height: 62px !important; }
+  .steer { padding-bottom: 28px; }
+  .steer-btn { width: 136px; height: 136px; }
+}

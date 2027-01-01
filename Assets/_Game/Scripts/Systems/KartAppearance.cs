@@ -74,6 +74,19 @@ namespace CandyKart.Systems
             return Look(Pick(ShopCategory.Kart), Pick(ShopCategory.Paint), Pick(ShopCategory.Driver), Pick(ShopCategory.Trail));
         }
 
+        /// <summary>
+        /// A Party seat's look: the body it picked, the profile's equipped paint and trail, and the
+        /// seat's helmet colour. Unknown (default) until a catalog is bound.
+        /// </summary>
+        public static KartLookData For(PlayerProfile profile, string bodyId, Color helmet)
+        {
+            if (_catalog == null) return default;
+            profile ??= new PlayerProfile();
+            ShopCatalog.ItemDef paint = Resolve(profile, ShopCategory.Paint);
+            return new KartLookData(_catalog.Find(bodyId), paint != null ? paint.primary : Color.white, helmet,
+                                    Resolve(profile, ShopCategory.Trail));
+        }
+
         /// <summary>The equipped body: the perk a run plays with (never the shop's preview).</summary>
         public static ShopCatalog.ItemDef EquippedBody =>
             _catalog == null ? null : Resolve(SaveSystem.Profile, ShopCategory.Kart);

@@ -20,6 +20,53 @@ Double Coins doubles both.
 The plan's targets are ~25 coins for a new player and ~80 for an engaged one, and the model hits both.
 At about 10 runs a day, an engaged player earns about **800 coins a day** from runs alone. Daily missions and the calendar (M3) add up to ~400 more.
 
+### Modes (M3)
+
+| Mode | Unlock | Coins | XP | Best kept |
+|---|---|---|---|---|
+| Classic | start | ×1 | points / 10 | `BestPoints` |
+| Zen | start | ×0.5 of the run's total (rounded down) | the 5 XP minimum (no points) | none |
+| Time Attack | LV 5 | ×1 | points / 10 | `BestTimeAttack` |
+| Daily Challenge | LV 3 | ×1, plus the tier chest on the day's first (ranked) try | points / 10 | today's ranked score |
+
+**Daily Challenge tier chest** (first try of the UTC day only; the try is spent as it starts):
+
+| Tier | Points | Chest |
+|---|---|---|
+| Bronze | 500 | 100 coins |
+| Silver | 1,500 | 200 coins |
+| Gold | 3,000 | 350 coins |
+
+The Daily runs on equal terms: no body perks, no boost upgrades, no head-start shield, no revive. Tune the thresholds in `Data/Modes/Mode_daily.asset` after the playtest: an engaged player's runs are ~800 points, so Silver should take a good run and Gold a great one.
+
+### Daily (M3 part 2)
+
+Everything resets at 00:00 UTC.
+
+**Login calendar** (one claim a UTC day; one missed day is forgiven once per 7-day cycle; a longer gap restarts at day 1):
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Reward | 50 | 75 | 100 | Taffy +1 level (250 coins if maxed) | 150 | 200 | 300 coins + a random chest exclusive (all owned: +500 more) |
+
+- A full week is 875 coins plus the Taffy level and an exclusive, or 1,125 coins with Taffy maxed.
+- There are 8 chest exclusives (Sugar Star and seven more), so collecting them all takes 8 full weeks.
+
+**Missions** (three a day; per-run missions count your best single run, the others add up over the day):
+
+| Slot | Coins | XP |
+|---|---|---|
+| Easy | 50 | 20 |
+| Medium | 80 | 40 |
+| Hard | 120 | 60 |
+| All three claimed: chest | 150 | |
+
+- A full day is 400 coins and 120 XP, so a full week is 2,800 coins and 840 XP.
+- One reroll a day: a rewarded ad on Arsmi, free elsewhere.
+- Targets live in `Data/Daily/Mission_*.asset`. Tune them so an engaged player finishes easy and medium in 2–3 runs, and hard on a good day.
+
+**Weekly ceiling from Daily:** about 3,700 coins. That is roughly 5–6 runs' worth a day for a daily player. Watch that it doesn't make run coins feel pointless (see §4).
+
 ## 2. Spending coins
 
 | Tab | Items | Price range | Total |
@@ -79,4 +126,6 @@ Analytics `run_end` events already carry `points`, `gates`, `coins`, `xp` and `l
 - **Median coins per run by run number** (runs 1–5 vs 6+). The target is within ±20% of the table in §1.
 - **Runs to level 5.** The target is 10–16.
 - **First purchase:** which item it is and after how many runs. Expect a 300-coin paint around runs 4–5, or the 500-coin Sky Scooter around runs 6–8.
+- **Mode mix:** share of runs per mode, and the Daily's tier distribution (ranked tries only).
+- **Daily habit:** calendar claims per active player per week, mission completion rate per slot, reroll use, and what share of coins comes from Daily vs runs. If it's above ~40%, lower the mission coins.
 - **Body choice:** share of runs on each body, and coins per run on the Buggy vs the others (see the rounding note).

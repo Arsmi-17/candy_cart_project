@@ -53,6 +53,14 @@ namespace CandyKart.Gameplay
 
         /// <summary>True while the crash tumble is playing.</summary>
         public bool IsCrashing => _crashTime >= 0f;
+        public bool PartyDriving { get; set; }
+
+        /// <summary>The menu hides the solo kart's art; a Party copy needs its own visible body.</summary>
+        public void ShowPartyVisuals()
+        {
+            if (body != null) body.gameObject.SetActive(true);
+            if (shadow != null) shadow.gameObject.SetActive(true);
+        }
 
         private void Awake()
         {
@@ -148,7 +156,7 @@ namespace CandyKart.Gameplay
 
             if (IsCrashing) { TickCrash(); return; }
 
-            bool driving = state.IsRunActive() || state.IsMenuish();
+            bool driving = PartyDriving || state.IsRunActive() || state.IsMenuish();
             if (bodyFrames != null)
             {
                 bodyFrames.Playing = driving;
@@ -170,7 +178,7 @@ namespace CandyKart.Gameplay
 
             if (shieldBubble != null)
             {
-                bool shielded = game != null && game.PowerUps.HasShield && state.IsDuringRun();
+                bool shielded = !PartyDriving && game != null && game.PowerUps.HasShield && state.IsDuringRun();
                 if (shieldBubble.activeSelf != shielded) shieldBubble.SetActive(shielded);
                 if (shielded)
                 {
@@ -181,7 +189,7 @@ namespace CandyKart.Gameplay
 
             if (exhaustPuffs != null)
             {
-                bool shouldPuff = state == GameState.Playing;
+                bool shouldPuff = PartyDriving || state == GameState.Playing;
                 if (exhaustPuffs.activeSelf != shouldPuff) exhaustPuffs.SetActive(shouldPuff);
             }
         }

@@ -160,5 +160,129 @@ namespace CandyKart.Tests
             Assert.AreEqual(3, back.BoostLevel(PowerUpKind.Magnet));
             Assert.AreEqual(0, back.BoostLevel(PowerUpKind.Taffy));
         }
+    
+
+        private const string V4Player =
+            "{\"version\":4,\"BestPoints\":2500,\"RunsPlayed\":30,\"coins\":900,\"TotalXp\":3000," +
+            "\"OwnedItemIds\":[\"body_tub\",\"kart_classic\",\"body_pod\"],\"EquippedKartId\":\"body_pod\"," +
+            "\"EquippedPaintId\":\"kart_classic\"}";
+
+        [Test]
+        public void V4_gains_mode_fields_with_defaults()
+        {
+            PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(V4Player);
+            p.Sanitise();
+            Assert.AreEqual(PlayerProfile.CurrentVersion, p.Version);
+            Assert.AreEqual("classic", p.SelectedModeId);
+            Assert.IsNotNull(p.SeenModeIds);
+            Assert.AreEqual(0, p.SeenModeIds.Count);
+            Assert.AreEqual(0, p.BestTimeAttack);
+            Assert.AreEqual(-1, p.ChallengeDayNumber, "no Daily has been ranked yet");
+            Assert.AreEqual(0, p.ChallengeRankedPoints);
+            Assert.AreEqual(0, p.ChallengeTier);
+            Assert.AreEqual(2500, p.BestPoints);
+            Assert.AreEqual(900, p.Coins);
+            Assert.AreEqual("body_pod", p.EquippedKartId);
+        }
+
+        [Test]
+        public void V5_bad_values_are_repaired()
+        {
+            var p = new PlayerProfile
+            {
+                SelectedModeId = "", BestTimeAttack = -5, ChallengeRankedPoints = -1, ChallengeTier = 9,
+                ChallengeDayNumber = -40, SeenModeIds = null,
+            };
+            p.Sanitise();
+            Assert.AreEqual("classic", p.SelectedModeId);
+            Assert.AreEqual(0, p.BestTimeAttack);
+            Assert.AreEqual(0, p.ChallengeRankedPoints);
+            Assert.AreEqual(3, p.ChallengeTier);
+            Assert.AreEqual(-1, p.ChallengeDayNumber);
+            Assert.IsNotNull(p.SeenModeIds);
+        }
+
+        [Test]
+        public void V5_round_trips()
+        {
+            var p = new PlayerProfile { SelectedModeId = "zen", BestTimeAttack = 1234, ChallengeDayNumber = 361,
+                ChallengeRankedPoints = 1800, ChallengeTier = 2 };
+            p.SeenModeIds.Add("zen");
+            p.Sanitise();
+            PlayerProfile back = JsonUtility.FromJson<PlayerProfile>(JsonUtility.ToJson(p));
+            back.Sanitise();
+            Assert.AreEqual("zen", back.SelectedModeId);
+            Assert.AreEqual(1234, back.BestTimeAttack);
+            Assert.AreEqual(361, back.ChallengeDayNumber);
+            Assert.AreEqual(1800, back.ChallengeRankedPoints);
+            Assert.AreEqual(2, back.ChallengeTier);
+            CollectionAssert.AreEqual(new[] { "zen" }, back.SeenModeIds);
+        }
+
+        private const string V5Player =
+            "{\"version\":5,\"BestPoints\":2500,\"coins\":900,\"SelectedModeId\":\"zen\"," +
+            "\"OwnedItemIds\":[\"body_tub\",\"kart_classic\"]}";
+
+        [Test]
+        public void V5Save_GetsCalendarAndMissionDefaults()
+        {
+            PlayerProfile p = JsonUtility.FromJson<PlayerProfile>(V5Player);
+            p.Sanitise();
+            Assert.AreEqual(6, PlayerProfile.CurrentVersion);
+            Assert.AreEqual(6, p.Version);
+            Assert.AreEqual(1, p.CalendarDay);
+            Assert.AreEqual(-1, p.LastClaimDayNumber);
+            Assert.IsFalse(p.FreezeUsedThisCycle);
+            Assert.AreEqual(-1, p.MissionDayNumber);
+            Assert.AreEqual(-1, p.RerollUsedDay);
+            Assert.IsNotNull(p.Missions);
+            Assert.AreEqual(0, p.Missions.Count);
+            Assert.AreEqual("zen", p.SelectedModeId);
+        }
+
+        [Test]
+        public void V6_RepairsBrokenDailyFields()
+        {
+            var p = new PlayerProfile
+            {
+                CalendarDay = 9, LastClaimDayNumber = -7, LastChestItemId = null,
+                Missions = null, MissionDayNumber = -3, RerollUsedDay = -5,
+            };
+            p.Sanitise();
+            Assert.AreEqual(1, p.CalendarDay, "out of range restarts the cycle");
+            Assert.AreEqual(-1, p.LastClaimDayNumber);
+            Assert.AreEqual("", p.LastChestItemId);
+            Assert.IsNotNull(p.Missions);
+            Assert.AreEqual(-1, p.MissionDayNumber);
+            Assert.AreEqual(-1, p.RerollUsedDay);
+
+            var q = new PlayerProfile();
+            q.Missions.Add(null);
+            q.Missions.Add(new MissionSlot { TemplateId = null, Progress = -4 });
+            q.Sanitise();
+            Assert.AreEqual(1, q.Missions.Count);
+            Assert.AreEqual("", q.Missions[0].TemplateId);
+            Assert.AreEqual(0, q.Missions[0].Progress);
+        }
+
+        [Test]
+        public void V6_round_trips()
+        {
+            var p = new PlayerProfile { CalendarDay = 4, LastClaimDayNumber = 362, FreezeUsedThisCycle = true,
+                LastChestItemId = "kart_sugarstar", MissionDayNumber = 362, MissionChestClaimed = true, RerollUsedDay = 362 };
+            p.Missions.Add(new MissionSlot { TemplateId = "e_runs", Progress = 2, Claimed = true });
+            p.Sanitise();
+            PlayerProfile back = JsonUtility.FromJson<PlayerProfile>(JsonUtility.ToJson(p));
+            back.Sanitise();
+            Assert.AreEqual(4, back.CalendarDay);
+            Assert.AreEqual(362, back.LastClaimDayNumber);
+            Assert.IsTrue(back.FreezeUsedThisCycle);
+            Assert.AreEqual("kart_sugarstar", back.LastChestItemId);
+            Assert.IsTrue(back.MissionChestClaimed);
+            Assert.AreEqual(362, back.RerollUsedDay);
+            Assert.AreEqual("e_runs", back.Missions[0].TemplateId);
+            Assert.AreEqual(2, back.Missions[0].Progress);
+            Assert.IsTrue(back.Missions[0].Claimed);
+        }
     }
 }

@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.arsmi.gamehub": "https://github.com/Arsmi-17/ArsmiGames_SDK.git?path=/Packages/com.arsmi.gamehub",
+    "com.arsmi.gamehub": "https://github.com/Arsmi-17/ArsmiGames_SDK.git?path=/Packages/com.arsmi.gamehub#ee17fd5c76ee5bc56b0f34651bb2c48f71c94bd4",
     "com.unity.collab-proxy": "2.12.4",
     "com.unity.feature.2d": "2.0.1",
     "com.unity.ide.rider": "3.0.39",

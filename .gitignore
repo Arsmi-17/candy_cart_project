@@ -35,6 +35,8 @@ sysinfo.txt
 crashlytics-buildid.txt
 *.apk
 *.aab
+/PocketConsole/.pocket/
+/PocketConsole/controller.zip
 *.unitypackage
 *.app
 

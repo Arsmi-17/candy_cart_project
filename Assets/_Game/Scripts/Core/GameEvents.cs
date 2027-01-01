@@ -72,6 +72,21 @@ namespace CandyKart.Core
         /// </summary>
         public static event Action<int> ResumeCountdown;
 
+        /// <summary>The mode clock jumped (Time Attack: −3 for a wrong gate, +1 for a Perfect). (delta, secondsLeft)</summary>
+        public static event Action<float, float> TimeChanged;
+
+        /// <summary>The player picked a different mode to play.</summary>
+        public static event Action<ModeDef> ModeChanged;
+
+        /// <summary>
+        /// A row was cleared: what it asked and how it went. Raised right after <see cref="GateCleared"/>
+        /// (and <see cref="GateGraded"/>); daily missions count from it.
+        /// </summary>
+        public static event Action<GatePass> GatePassed;
+
+        /// <summary>Something on the Daily screen changed: a claim, mission progress, a reroll, the challenge.</summary>
+        public static event Action DailyChanged;
+
         internal static void RaiseStateChanged(GameState from, GameState to) => StateChanged?.Invoke(from, to);
         internal static void RaiseGateCleared(int score, int streak) => GateCleared?.Invoke(score, streak);
         internal static void RaiseGateMissed(CandyColorDef sign, CandyColorDef hit) => GateMissed?.Invoke(sign, hit);
@@ -89,6 +104,10 @@ namespace CandyKart.Core
         internal static void RaiseReviveOffered() => ReviveOffered?.Invoke();
         internal static void RaiseZoneProgressChanged(float t) => ZoneProgressChanged?.Invoke(t);
         internal static void RaiseResumeCountdown(int secondsLeft) => ResumeCountdown?.Invoke(secondsLeft);
+        internal static void RaiseTimeChanged(float delta, float left) => TimeChanged?.Invoke(delta, left);
+        internal static void RaiseModeChanged(ModeDef mode) => ModeChanged?.Invoke(mode);
+        internal static void RaiseGatePassed(GatePass pass) => GatePassed?.Invoke(pass);
+        internal static void RaiseDailyChanged() => DailyChanged?.Invoke();
 
         /// <summary>
         /// Drops every subscriber. Called when leaving play mode so that domain
@@ -113,6 +132,33 @@ namespace CandyKart.Core
             NewBestReached = null;
             ZoneProgressChanged = null;
             ResumeCountdown = null;
+            TimeChanged = null;
+            ModeChanged = null;
+            GatePassed = null;
+            DailyChanged = null;
+        }
+    }
+
+    /// <summary>A cleared row, for daily missions.</summary>
+    public readonly struct GatePass
+    {
+        /// <summary>The colour the sign named.</summary>
+        public readonly CandyColorDef Colour;
+        /// <summary>The word was printed in another colour (and asked as a word, not an icon).</summary>
+        public readonly bool Lied;
+        /// <summary>The named door was the one to stay out of.</summary>
+        public readonly bool Avoid;
+        public readonly GateGrade Grade;
+        /// <summary>The Sprinkle Shield took the hit: the wrong door, so missions ignore it.</summary>
+        public readonly bool Shielded;
+
+        public GatePass(CandyColorDef colour, bool lied, bool avoid, GateGrade grade, bool shielded)
+        {
+            Colour = colour;
+            Lied = lied;
+            Avoid = avoid;
+            Grade = grade;
+            Shielded = shielded;
         }
     }
 
@@ -180,9 +226,24 @@ namespace CandyKart.Core
 
         public bool LeveledUp => LevelAfter > LevelBefore;
 
+        /// <summary>The mode played ("classic", "zen", "time_attack", "daily").</summary>
+        public readonly string ModeId;
+        /// <summary>Daily Challenge: this was the day's ranked try.</summary>
+        public readonly bool Ranked;
+        /// <summary>Daily Challenge: the tier the ranked try reached.</summary>
+        public readonly Modes.DailyTier Tier;
+        /// <summary>Daily Challenge: coins from the tier chest (already in <see cref="Coins"/>' wallet, not in Coins).</summary>
+        public readonly int ChestCoins;
+
         public RunResult(int points, int bestPoints, bool newBest, int gates, int coins, int bestMultiplier,
-                         int xp = 0, int levelBefore = 1, int levelAfter = 1)
+                         int xp = 0, int levelBefore = 1, int levelAfter = 1,
+                         string modeId = "classic", bool ranked = false, Modes.DailyTier tier = Modes.DailyTier.None,
+                         int chestCoins = 0)
         {
+            ModeId = modeId;
+            Ranked = ranked;
+            Tier = tier;
+            ChestCoins = chestCoins;
             Xp = xp;
             LevelBefore = levelBefore;
             LevelAfter = levelAfter;

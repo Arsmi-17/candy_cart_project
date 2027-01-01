@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using CandyKart.Core;
+using CandyKart.Systems;
 
 namespace CandyKart.InputLayer
 {
@@ -32,6 +33,14 @@ namespace CandyKart.InputLayer
         {
             GameManager game = GameManager.Instance;
             if (game == null) return;
+
+            // Pocket Console phones take over the run while connected. The SDK keeps
+            // screen input locked briefly after the last phone leaves as well.
+            if (PocketConsoleController.PhonesOnly)
+            {
+                _pointerDown = false;
+                return;
+            }
 
             ReadKeyboard(game);
             ReadPointer(game);

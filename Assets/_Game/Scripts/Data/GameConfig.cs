@@ -326,10 +326,11 @@ namespace CandyKart.Data
         /// Whether the sign for this gate should print the word in a lying colour.
         /// Easy at first, then ramping, then always - this is the whole difficulty curve.
         /// </summary>
-        public bool ShouldMismatch(int score, System.Random rng, bool newPlayer = false)
+        public bool ShouldMismatch(int score, System.Random rng, bool newPlayer = false,
+                                   Modes.TwistOverrides overrides = null)
         {
-            int from = newPlayer ? newPlayerMismatchFromScore : mismatchFromScore;
-            int always = newPlayer ? newPlayerMismatchAlwaysFromScore : mismatchAlwaysFromScore;
+            int from = overrides?.lieFrom ?? (newPlayer ? newPlayerMismatchFromScore : mismatchFromScore);
+            int always = overrides?.lieAlwaysFrom ?? (newPlayer ? newPlayerMismatchAlwaysFromScore : mismatchAlwaysFromScore);
             if (score >= always) return true;
             if (score >= from) return rng.NextDouble() < mismatchRampChance;
             return false;
@@ -363,13 +364,16 @@ namespace CandyKart.Data
             Mathf.Clamp(1 + Mathf.Max(0, combo) / Mathf.Max(1, comboPerMultiplier), 1, Mathf.Max(1, maxMultiplier));
 
         /// <summary>Whether this row asks with the door icon instead of the colour word.</summary>
-        public bool ShouldShowIcon(int score, System.Random rng) => iconPrompts.Roll(score, rng);
+        public bool ShouldShowIcon(int score, System.Random rng, Modes.TwistOverrides overrides = null) =>
+            (overrides?.icon ?? iconPrompts).Roll(score, rng);
 
         /// <summary>Whether this row's doors swap places on the way in.</summary>
-        public bool ShouldShuffle(int score, System.Random rng) => shuffles.Roll(score, rng);
+        public bool ShouldShuffle(int score, System.Random rng, Modes.TwistOverrides overrides = null) =>
+            (overrides?.shuffle ?? shuffles).Roll(score, rng);
 
         /// <summary>Whether this row asks the player to avoid the named door.</summary>
-        public bool ShouldAvoid(int score, System.Random rng) => avoidPrompts.Roll(score, rng);
+        public bool ShouldAvoid(int score, System.Random rng, Modes.TwistOverrides overrides = null) =>
+            (overrides?.avoid ?? avoidPrompts).Roll(score, rng);
 
 #if UNITY_EDITOR
         private void OnValidate()

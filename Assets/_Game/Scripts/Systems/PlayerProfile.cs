@@ -25,8 +25,10 @@ namespace CandyKart.Systems
         /// 4 (2026-12-28): kart bodies. The old kart ids are paints now (<see cref="EquippedPaintId"/>);
         /// <see cref="EquippedKartId"/> holds a body, and every old kart owned grants its body
         /// (<see cref="LegacyKarts"/>).
+        /// 5 (2026-12-28): modes. The chosen mode, the modes already seen (NEW badge), the Time
+        /// Attack best and today's ranked Daily Challenge. Nothing moves: new fields take defaults.
         /// </remarks>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 6;
 
         [SerializeField] private int version = CurrentVersion;
 
@@ -74,6 +76,40 @@ namespace CandyKart.Systems
 
         [Tooltip("Head-start shields bought and not yet used. One goes up at the start of each run.")]
         public int HeadStartShields;
+
+        [Header("Modes")]
+        [Tooltip("The mode PLAY starts. Locked or unknown ids play Classic (ModeSet.Resolve).")]
+        public string SelectedModeId = "classic";
+        [Tooltip("Unlocked modes the player has seen on the Modes screen; the rest carry a NEW badge.")]
+        public List<string> SeenModeIds = new List<string>();
+        [Tooltip("Best points in a Time Attack run.")]
+        public int BestTimeAttack;
+        [Tooltip("UTC day number (GameClock.DayNumber) of the last ranked Daily Challenge; -1 = never.")]
+        public int ChallengeDayNumber = -1;
+        [Tooltip("Points of that ranked attempt.")]
+        public int ChallengeRankedPoints;
+        [Tooltip("Its tier: 0 none, 1 bronze, 2 silver, 3 gold.")]
+        public int ChallengeTier;
+
+        [Header("Login calendar")]
+        [Tooltip("The calendar day (1-7) the next claim gives if the streak holds.")]
+        public int CalendarDay = 1;
+        [Tooltip("UTC day number of the last claim; -1 = never. Only later days can be claimed.")]
+        public int LastClaimDayNumber = -1;
+        [Tooltip("The one forgiven missed day of this 7-day cycle has been used.")]
+        public bool FreezeUsedThisCycle;
+        [Tooltip("The exclusive the last Day-7 chest gave, for the reveal.")]
+        public string LastChestItemId = "";
+
+        [Header("Daily missions")]
+        [Tooltip("UTC day number the three missions were picked for; -1 = never.")]
+        public int MissionDayNumber = -1;
+        [Tooltip("Today's three missions: easy, medium, hard.")]
+        public List<MissionSlot> Missions = new List<MissionSlot>();
+        [Tooltip("The chest for finishing all three has been opened today.")]
+        public bool MissionChestClaimed;
+        [Tooltip("UTC day number of the last mission reroll; -1 = never.")]
+        public int RerollUsedDay = -1;
 
         [Tooltip("Profile v2 and older: the karts owned. Folded into OwnedItemIds on load; kept only " +
                  "so old saves still read.")]
@@ -192,6 +228,38 @@ namespace CandyKart.Systems
 
             EnsureBoostSlots();
             for (int i = 0; i < BoostLevels.Count; i++) BoostLevels[i] = Mathf.Max(0, BoostLevels[i]);
+
+            // v5: modes.
+            if (string.IsNullOrEmpty(SelectedModeId)) SelectedModeId = "classic";
+            SeenModeIds ??= new List<string>();
+            SeenModeIds.RemoveAll(string.IsNullOrEmpty);
+            BestTimeAttack = Mathf.Max(0, BestTimeAttack);
+            ChallengeDayNumber = Mathf.Max(-1, ChallengeDayNumber);
+            ChallengeRankedPoints = Mathf.Max(0, ChallengeRankedPoints);
+            ChallengeTier = Mathf.Clamp(ChallengeTier, 0, 3);
+
+            // v6: login calendar and daily missions. A day out of range restarts the cycle.
+            if (CalendarDay < 1 || CalendarDay > 7) CalendarDay = 1;
+            LastClaimDayNumber = Mathf.Max(-1, LastClaimDayNumber);
+            LastChestItemId ??= "";
+            Missions ??= new List<MissionSlot>();
+            Missions.RemoveAll(m => m == null);
+            foreach (MissionSlot m in Missions)
+            {
+                m.TemplateId ??= "";
+                m.Progress = Mathf.Max(0, m.Progress);
+            }
+            MissionDayNumber = Mathf.Max(-1, MissionDayNumber);
+            RerollUsedDay = Mathf.Max(-1, RerollUsedDay);
         }
+    }
+
+    /// <summary>One of today's missions in the save.</summary>
+    [Serializable]
+    public sealed class MissionSlot
+    {
+        public string TemplateId = "";
+        public int Progress;
+        public bool Claimed;
     }
 }

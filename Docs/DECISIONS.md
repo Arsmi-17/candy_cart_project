@@ -252,3 +252,83 @@ Plan: `Docs/PRODUCTION_PLAN.md` §4–5. Economy model: `Docs/ECONOMY.md`.
   1. Drive frames at half resolution: they show at about 200 px on screen but are 432×496.
   2. 8 drive frames per body instead of 12.
   3. A smaller hero canvas.
+
+## 2026-12-28: M3 part 1, modes
+
+Design: `Docs/superpowers/specs/2026-12-28-m3-modes-daily-design.md`. Plan: `Docs/superpowers/plans/2026-12-28-m3-part1-modes.md`.
+
+**Mode assets plus a rules class per mode.**
+- Each mode is a `ModeDef` asset (`Data/Modes`, built by `ModeBuilder`) listed in a `ModeSet`, Classic first.
+- Each run gets a fresh `IRunRules` (`ClassicRules`, `ZenRules`, `TimeAttackRules`, `DailyRules`). `GameManager` asks it about:
+  - a wrong gate: end the run, or bump
+  - scoring
+  - the clock
+  - revive, head start and perks
+  - the twists
+- We rejected two alternatives: flags with branches in the game loop, and a mode switch in `GameManager`. Both would tangle the run logic as modes grow (Brain Blitz, Party).
+- The bookkeeping a run does at its start and end lives in `ModeRecords`, so it is unit-tested:
+  - bests per mode
+  - the one ranked Daily try a day
+  - the tier chest
+
+**The four modes.**
+- **Zen:** no points and no game over. A wrong gate is a 0.6 s bump. FINISH in the pause card banks the run.
+- **Time Attack:** 60 s. A wrong gate bumps and costs 3 s; a Perfect adds 1 s.
+- **Daily Challenge:** today's road and a twist of the day: Icon Party, Shuffle Storm, Liar's Day or Avoid Rush.
+
+**The Daily is on equal terms.** It has no revive, no head start, no body perks, no boost upgrades and no gentler new-player lie ramp. It is the one mode built to be compared between players.
+
+**The ranked Daily try is spent when it starts.** Quitting and restarting cannot fish for a better ranked run on a road you now know. The cost: a crash or an app kill mid-run loses that day's ranked try.
+
+**Coin rates apply to the run's total.** A per-award rate (Zen's ×0.5, like the Buggy's ×1.1 before it) rounds 1-coin awards to nothing.
+
+**One seed deals one road.**
+- Twist rolls and road items now read the row's place in the deal (`DealCounter`) instead of the gates judged so far. Rows are dealt several gates ahead, so the old read depended on frame timing.
+- In steady play the deal score equals `Gates`, so Classic's twists arrive where they did.
+- Captures log a `[deal]` hash. Two Daily runs on the same date, at 390×844 and 1280×720, logged the same hash.
+
+**Most gates (`BestScore`) is a Classic record only.** A Zen run never ends, so it would inflate the distance record.
+
+## 2026-12-28: M3 part 2, daily
+
+**The Daily rules are pure functions of the profile and a UTC day number.**
+- They live in `LoginCalendar`, `MissionBook`, `MissionProgress` and `DailyBadge`.
+- Tests pass plain day numbers, so the spec's `IClock` became the existing `GameClock.UtcNow` seam.
+
+**The clock guard.**
+- The calendar stores the last claimed day number. Only a later day can be claimed, so moving the clock back only makes it wait.
+- Missions keep their slots when the clock goes back, so claimed missions can't reopen.
+
+**The Day-7 chest picks from the unowned calendar exclusives and saves the pick with the claim**, followed by an immediate flush, so reloading can't reroll it. Owning all 8 pays +500 coins instead.
+
+**Missions count from `GameEvents` alone.**
+- A new `GatePassed` event carries each cleared row's colour, whether it lied or was an AVOID row, and the grade.
+- Shielded rows don't count.
+- High marks (combo, zone, Time Attack score, Zen run length) take the best value.
+- A run starts when play begins from the menu or game over, so revives and Zen bumps don't reset the in-one-run missions.
+
+**The reroll is spent only when it is applied.** On Arsmi that's after a rewarded ad this screen asked for finishes as watched. A failed or skipped ad costs nothing.
+
+**The DAILY badge is lit by `DailyBadge`.** It shows for a claimable calendar day, a finished unclaimed mission, the mission chest, or an unplayed challenge (once Daily is unlocked). `GameEvents.DailyChanged` refreshes it.
+
+**Seven new chest exclusives, all recolours.** Paints Cotton Cloud and Midnight Mint, drivers Gold Foil, Bubblegum Pop and Starlight, trails Golden Sprinkles and Heart Comet. The names and colours were my call; the spec left them open.
+
+## 2027-01-01: Pocket Console Party
+
+Design: `Docs/superpowers/specs/2027-01-01-pocket-party-design.md`.
+
+**Each phone is its own profile.** Coins, owned karts and XP belong to the phone's own save (SDK 4.8.0 per-seat save, same `candykart.profile` key). Nothing is written before that save arrives, and an unreadable save with an unreadable backup is never overwritten.
+
+**Reward rule (proposal, pending owner confirmation).** Coins = gates × 2 + place bonus; XP = max(5, gates × 3) + the same bonus. The bonus is 30 / 15 / 5 for 1st / 2nd / 3rd.
+
+**A dropped phone gets no reward for the race it was still in.** The SDK renumbers or deletes its seat save before the leave event reaches the game. Players who are already out, or who press LEAVE, are rewarded while the save is still there.
+
+**LEAVE on the pad makes the seat away, it does not free it.** Pocket Console has no way for a controller to give up its seat: the pad's LEAVE and the platform's Back both close the controls and send `back_to_browse`, and the seat stays until the platform's own Leave. So the game marks the seat away (shown as AWAY, not waited for, out of races from the start, unrewarded for a race it never drove) and brings it back on `controller_ready`. An away seat keeps its number in a race because the race and the lobby share seat numbers.
+
+**The host is the first seat that is here, not always seat 1.** START, pause, resume, PLAY AGAIN and MENU (solo and party) belong to the first joined seat that is not away. With a fixed seat 1, a P1 phone that closed its controls left everyone else with no START and a run-over screen with no buttons. The pad reads `hostSlot` for "WAITING FOR …".
+
+**Names come from the join data:** `displayName`, then `username`, else P1–P4. The platform still has to send these fields.
+
+**Candy Classic, Sky Scooter and Berry Buggy are free in Party.** Mochi Pod and Licorice Luxe need the player's own ownership.
+
+**The Party shop sells karts only.** Trails and boosts stay in the main game's shop.

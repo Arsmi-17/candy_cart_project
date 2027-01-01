@@ -1,5 +1,7 @@
 # Candy Karts
 
+Pocket Console phone controls for the existing single-kart game are in [PocketConsole/README.md](PocketConsole/README.md). Start from Boot for platform play. The project pins Arsmi's Unity SDK 4.7.0 for Pocket Console input and pause handling.
+
 A pseudo-3D endless runner built on the Stroop effect: a sign names a colour **word**, printed in
 a possibly different **ink** colour, and you steer to the gate that matches the word. Read too
 fast and the ink wins.

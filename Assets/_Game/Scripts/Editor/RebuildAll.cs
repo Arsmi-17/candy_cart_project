@@ -5,7 +5,7 @@ namespace CandyKart.EditorTools
 {
     /// <summary>
     /// Runs every scene builder in the one order that works, so nobody has to remember it:
-    /// the kart (frames, tint masks, exhaust), UI kit + screens, then scenery (it re-creates what the UI builder resets on the road
+    /// the kart (frames, tint masks, exhaust), the modes, UI kit + screens, then scenery (it re-creates what the UI builder resets on the road
     /// tile), then power-ups + road items, then the shop data. Each step is safe to re-run.
     ///
     /// From a terminal, with the editor closed:
@@ -17,6 +17,8 @@ namespace CandyKart.EditorTools
         public static void Run()
         {
             KartFxBuilder.Rebuild();
+            ModeBuilder.Rebuild();
+            DailyBuilder.Rebuild();
             UIKitBuilder.RebuildAll();
             SceneryBuilder.Rebuild();
             RoadItemBuilder.Rebuild();

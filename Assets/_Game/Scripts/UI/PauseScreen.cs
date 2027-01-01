@@ -14,6 +14,8 @@ namespace CandyKart.UI
         [SerializeField] private Button resumeButton;
         [SerializeField] private Button closeButton;
         [SerializeField] private Button homeButton;
+        [Tooltip("The home button's label: QUIT, or FINISH in Zen (which banks the run).")]
+        [SerializeField] private TMPro.TMP_Text homeLabel;
 
         [Header("Options")]
         [SerializeField] private Toggle soundToggle;
@@ -36,6 +38,7 @@ namespace CandyKart.UI
 
         protected override void OnShown()
         {
+            if (homeLabel != null) homeLabel.text = IsZen ? "FINISH" : "QUIT";
             _painting = true;
             if (soundToggle != null) soundToggle.SetIsOnWithoutNotify(!SaveSystem.Profile.Muted);
             if (arrowsToggle != null) arrowsToggle.SetIsOnWithoutNotify(SaveSystem.Profile.ShowArrows);
@@ -47,10 +50,15 @@ namespace CandyKart.UI
             if (GameManager.Instance != null) GameManager.Instance.ResumeRun();
         }
 
+        private static bool IsZen =>
+            GameManager.Instance != null && GameManager.Instance.Rules.Kind == Modes.ModeKind.Zen;
+
         private void OnHome()
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUiBack();
-            if (GameManager.Instance != null) GameManager.Instance.QuitToMenu();
+            if (GameManager.Instance == null) return;
+            if (IsZen) GameManager.Instance.FinishZenRun();
+            else GameManager.Instance.QuitToMenu();
         }
 
         private void OnSoundChanged(bool on)

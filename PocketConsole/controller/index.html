@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Candy Karts Controller</title>
+  <link rel="stylesheet" href="controller.css">
+</head>
+<body>
+  <div class="ph" id="pad">
+    <!-- Each screen id (data-screen) matches a Pocket screen from pocket.controller.json.
+         controller.js fills [data-fill]; buttons outside it are never re-created, so a held steer stays held. -->
+    <section data-screen="lobby"><div data-fill></div></section>
+    <section data-screen="party_garage" hidden><div data-fill></div></section>
+    <section data-screen="party_race" hidden>
+      <div data-fill></div>
+      <div class="steer">
+        <button type="button" class="steer-btn" data-control="left" aria-label="Steer left"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M28 8L14 22l14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">LEFT</span></button>
+        <button type="button" class="steer-btn" data-control="right" aria-label="Steer right"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M16 8l14 14-14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">RIGHT</span></button>
+      </div>
+    </section>
+    <section data-screen="party_out" hidden><div data-fill></div></section>
+    <section data-screen="party_shop" hidden><div data-fill></div></section>
+    <section data-screen="party_over" hidden><div data-fill></div></section>
+    <section data-screen="party_wait" hidden><div data-fill></div></section>
+    <section data-screen="party_paused" hidden><div data-fill></div></section>
+    <section data-screen="left" hidden><div data-fill></div></section>
+    <section data-screen="playing" hidden>
+      <div data-fill></div>
+      <div class="steer">
+        <button type="button" class="steer-btn" data-control="left" aria-label="Steer left"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M28 8L14 22l14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">LEFT</span></button>
+        <button type="button" class="steer-btn" data-control="right" aria-label="Steer right"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M16 8l14 14-14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">RIGHT</span></button>
+      </div>
+    </section>
+    <section data-screen="paused" hidden><div data-fill></div></section>
+    <section data-screen="wait" hidden><div data-fill></div></section>
+    <section data-screen="revive" hidden><div data-fill></div></section>
+    <section data-screen="over" hidden><div data-fill></div></section>
+
+    <!-- Client-side popups: the solo check (PadJoinSolo) and the leave confirm (PadLeave). -->
+    <div class="overlay" id="solo" hidden>
+      <div class="sheet">
+        <div class="pill sheet-tag" style="background:#2EC5FF">PLAYING SOLO</div>
+        <div class="sheet-title">No one else has joined yet</div>
+        <div class="sub sheet-text">You'll race a solo run. Friends can join from their phones for the next round.</div>
+        <button type="button" class="btn" data-control="start" style="min-height:64px;font-size:24px;background:#FFD43B">START SOLO</button>
+        <button type="button" class="btn2" data-action="close" style="min-height:50px;font-size:18px">WAIT FOR FRIENDS</button>
+      </div>
+    </div>
+    <div class="overlay" id="leave" hidden><div class="sheet" data-leave-fill></div></div>
+  </div>
+  <script src="controller.js"></script>
+</body>
+</html>
