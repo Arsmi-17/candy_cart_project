@@ -18,6 +18,12 @@ namespace CandyKart.Systems
         public bool Joined { get; internal set; }
         public int KartIndex { get; internal set; }
         public bool Ready { get; internal set; }
+        /// <summary>
+        /// The phone stepped out of the controls (LEAVE, or back to Pocket Console's menu). It still
+        /// holds its Pocket Console seat, which only the platform can free, but the party does not
+        /// wait for it: it is not counted, cannot ready and sits out races until the phone comes back.
+        /// </summary>
+        public bool Away { get; internal set; }
         /// <summary>Null until the player's save arrives; only the free karts can race until then.</summary>
         public PlayerProfile Profile { get; internal set; }
         public string BodyId => PartyKarts.Order[KartIndex];
@@ -48,8 +54,20 @@ namespace CandyKart.Systems
 
         public PartyPhase Phase { get; private set; }
 
-        /// <summary>Joined seats.</summary>
+        /// <summary>Joined seats that are not away: the players the party plays with.</summary>
         public int Count
+        {
+            get
+            {
+                int count = 0;
+                foreach (PartySeat seat in seats)
+                    if (seat.Joined && !seat.Away) count++;
+                return count;
+            }
+        }
+
+        /// <summary>Joined seats, away or not. Seats stay packed from 1, so these are slots 1 to Seated.</summary>
+        public int Seated
         {
             get
             {
@@ -66,7 +84,7 @@ namespace CandyKart.Systems
             {
                 if (Count < MinPlayers) return false;
                 foreach (PartySeat seat in seats)
-                    if (seat.Joined && !seat.Ready) return false;
+                    if (seat.Joined && !seat.Away && !seat.Ready) return false;
                 return true;
             }
         }
@@ -124,6 +142,24 @@ namespace CandyKart.Systems
         }
 
         /// <summary>
+        /// Marks a joined seat away or back. Away drops its READY, and a garage left with fewer than
+        /// two players goes back to the lobby. A race or its results run to their own end.
+        /// </summary>
+        public void SetAway(int slot, bool away)
+        {
+            PartySeat seat = Joined(slot);
+            if (seat == null || seat.Away == away) return;
+            seat.Away = away;
+            if (away) seat.Ready = false;
+            if (Phase == PartyPhase.Garage && Count < MinPlayers)
+            {
+                ClearReady();
+                Phase = PartyPhase.Lobby;
+            }
+            Notify();
+        }
+
+        /// <summary>
         /// The player's save, which arrives after they join. In the lobby and the garage a seat
         /// that has not browsed moves to its equipped kart, and a READY on another kart is cleared
         /// (the player never confirmed the new one). During a race and its results the pick stays:
@@ -149,7 +185,7 @@ namespace CandyKart.Systems
             if (Count < MinPlayers) return false;
             ClearReady();
             foreach (PartySeat seat in seats)
-                if (seat.Joined && !seat.Browsed) Repick(seat);
+                if (seat.Joined && !seat.Away && !seat.Browsed) Repick(seat);
             Phase = PartyPhase.Garage;
             Notify();
             return true;
@@ -220,7 +256,11 @@ namespace CandyKart.Systems
         }
 
         /// <summary>A joined seat while the garage is open, else null.</summary>
-        private PartySeat Choosing(int slot) => Phase == PartyPhase.Garage ? Joined(slot) : null;
+        private PartySeat Choosing(int slot)
+        {
+            PartySeat seat = Phase == PartyPhase.Garage ? Joined(slot) : null;
+            return seat != null && !seat.Away ? seat : null;
+        }
 
         private void SetReady(PartySeat seat, bool ready)
         {

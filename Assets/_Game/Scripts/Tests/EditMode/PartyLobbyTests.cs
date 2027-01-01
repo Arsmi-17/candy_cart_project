@@ -262,5 +262,59 @@ namespace CandyKart.Tests
             Expect(1, () => lobby.Leave(1));          // compacts and drops to the lobby
             Expect(0, () => lobby.BackToLobby());
         }
+
+        [Test]
+        public void AwaySeatIsNotCountedAndCannotReady()
+        {
+            var lobby = Lobby("A", "B", "C");
+            lobby.SetAway(2, true);
+            Assert.AreEqual(2, lobby.Count);
+            Assert.AreEqual(3, lobby.Seated);
+            Assert.IsTrue(lobby.OpenGarage());
+            Assert.IsFalse(lobby.TryReady(2));
+            lobby.TryReady(1);
+            lobby.TryReady(3);
+            Assert.IsTrue(lobby.AllReady, "the garage does not wait for an away seat");
+        }
+
+        [Test]
+        public void AwayDropsReadyAndAGarageOfOneGoesBackToTheLobby()
+        {
+            var lobby = Lobby("A", "B");
+            lobby.OpenGarage();
+            lobby.TryReady(1);
+            lobby.TryReady(2);
+            lobby.SetAway(2, true);
+            Assert.AreEqual(PartyPhase.Lobby, lobby.Phase);
+            Assert.IsFalse(lobby.Seat(1).Ready);
+            Assert.IsFalse(lobby.Seat(2).Ready);
+            Assert.IsFalse(lobby.OpenGarage(), "one player present is a solo run, not a garage");
+            lobby.SetAway(2, false);
+            Assert.IsTrue(lobby.OpenGarage());
+        }
+
+        [Test]
+        public void AwayMovesWithItsSeatWhenSeatsRenumber()
+        {
+            var lobby = Lobby("A", "B", "C");
+            lobby.SetAway(3, true);
+            lobby.Leave(1);
+            Assert.AreEqual("C", lobby.Seat(2).Name);
+            Assert.IsTrue(lobby.Seat(2).Away);
+            Assert.IsFalse(lobby.Seat(1).Away);
+            Assert.IsFalse(lobby.Seat(3).Joined);
+        }
+
+        [Test]
+        public void SetAwayRaisesChangedOnlyOnChange()
+        {
+            var lobby = Lobby("A", "B");
+            int raised = 0;
+            lobby.Changed += () => raised++;
+            lobby.SetAway(2, true);
+            lobby.SetAway(2, true);
+            lobby.SetAway(3, true); // nobody there
+            Assert.AreEqual(1, raised);
+        }
     }
 }

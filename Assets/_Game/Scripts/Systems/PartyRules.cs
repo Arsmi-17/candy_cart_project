@@ -60,6 +60,10 @@ namespace CandyKart.Systems
             return new PartyReward(gates * 2 + bonus, Mathf.Max(5, gates * 3) + bonus);
         }
 
+        /// <summary>What the seat earns this round: nothing for a seat that sat the race out.</summary>
+        public static PartyReward Earned(IPartyRound round, int slot) =>
+            round == null || round.SatOut(slot) ? new PartyReward(0, 0) : For(round.PlaceOf(slot), round.Gates(slot));
+
         public static void Apply(PlayerProfile profile, PartyReward reward)
         {
             if (profile == null) return;

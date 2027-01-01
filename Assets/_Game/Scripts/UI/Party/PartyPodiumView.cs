@@ -29,15 +29,16 @@ namespace CandyKart.UI.Party
             if (nameLabel != null) nameLabel.richText = false;
         }
 
-        public void Show(PartySeat seat, int slot, int place, int gates)
+        public void Show(PartySeat seat, int slot, int place, int gates, bool satOut = false)
         {
             Color seatColour = SeatColors.For(slot);
             if (backdrop != null) backdrop.color = new Color(seatColour.r, seatColour.g, seatColour.b, backdrop.color.a);
             if (namePill != null) namePill.color = seatColour;
             if (nameLabel != null) nameLabel.text = PartySeatCardView.Display(seat?.Name, slot);
             if (placeLabel != null) placeLabel.text = place > 0 ? PartyResultsView.Ordinal(place) : "-";
-            if (gatesLabel != null) gatesLabel.text = gates == 1 ? "1 GATE" : gates + " GATES";
-            PartyReward reward = PartyRewards.For(place, gates);
+            if (gatesLabel != null) gatesLabel.text = satOut ? "SAT OUT" : gates == 1 ? "1 GATE" : gates + " GATES";
+            // A seat that sat the race out earned nothing (PartyRewards.Earned).
+            PartyReward reward = satOut ? new PartyReward(0, 0) : PartyRewards.For(place, gates);
             if (coinsLabel != null) coinsLabel.text = "+" + reward.Coins;
             if (xpLabel != null) xpLabel.text = "+" + reward.Xp + " XP";
             if (hero != null)

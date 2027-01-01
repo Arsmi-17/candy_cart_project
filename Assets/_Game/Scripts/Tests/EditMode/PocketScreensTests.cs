@@ -20,6 +20,8 @@ namespace CandyKart.Tests
             public bool IsSeatAlive(int slot) => Alive.Contains(slot);
             public int Gates(int slot) => GateCounts.TryGetValue(slot, out int g) ? g : 0;
             public int PlaceOf(int slot) => Places.TryGetValue(slot, out int p) ? p : 0;
+            public readonly HashSet<int> SatOutSeats = new HashSet<int>();
+            public bool SatOut(int slot) => SatOutSeats.Contains(slot);
         }
 
         // The kart catalogue's prices and unlock levels (ShopBuilder: Buggy LV 2, Pod LV 5, Luxe LV 12).
@@ -113,6 +115,34 @@ namespace CandyKart.Tests
             Assert.AreEqual(expected.Coins, screen.rewardCoins);
             Assert.AreEqual(expected.Xp, screen.rewardXp);
             Assert.IsTrue(screen.signedIn);
+        }
+
+        [Test]
+        public void ASeatThatSatOutEarnsNothingOnItsScreenOrTheRanks()
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob", "Cat");
+            lobby.SetAway(3, true); // Cat's phone left the controls before the race
+            lobby.OpenGarage();
+            lobby.TryReady(1);
+            lobby.TryReady(2);
+            lobby.BeginRace();
+            lobby.ShowResults();
+            Assert.AreEqual(PartyPhase.Results, lobby.Phase);
+            var round = new FakeRound { PlayerCount = 3, WinnerSlot = 1 };
+            round.Places[1] = 1;
+            round.Places[2] = 2;
+            round.Places[3] = 3;
+            round.SatOutSeats.Add(3);
+
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 3, round, Save(signedIn: true), ItemOf));
+
+            Assert.AreEqual(3, screen.place);
+            Assert.AreEqual(0, screen.rewardCoins);
+            Assert.AreEqual(0, screen.rewardXp);
+            SeatRank cat = System.Array.Find(screen.ranks, r => r.slot == 3);
+            Assert.AreEqual(0, cat.coins);
+            Assert.AreEqual(0, cat.xp);
+            Assert.AreEqual(PartyRewards.For(2, 0).Coins, System.Array.Find(screen.ranks, r => r.slot == 2).coins);
         }
 
         [Test]
@@ -264,6 +294,18 @@ namespace CandyKart.Tests
             Assert.AreEqual("party_wait", PocketScreens.PartyScreen(PartyPhase.Results, false, false, false, false));
             Assert.AreEqual("party_over", PocketScreens.PartyScreen(PartyPhase.Results, true, true, false, false));
             Assert.AreEqual("party_shop", PocketScreens.PartyScreen(PartyPhase.Results, true, false, false, true));
+        }
+
+        [Test]
+        public void AnAwaySeatShowsAwayInTheLobbyAndTheGarage()
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob", "Cat");
+            lobby.SetAway(2, true);
+            Assert.AreEqual("away", Parse(PocketScreens.Seat(lobby, 1, null, Save(), ItemOf)).players[1].state);
+            lobby.OpenGarage();
+            SeatScreen garage = Parse(PocketScreens.Seat(lobby, 1, null, Save(), ItemOf));
+            Assert.AreEqual("away", garage.players[1].state);
+            Assert.AreEqual("picking", garage.players[2].state);
         }
     }
 }

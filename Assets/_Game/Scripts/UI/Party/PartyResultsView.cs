@@ -61,7 +61,7 @@ namespace CandyKart.UI.Party
                 if (places[i].gameObject.activeSelf != shown) places[i].gameObject.SetActive(shown);
                 if (!shown) continue;
                 int slot = _order[i];
-                places[i].Show(lobby.Seat(slot), slot, race.PlaceOf(slot), race.Gates(slot));
+                places[i].Show(lobby.Seat(slot), slot, race.PlaceOf(slot), race.Gates(slot), race.SatOut(slot));
             }
 
             int winner = race.WinnerSlot;

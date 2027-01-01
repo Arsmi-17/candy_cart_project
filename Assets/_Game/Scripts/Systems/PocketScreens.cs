@@ -14,6 +14,8 @@ namespace CandyKart.Systems
         bool IsSeatAlive(int slot);
         int Gates(int slot);
         int PlaceOf(int slot);
+        /// <summary>The seat was away when the race began: out from the start, and it earns nothing.</summary>
+        bool SatOut(int slot);
     }
 
     [Serializable]
@@ -21,7 +23,7 @@ namespace CandyKart.Systems
     {
         public int slot;
         public string name;
-        /// <summary>"host" | "joined" | "picking" | "ready" | "racing" | "out".</summary>
+        /// <summary>"host" | "joined" | "away" | "picking" | "ready" | "racing" | "out".</summary>
         public string state;
         /// <summary>The seat's current body id (PartyKarts.Order), so phones can draw its kart.</summary>
         public string kart;
@@ -185,7 +187,7 @@ namespace CandyKart.Systems
                 screen.place = round.PlaceOf(slot);
                 if (screen.place > 0)
                 {
-                    PartyReward reward = PartyRewards.For(screen.place, screen.gates);
+                    PartyReward reward = PartyRewards.Earned(round, slot);
                     screen.rewardCoins = reward.Coins;
                     screen.rewardXp = reward.Xp;
                 }
@@ -224,6 +226,8 @@ namespace CandyKart.Systems
         {
             switch (lobby.Phase)
             {
+                case PartyPhase.Lobby when seat.Away:
+                case PartyPhase.Garage when seat.Away: return "away";
                 case PartyPhase.Garage: return seat.Ready ? "ready" : "picking";
                 case PartyPhase.Racing:
                 case PartyPhase.Results:
@@ -272,7 +276,7 @@ namespace CandyKart.Systems
                 if (seat == null || !seat.Joined) continue;
                 int place = round.PlaceOf(slot);
                 int gates = round.Gates(slot);
-                PartyReward reward = PartyRewards.For(place, gates);
+                PartyReward reward = PartyRewards.Earned(round, slot);
                 ranks.Add(new SeatRank { place = place, slot = slot, name = NameOf(seat, slot), kart = seat.BodyId, gates = gates, coins = reward.Coins, xp = reward.Xp });
             }
             // Undecided places (0) go last; ties keep slot order.

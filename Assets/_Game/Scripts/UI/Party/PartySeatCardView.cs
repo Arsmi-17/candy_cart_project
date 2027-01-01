@@ -38,6 +38,8 @@ namespace CandyKart.UI.Party
         [SerializeField] private Color hostColour = new Color32(0xFF, 0xD4, 0x3B, 0xFF);
         [SerializeField] private Color joinedColour = new Color32(0x43, 0xD9, 0xAD, 0xFF);
         [SerializeField] private Color pickingColour = new Color32(0xFF, 0xD4, 0x3B, 0xFF);
+        [Tooltip("The status sticker of a seat whose phone stepped out of the controls.")]
+        [SerializeField] private Color awayColour = new Color32(0xE3, 0xDD, 0xDB, 0xFF);
 
         private string _name;
         private string _bodyId;
@@ -79,19 +81,27 @@ namespace CandyKart.UI.Party
                 if (kartLabel != null) kartLabel.text = KartName(seat.BodyId);
             }
 
-            // 0 host, 1 joined, 2 ready, 3 picking; the garage adds the kart's state to the key.
-            int state = garage ? (seat.Ready ? 2 : 3) : (slot == 1 ? 0 : 1);
+            // 0 host, 1 joined, 2 ready, 3 picking, 4 away; the garage adds the kart's state to the key.
+            int state = seat.Away ? 4 : garage ? (seat.Ready ? 2 : 3) : (slot == 1 ? 0 : 1);
             PartyKartState kart = PartyKarts.StateOf(seat.Profile, seat.BodyId);
             int key = state * 4 + (int)kart;
             if (key == _state) return;
             _state = key;
 
             bool ready = state == 2;
-            if (statusFace != null) statusFace.color = state == 0 ? hostColour : state == 3 ? pickingColour : joinedColour;
-            if (statusLabel != null) statusLabel.text = state == 0 ? "HOST" : state == 1 ? "JOINED" : ready ? "READY" : "PICKING\u2026";
+            bool away = state == 4;
+            if (statusFace != null) statusFace.color = state == 0 ? hostColour : state == 3 ? pickingColour : away ? awayColour : joinedColour;
+            if (statusLabel != null) statusLabel.text = away ? "AWAY" : state == 0 ? "HOST" : state == 1 ? "JOINED" : ready ? "READY" : "PICKING\u2026";
             if (statusCheck != null) statusCheck.SetActive(state == 1 || ready);
             if (readyRing != null) readyRing.SetActive(ready);
-            if (arrows != null) arrows.SetActive(garage && !ready);
+            if (arrows != null) arrows.SetActive(garage && !ready && !away);
+            // An away seat is still Pocket Console's (only the platform frees it): faded, not open.
+            if (card != null)
+            {
+                var fade = card.GetComponent<CanvasGroup>();
+                if (fade == null && away) fade = card.AddComponent<CanvasGroup>();
+                if (fade != null) fade.alpha = away ? 0.45f : 1f;
+            }
             if (stateLabel != null)
                 stateLabel.text = kart == PartyKartState.Free ? "FREE IN PARTY" : kart == PartyKartState.Owned ? "OWNED" : "LOCKED";
         }

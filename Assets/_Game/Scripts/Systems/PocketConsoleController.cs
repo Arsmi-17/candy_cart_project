@@ -33,7 +33,10 @@ namespace CandyKart.Systems
 
         private static PocketConsoleController Instance { get; set; }
 
-        private bool PhoneJoined => _party != null && _party.Lobby.Count > 0;
+        /// <summary>The running party flow, for the party smoke test and dev tools; null outside play.</summary>
+        public static PocketPartyFlow Party => Instance != null ? Instance._party : null;
+
+        private bool PhoneJoined => _party != null && _party.Lobby.Seated > 0;
 
         private void Awake()
         {
@@ -126,10 +129,25 @@ namespace CandyKart.Systems
                 !message.input.pressed || string.IsNullOrEmpty(message.input.control)) return;
             int slot = message.playerSlot;
             string control = message.input.control;
+            // Pocket Console's own controls: the phone loaded the controls, or went back to its menu
+            // (which keeps the seat: only the platform's Leave frees it).
+            if (control == ControllerReady) { _party.Return(slot); SyncState(force: true); return; }
+            if (control == BackToBrowse)
+            {
+                bool solo = !_party.Active && slot == 1 && GameManager.Instance != null &&
+                            GameManager.Instance.State == GameState.Playing;
+                _party.RequestLeave(slot);
+                if (solo) GameManager.Instance.PauseRun();
+                SyncState(force: true);
+                return;
+            }
             if (_party.Active) _party.HandleControl(slot, control);
             else if (control == "leave") _party.RequestLeave(slot);
             else if (slot == 1 && !_party.HasLeft(1)) HandleControl(control);
         }
+
+        private const string ControllerReady = "controller_ready";
+        private const string BackToBrowse = "back_to_browse";
 
         private static int SlotOf(string json)
         {

@@ -140,7 +140,7 @@ namespace CandyKart.UI.Party
             {
                 case PartyPhase.Lobby:
                     GameManager game = GameManager.Instance;
-                    return lobby.Count >= 1 && game != null && game.State == GameState.Menu ? Panel.Lobby : Panel.None;
+                    return lobby.Seated >= 1 && game != null && game.State == GameState.Menu ? Panel.Lobby : Panel.None;
                 case PartyPhase.Garage: return Panel.Garage;
                 case PartyPhase.Racing: return race != null ? Panel.Race : Panel.None;
                 case PartyPhase.Results: return race != null ? Panel.Results : Panel.None;
@@ -203,7 +203,7 @@ namespace CandyKart.UI.Party
             for (int i = 0; i < lobbyCards.Length; i++) lobbyCards[i].Show(_lobby.Seat(i + 1));
             // Words in kit pills are set with .text: the pill measures .text, and TMP's SetText
             // does not update it, so the pill would put its old words back.
-            if (seatsLabel != null) seatsLabel.text = _lobby.Count + " of 4 seats taken";
+            if (seatsLabel != null) seatsLabel.text = _lobby.Seated + " of 4 seats taken";
             if (waitingLabel != null)
                 waitingLabel.text = "WAITING FOR " + PartySeatCardView.Display(_lobby.Seat(1)?.Name, 1) + " TO PRESS START";
         }
@@ -221,7 +221,7 @@ namespace CandyKart.UI.Party
             for (int i = 0; i < readyDots.Length; i++)
             {
                 PartySeat seat = _lobby.Seat(i + 1);
-                bool joined = seat != null && seat.Joined;
+                bool joined = seat != null && seat.Joined && !seat.Away;
                 SetActive(readyDots[i].transform.parent.gameObject, joined);
                 if (joined) readyDots[i].color = seat.Ready ? readyDot : waitingDot;
             }
@@ -286,7 +286,7 @@ namespace CandyKart.UI.Party
                     if (isOut)
                     {
                         view.Place(pane);
-                        view.Show(_lobby.Seat(slot)?.Name, slot, race.PlaceOf(slot), race.Gates(slot));
+                        view.Show(_lobby.Seat(slot)?.Name, slot, race.PlaceOf(slot), race.Gates(slot), race.SatOut(slot));
                     }
                 }
 

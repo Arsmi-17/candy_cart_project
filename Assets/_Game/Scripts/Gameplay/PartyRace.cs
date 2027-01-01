@@ -19,6 +19,8 @@ namespace CandyKart.Gameplay
             public Camera Camera;
             public bool Alive;
             public int Gates;
+            /// <summary>Away when the race began (see <see cref="SitOut"/>); moves with the seat on a leave.</summary>
+            public bool SatOut;
         }
 
         public static PartyRace Active { get; private set; }
@@ -198,6 +200,19 @@ namespace CandyKart.Gameplay
 
         /// <summary>Gates this seat has cleared this round (0 for an unknown seat).</summary>
         public int Gates(int slot) => slot >= 1 && slot <= PlayerCount && _seats[slot - 1] != null ? _seats[slot - 1].Gates : 0;
+
+        public bool SatOut(int slot) => slot >= 1 && slot <= PlayerCount && _seats[slot - 1] != null && _seats[slot - 1].SatOut;
+
+        /// <summary>
+        /// A seat whose phone is away when the race begins: it keeps its number (the lobby's seats and
+        /// the race's are the same), goes out at once as a one-seat row and earns nothing.
+        /// </summary>
+        public bool SitOut(int slot)
+        {
+            if (slot < 1 || slot > PlayerCount || _seats[slot - 1] == null) return false;
+            _seats[slot - 1].SatOut = true;
+            return Forfeit(slot);
+        }
 
         /// <summary>This seat's place this round, 0 until decided (and for an unknown seat).</summary>
         public int PlaceOf(int slot) => _standings.PlaceOf(slot);

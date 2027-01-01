@@ -138,19 +138,28 @@ namespace CandyKart.EditorTools
         {
             try
             {
-                ReadyAll(4);
+                // P4's phone goes back to Pocket Console's menu in the garage: the platform keeps its
+                // seat, so it is away. The garage stops waiting for it and it sits the race out.
+                PartyLobby lobby = PocketConsoleController.Party?.Lobby;
+                if (lobby == null) throw new Exception("The party flow is not reachable.");
+                Press(4, "back_to_browse");
+                if (!lobby.Seat(4).Joined || !lobby.Seat(4).Away || lobby.Count != 3)
+                    throw new Exception("back_to_browse did not mark P4 away (its Pocket Console seat stays).");
+                ReadyAll(3);
                 _party = PartyRace.Active;
-                if (_party == null || !_party.IsCountingDown || !_party.IsSeatAlive(4) || _party.PlaceOf(2) != 0)
-                    throw new Exception("Pocket replay did not reset all karts.");
+                if (_party == null || !_party.IsCountingDown || _party.PlayerCount != 4 || _party.PlaceOf(2) != 0)
+                    throw new Exception("Three READY phones did not start the replay with the away seat in place.");
+                if (_party.IsSeatAlive(4) || !_party.SatOut(4)) throw new Exception("The away seat was not out from the start.");
+                PartyReward roundOne = PartyRewards.For(2, 0);
+                AssertSaved(4, roundOne, "away seat (never raced, so no reward)");
 
-                // LEAVE on P4's phone: out now and rewarded once; a second press and the platform's
-                // player_left add nothing.
+                // LEAVE on the away phone adds nothing; reopening the controls brings it back as out.
                 Press(4, "leave");
-                if (_party.IsSeatAlive(4) || _party.PlayerCount != 4) throw new Exception("LEAVE did not knock P4 out in place.");
-                PartyReward twoRounds = Add(PartyRewards.For(2, 0), PartyRewards.For(4, 0));
-                AssertSaved(4, twoRounds, "seat that pressed LEAVE");
-                Press(4, "leave");
-                AssertSaved(4, twoRounds, "seat that pressed LEAVE twice");
+                AssertSaved(4, roundOne, "away seat that pressed LEAVE");
+                Press(4, "controller_ready");
+                if (lobby.Seat(4).Away || PocketConsoleController.Party.HasLeft(4))
+                    throw new Exception("controller_ready did not bring P4 back.");
+                if (_party.IsSeatAlive(4) || _party.PlayerCount != 4) throw new Exception("P4 came back into a race it sat out.");
                 GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":4}");
                 AssertView(3, "Party Camera P2", 1f / 3f);
                 GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":1}");
@@ -162,7 +171,7 @@ namespace CandyKart.EditorTools
                 AssertSaved(1, Add(PartyRewards.For(2, 0), PartyRewards.For(1, 0)), "last kart standing");
                 Press(1, "home");
                 if (PartyRace.Active != null || !GameManager.Instance.enabled) throw new Exception("Solo manager was not restored.");
-                Debug.Log("[party-smoke] PASS: garage ready-up, countdown, four visible seat-coloured karts, shared gate, standings, winner, one reward per seat, replay, LEAVE, 3/2/1 visible views, solo restore");
+                Debug.Log("[party-smoke] PASS: garage ready-up, countdown, four visible seat-coloured karts, shared gate, standings, winner, one reward per seat, replay, away seat sits out, back from away, 3/2/1 visible views, solo restore");
                 Finish(0);
             }
             catch (Exception e)

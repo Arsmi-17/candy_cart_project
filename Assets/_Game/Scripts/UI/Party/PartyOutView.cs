@@ -26,6 +26,7 @@ namespace CandyKart.UI.Party
 
         private Rect _pane = new Rect(-1f, -1f, 0f, 0f);
         private string _name;
+        private bool _satOut;
         private int _place = -1;
         private int _gates = -1;
 
@@ -49,20 +50,24 @@ namespace CandyKart.UI.Party
             if (head != null) head.Show(look);
         }
 
-        public void Show(string name, int slot, int place, int gates)
+        public void Show(string name, int slot, int place, int gates, bool satOut = false)
         {
-            if (!ReferenceEquals(name, _name))
+            if (!ReferenceEquals(name, _name) || satOut != _satOut)
             {
                 _name = name;
+                _satOut = satOut;
+                _place = _gates = -1;
                 string shown = PartySeatCardView.Display(name, slot);
                 titleLabel.fontSize = shown.Length <= 6 ? titleSize : Mathf.Max(24f, titleSize * 7f / (shown.Length + 1));
-                titleLabel.text = shown + " IS OUT!";
+                // Away when the race began: it never raced, so it is away, not out.
+                titleLabel.text = shown + (satOut ? " IS AWAY" : " IS OUT!");
             }
             if (place == _place && gates == _gates) return;
             _place = place;
             _gates = gates;
-            placeLabel.text = place > 0 ? $"{PartyResultsView.Ordinal(place)} \u00B7 {gates} GATES" : $"{gates} GATES";
-            PartyReward reward = PartyRewards.For(place, gates);
+            placeLabel.text = satOut ? "SITTING THIS ONE OUT"
+                : place > 0 ? $"{PartyResultsView.Ordinal(place)} \u00B7 {gates} GATES" : $"{gates} GATES";
+            PartyReward reward = satOut ? new PartyReward(0, 0) : PartyRewards.For(place, gates);
             coinsLabel.text = "+" + reward.Coins;
             xpLabel.text = "+" + reward.Xp + " XP";
             if (coinsPill != null && xpPill != null) PartyLayout.FromLeft(8f, coinsPill, xpPill);
@@ -72,6 +77,7 @@ namespace CandyKart.UI.Party
         {
             _pane = new Rect(-1f, -1f, 0f, 0f);
             _name = null;
+            _satOut = false;
             _place = _gates = -1;
         }
     }

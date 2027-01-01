@@ -19,7 +19,10 @@ namespace CandyKart.Systems
             /// <summary>This round's reward has been given (each seat is rewarded once a round).</summary>
             public bool Rewarded;
             public bool Shopping;
-            /// <summary>The phone pressed LEAVE; it shows "left" until the platform removes it.</summary>
+            /// <summary>
+            /// The phone pressed LEAVE or went back to Pocket Console's menu. It shows "left" and its
+            /// lobby seat is away until the phone opens the controls again or the platform removes it.
+            /// </summary>
             public bool Left;
         }
 
@@ -71,6 +74,7 @@ namespace CandyKart.Systems
                 bool inRound = _lobby.Seat(slot).Joined && _race != null && slot <= _race.PlayerCount;
                 _profiles.Reset(slot);
                 _lobby.SetProfile(slot, null); // the last player's karts must not ready a kart for this one
+                _lobby.SetAway(slot, false);
                 _flags[slot] = new SeatFlags { Rewarded = inRound && old.Rewarded };
                 Seat(slot, joinJson);
             });
@@ -124,17 +128,45 @@ namespace CandyKart.Systems
             });
         }
 
-        /// <summary>The phone pressed LEAVE (and confirmed).</summary>
+        /// <summary>
+        /// The phone pressed LEAVE, or went back to Pocket Console's menu (back_to_browse). Only the
+        /// platform can free a Pocket Console seat, so the seat stays, away: the party stops waiting
+        /// for it and it sits out the race. The phone can come back with <see cref="Return"/>.
+        /// </summary>
         public void RequestLeave(int slot)
         {
             SeatFlags flags = Flags(slot);
             if (flags == null || flags.Left) return;
-            flags.Left = true;
-            flags.Shopping = false;
-            _lobby.Unready(slot);
-            // Out now, as a one-seat row, so the reward is saved while the phone is still here.
-            _race?.Forfeit(slot);
-            Notify();
+            Batch(() =>
+            {
+                flags.Left = true;
+                flags.Shopping = false;
+                _lobby.Unready(slot);
+                _lobby.SetAway(slot, true);
+                // Out now, as a one-seat row, so the reward is saved while the phone is still here.
+                _race?.Forfeit(slot);
+                // The garage may have been waiting only for this seat.
+                if (_lobby.Phase == PartyPhase.Garage && _lobby.AllReady) StartRace();
+                Notify();
+            });
+        }
+
+        /// <summary>
+        /// The phone opened the controls (controller_ready, sent on every load). An away seat comes
+        /// back: it rejoins the lobby or the garage, and during a race it watches as a seat that is out.
+        /// Any seat gets its screen again, since a reloaded controller starts from the platform's copy.
+        /// </summary>
+        public void Return(int slot)
+        {
+            SeatFlags flags = Flags(slot);
+            PartySeat seat = _lobby.Seat(slot);
+            if (flags == null || seat == null || !seat.Joined) return;
+            Batch(() =>
+            {
+                flags.Left = false;
+                _lobby.SetAway(slot, false);
+                Notify();
+            });
         }
 
         // ---- Controls ----------------------------------------------------------------------
@@ -187,7 +219,9 @@ namespace CandyKart.Systems
         private void StartRace()
         {
             if (_race != null || _lobby.Phase != PartyPhase.Garage || !_lobby.AllReady) return;
-            var looks = new KartLookData[_lobby.Count];
+            // Seats are packed from 1, so the race's seat numbers are the lobby's. An away seat keeps
+            // its number in the race and is out from the start (unrewarded: it never raced).
+            var looks = new KartLookData[_lobby.Seated];
             for (int i = 0; i < looks.Length; i++)
             {
                 PartySeat seat = _lobby.Seat(i + 1);
@@ -205,6 +239,12 @@ namespace CandyKart.Systems
             _finished = false;
             foreach (SeatFlags flags in _flags) { flags.Rewarded = false; flags.Shopping = false; }
             _lobby.BeginRace();
+            for (int slot = 1; slot <= looks.Length; slot++)
+            {
+                if (!_lobby.Seat(slot).Away) continue;
+                _flags[slot].Rewarded = true;
+                _race.SitOut(slot);
+            }
         }
 
         // Both hold the screens until the lobby has moved on, so no phone flashes "party_wait".
@@ -284,7 +324,8 @@ namespace CandyKart.Systems
             SeatFlags flags = Flags(slot);
             if (_race == null || flags == null || flags.Rewarded) return;
             flags.Rewarded = true;
-            _profiles.Reward(slot, PartyRewards.For(_race.PlaceOf(slot), _race.Gates(slot)));
+            PartyReward reward = PartyRewards.Earned(_race, slot);
+            if (reward.Coins > 0 || reward.Xp > 0) _profiles.Reward(slot, reward);
         }
 
         private void Unhook()
