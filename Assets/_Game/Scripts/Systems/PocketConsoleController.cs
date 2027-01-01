@@ -109,9 +109,10 @@ namespace CandyKart.Systems
             int slot = SlotOf(json);
             if (slot == 0) return;
             bool party = _party.Active;
+            bool host = slot == _party.Lobby.Host;
             _party.Leave(slot);
             if (!PhoneJoined) _screenControlsReturnAt = Time.unscaledTime + 120f;
-            if (!party && slot == 1 && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
+            if (!party && host && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
                 GameManager.Instance.PauseRun();
             SyncState(force: true);
         }
@@ -134,7 +135,7 @@ namespace CandyKart.Systems
             if (control == ControllerReady) { _party.Return(slot); SyncState(force: true); return; }
             if (control == BackToBrowse)
             {
-                bool solo = !_party.Active && slot == 1 && GameManager.Instance != null &&
+                bool solo = !_party.Active && slot == _party.Lobby.Host && GameManager.Instance != null &&
                             GameManager.Instance.State == GameState.Playing;
                 _party.RequestLeave(slot);
                 if (solo) GameManager.Instance.PauseRun();
@@ -143,7 +144,7 @@ namespace CandyKart.Systems
             }
             if (_party.Active) _party.HandleControl(slot, control);
             else if (control == "leave") _party.RequestLeave(slot);
-            else if (slot == 1 && !_party.HasLeft(1)) HandleControl(control);
+            else if (slot == _party.Lobby.Host && !_party.HasLeft(slot)) HandleControl(control);
         }
 
         private const string ControllerReady = "controller_ready";

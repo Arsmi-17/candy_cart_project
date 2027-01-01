@@ -16,6 +16,8 @@ A phone that joins mid-round waits for the next garage. When a phone leaves the 
 
 **Away seats.** The pad's LEAVE, and Pocket Console's Back, only close the controls: the platform keeps the phone's seat (its menu shows "Open Candy Karts controls"), and the game hears `back_to_browse`. The game marks that seat **away**: the big screen and the other phones show it as AWAY, the host's START and the garage's READY do not wait for it, and in a race it is out from the start with no reward. When the phone opens the controls again, the controller sends `controller_ready` and the seat is back (during a race it watches as a seat that is out). Only Pocket Console's Leave frees the seat for someone else.
 
+**Host.** The host (START, pause, PLAY AGAIN, MENU) is the first seat that is not away, so it moves to P2 while P1 is away and back when P1 returns. Every screen carries `host` and `hostSlot`.
+
 ## Screens and controls
 
 Screen ids and control ids are listed in `pocket.controller.json`; `PocketScreens.cs` builds the per-seat JSON.

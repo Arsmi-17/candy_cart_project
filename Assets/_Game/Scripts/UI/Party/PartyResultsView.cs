@@ -69,7 +69,7 @@ namespace CandyKart.UI.Party
             if (titleLabel != null)
                 titleLabel.text = winner > 0 ? PartySeatCardView.Display(lobby.Seat(winner)?.Name, winner) + " WINS!" : "IT'S A DRAW!";
             if (footerLabel != null)
-                footerLabel.text = PartySeatCardView.Display(lobby.Seat(1)?.Name, 1) + " PICKS ON THEIR PHONE: PLAY AGAIN OR HOME";
+                footerLabel.text = PartySeatCardView.Display(lobby.Seat(lobby.Host)?.Name, lobby.Host) + " PICKS ON THEIR PHONE: PLAY AGAIN OR HOME";
             if (footerPill != null && savedNote != null) PartyLayout.Centre(16f, footerPill, savedNote);
         }
 

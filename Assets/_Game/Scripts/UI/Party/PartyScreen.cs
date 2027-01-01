@@ -200,12 +200,12 @@ namespace CandyKart.UI.Party
         private void FillLobby()
         {
             _lobbyDirty = false;
-            for (int i = 0; i < lobbyCards.Length; i++) lobbyCards[i].Show(_lobby.Seat(i + 1));
+            for (int i = 0; i < lobbyCards.Length; i++) lobbyCards[i].Show(_lobby.Seat(i + 1), i + 1 == _lobby.Host);
             // Words in kit pills are set with .text: the pill measures .text, and TMP's SetText
             // does not update it, so the pill would put its old words back.
             if (seatsLabel != null) seatsLabel.text = _lobby.Seated + " of 4 seats taken";
             if (waitingLabel != null)
-                waitingLabel.text = "WAITING FOR " + PartySeatCardView.Display(_lobby.Seat(1)?.Name, 1) + " TO PRESS START";
+                waitingLabel.text = "WAITING FOR " + PartySeatCardView.Display(_lobby.Seat(_lobby.Host)?.Name, _lobby.Host) + " TO PRESS START";
         }
 
         private void FillGarage()

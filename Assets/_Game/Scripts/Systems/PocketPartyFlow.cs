@@ -193,13 +193,13 @@ namespace CandyKart.Systems
                     if (_race == null) break;
                     if (control == "left") _race.Steer(slot, -1);
                     else if (control == "right") _race.Steer(slot, 1);
-                    else if (slot == 1 && control == "pause" && !_race.IsPaused) _race.TogglePause();
-                    else if (slot == 1 && control == "resume" && _race.IsPaused) _race.TogglePause();
+                    else if (slot == _lobby.Host && control == "pause" && !_race.IsPaused) _race.TogglePause();
+                    else if (slot == _lobby.Host && control == "resume" && _race.IsPaused) _race.TogglePause();
                     else Shop(slot, control);
                     break;
                 case PartyPhase.Results:
-                    if (slot == 1 && control == "again") Again();
-                    else if (slot == 1 && control == "home") Home();
+                    if (slot == _lobby.Host && control == "again") Again();
+                    else if (slot == _lobby.Host && control == "home") Home();
                     else Shop(slot, control);
                     break;
             }

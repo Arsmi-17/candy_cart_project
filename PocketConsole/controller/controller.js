@@ -46,6 +46,8 @@ const dizzyImg = slot => asset("img/dizzy_p" + Math.max(1, Math.min(4, slot)) + 
 const players = () => Array.isArray(data.players) ? data.players : [];
 const isHost = () => typeof data.host === "boolean" ? data.host : playerSlot === 1;
 const mySlot = () => Number(data.slot) || playerSlot;
+// The seat that runs the show: the first one that is here (seat 1 from an older game).
+const hostSlot = () => Number(data.hostSlot) || 1;
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "TH" : ["TH", "ST", "ND", "RD"][n % 10] || "TH");
 const isDefaultName = (name, slot) => !name || String(name).trim().toUpperCase() === "P" + slot;
 const nameOf = (slot, fallback) => {
@@ -137,7 +139,7 @@ function lobbyScreen() {
       seats += `<div class="seat free"><div class="dot-free" style="background:${seatColor(s)}"></div><div class="who"><span style="font-size:17px">P${s}</span><span class="sub" style="font-size:11px">FREE SEAT</span></div></div>`;
     }
   }
-  const hostName = nameOf(1, "P1");
+  const hostName = nameOf(hostSlot(), "P" + hostSlot());
   const waiting = isHost() ? "" :
     `<div class="center"><div class="pill" style="height:52px;padding:0 20px;background:#FFF8E1;font-size:20px;gap:10px;max-width:100%">` +
     `<span class="dots"><span></span><span style="opacity:.6"></span><span style="opacity:.3"></span></span>` +
@@ -160,7 +162,7 @@ function lobbyScreen() {
 function seatCard(slot, name, state) {
   const me = slot === mySlot();
   // "away": the phone stepped out of the controls; it keeps its seat until it comes back.
-  const role = state === "away" ? "AWAY" : state === "host" || slot === 1 ? "HOST" : "JOINED";
+  const role = state === "away" ? "AWAY" : state === "host" || (!state && slot === hostSlot()) ? "HOST" : "JOINED";
   // The board's "P2 · YOU" fits a seat tile; a longer name moves YOU to the line below.
   const short = isDefaultName(name, slot);
   const title = short && me ? esc(name) + " · YOU" : esc(name);
@@ -345,7 +347,7 @@ function resultsScreen() {
       `<div class="who"><span style="font-size:18px">${named(r.name || "P" + s, s === slot ? " · YOU" : "")}</span><span class="sub" style="font-size:11px">+${num(r.coins)} COINS · +${num(r.xp)} XP</span></div>` +
       `<span style="font-size:18px">${num(r.gates)}</span><span class="sub" style="font-size:11px">GATES</span></div>`;
   }).join("");
-  const hostName = nameOf(1, "P1");
+  const hostName = nameOf(hostSlot(), "P" + hostSlot());
   const bottom = isHost()
     ? `<button type="button" class="btn" data-control="again" style="min-height:76px;background:#FFD43B">PLAY AGAIN</button>` +
       `<button type="button" class="btn2" data-control="home" style="background:#FFF8E1">HOME</button>`
@@ -372,7 +374,7 @@ function simpleScreen(tag, tagColor, title, text, img, buttons) {
     `<div class="spacer"></div>` + (buttons || "") + `</div>`;
 }
 
-const waitForHost = what => `<div class="center"><div class="pill" style="height:48px;padding:0 18px;background:#FFF8E1;font-size:17px;max-width:100%"><span class="seat-name">WAITING FOR ${esc(nameOf(1, "P1"))}${what}</span></div></div>`;
+const waitForHost = what => `<div class="center"><div class="pill" style="height:48px;padding:0 18px;background:#FFF8E1;font-size:17px;max-width:100%"><span class="seat-name">WAITING FOR ${esc(nameOf(hostSlot(), "P" + hostSlot()))}${what}</span></div></div>`;
 
 function playingFill() {
   return topBar() + `<div class="body" style="align-items:center;padding-bottom:24px">` +
@@ -393,7 +395,7 @@ const SCREENS = {
   party_shop: shopScreen,
   party_over: resultsScreen,
   party_wait: () => simpleScreen("NEXT ROUND", "#2EC5FF", "A race is on!", "Watch the big screen. You'll pick your kart in the garage when it ends.", kartImg(kartFor(mySlot()), mySlot())),
-  party_paused: () => simpleScreen("PAUSED", "#A592FF", "Race paused", isHost() ? "Everyone is waiting for you." : "Waiting for " + esc(nameOf(1, "P1")) + " to resume.",
+  party_paused: () => simpleScreen("PAUSED", "#A592FF", "Race paused", isHost() ? "Everyone is waiting for you." : "Waiting for " + esc(nameOf(hostSlot(), "P" + hostSlot())) + " to resume.",
     kartImg(kartFor(mySlot()), mySlot()),
     isHost() ? `<button type="button" class="btn" data-control="resume" style="min-height:76px;background:#FFD43B">RESUME</button>` : ""),
   left: () => simpleScreen("BYE!", "#FF4D8D", "See you next time!", COME_BACK, kartImg(kartFor(mySlot()), mySlot())),

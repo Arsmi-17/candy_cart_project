@@ -294,6 +294,19 @@ namespace CandyKart.Tests
         }
 
         [Test]
+        public void TheHostIsTheFirstSeatThatIsHere()
+        {
+            var lobby = Lobby("A", "B", "C");
+            Assert.AreEqual(1, lobby.Host);
+            lobby.SetAway(1, true);
+            Assert.AreEqual(2, lobby.Host, "an away seat 1 must not leave the others without START");
+            lobby.SetAway(2, true);
+            Assert.AreEqual(3, lobby.Host);
+            lobby.SetAway(1, false);
+            Assert.AreEqual(1, lobby.Host);
+        }
+
+        [Test]
         public void AwayMovesWithItsSeatWhenSeatsRenumber()
         {
             var lobby = Lobby("A", "B", "C");

@@ -297,6 +297,18 @@ namespace CandyKart.Tests
         }
 
         [Test]
+        public void WithSeatOneAwayTheNextSeatIsHost()
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob");
+            lobby.SetAway(1, true);
+            SeatScreen bob = Parse(PocketScreens.Seat(lobby, 2, null, Save(), ItemOf));
+            Assert.IsTrue(bob.host);
+            Assert.AreEqual(2, bob.hostSlot);
+            Assert.AreEqual("host", bob.players[1].state);
+            Assert.IsFalse(Parse(PocketScreens.Seat(lobby, 1, null, Save(), ItemOf)).host);
+        }
+
+        [Test]
         public void AnAwaySeatShowsAwayInTheLobbyAndTheGarage()
         {
             PartyLobby lobby = Lobby("Ann", "Bob", "Cat");

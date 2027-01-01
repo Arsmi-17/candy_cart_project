@@ -53,7 +53,7 @@ namespace CandyKart.UI.Party
         }
 
         /// <summary>Shows the seat; a seat nobody has joined shows the open card.</summary>
-        public void Show(PartySeat seat)
+        public void Show(PartySeat seat, bool host = false)
         {
             bool joined = seat != null && seat.Joined;
             if (card != null && card.activeSelf != joined) card.SetActive(joined);
@@ -82,7 +82,7 @@ namespace CandyKart.UI.Party
             }
 
             // 0 host, 1 joined, 2 ready, 3 picking, 4 away; the garage adds the kart's state to the key.
-            int state = seat.Away ? 4 : garage ? (seat.Ready ? 2 : 3) : (slot == 1 ? 0 : 1);
+            int state = seat.Away ? 4 : garage ? (seat.Ready ? 2 : 3) : (host ? 0 : 1);
             PartyKartState kart = PartyKarts.StateOf(seat.Profile, seat.BodyId);
             int key = state * 4 + (int)kart;
             if (key == _state) return;

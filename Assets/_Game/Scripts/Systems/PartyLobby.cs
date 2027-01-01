@@ -66,6 +66,21 @@ namespace CandyKart.Systems
             }
         }
 
+        /// <summary>
+        /// The seat that runs the show (START, pause, play again, home): the first joined seat that
+        /// is not away, so a phone that closed its controls never leaves the others stuck. Seat 1
+        /// when nobody is here.
+        /// </summary>
+        public int Host
+        {
+            get
+            {
+                foreach (PartySeat seat in seats)
+                    if (seat.Joined && !seat.Away) return seat.Slot;
+                return 1;
+            }
+        }
+
         /// <summary>Joined seats, away or not. Seats stay packed from 1, so these are slots 1 to Seated.</summary>
         public int Seated
         {

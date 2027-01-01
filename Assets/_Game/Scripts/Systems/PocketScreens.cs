@@ -63,6 +63,7 @@ namespace CandyKart.Systems
         public int slot;
         public string name;
         public bool host;
+        public int hostSlot = 1;
         public int coins;
         public SeatPlayer[] players = Array.Empty<SeatPlayer>();
 
@@ -168,7 +169,8 @@ namespace CandyKart.Systems
             {
                 slot = slot,
                 name = NameOf(seat, slot),
-                host = slot == 1,
+                host = slot == (lobby != null ? lobby.Host : 1),
+                hostSlot = lobby != null ? lobby.Host : 1,
                 coins = profile != null ? profile.Coins : 0,
                 signedIn = signedIn,
                 saved = save.Saved,
@@ -233,7 +235,7 @@ namespace CandyKart.Systems
                 case PartyPhase.Results:
                     if (round == null || seat.Slot > round.PlayerCount) return "joined";
                     return round.IsSeatAlive(seat.Slot) ? "racing" : "out";
-                default: return seat.Slot == 1 ? "host" : "joined";
+                default: return seat.Slot == lobby.Host ? "host" : "joined";
             }
         }
 

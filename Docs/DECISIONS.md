@@ -325,6 +325,8 @@ Design: `Docs/superpowers/specs/2027-01-01-pocket-party-design.md`.
 
 **LEAVE on the pad makes the seat away, it does not free it.** Pocket Console has no way for a controller to give up its seat: the pad's LEAVE and the platform's Back both close the controls and send `back_to_browse`, and the seat stays until the platform's own Leave. So the game marks the seat away (shown as AWAY, not waited for, out of races from the start, unrewarded for a race it never drove) and brings it back on `controller_ready`. An away seat keeps its number in a race because the race and the lobby share seat numbers.
 
+**The host is the first seat that is here, not always seat 1.** START, pause, resume, PLAY AGAIN and MENU (solo and party) belong to the first joined seat that is not away. With a fixed seat 1, a P1 phone that closed its controls left everyone else with no START and a run-over screen with no buttons. The pad reads `hostSlot` for "WAITING FOR …".
+
 **Names come from the join data:** `displayName`, then `username`, else P1–P4. The platform still has to send these fields.
 
 **Candy Classic, Sky Scooter and Berry Buggy are free in Party.** Mochi Pod and Licorice Luxe need the player's own ownership.
