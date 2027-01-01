@@ -84,6 +84,22 @@ namespace CandyKart.Systems
             return result;
         }
 
+        /// <summary>True once the seat's save has arrived (it may still be unreadable).</summary>
+        public bool Ready(int slot) => Valid(slot) && _store.Ready(slot);
+
+        /// <summary>False for a guest phone, whose save is never kept.</summary>
+        public bool SignedIn(int slot) => Valid(slot) && _store.SignedIn(slot);
+
+        /// <summary>
+        /// A new player sat in this seat: drop what was cached or held for the last one. Writes nothing.
+        /// </summary>
+        public void Reset(int slot)
+        {
+            if (!Valid(slot)) return;
+            _profiles[slot] = null;
+            _held[slot] = null;
+        }
+
         /// <summary>Forgets the seat; the higher seats move down one, as the platform renumbers.</summary>
         public void Leave(int slot)
         {

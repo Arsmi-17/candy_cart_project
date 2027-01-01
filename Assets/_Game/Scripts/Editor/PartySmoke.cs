@@ -8,7 +8,10 @@ using CandyKart.Systems;
 
 namespace CandyKart.EditorTools
 {
-    /// <summary>Batch scene smoke for the shared gate verdict and solo scene restoration.</summary>
+    /// <summary>
+    /// Batch scene smoke for the Pocket Party flow (join, garage, countdown, shared gate verdict,
+    /// one reward per seat, leave) and solo scene restoration.
+    /// </summary>
     [InitializeOnLoad]
     public static class PartySmoke
     {
@@ -18,6 +21,8 @@ namespace CandyKart.EditorTools
         private static bool _geometryLogged;
         private static bool _placeMissing;
         private static int _eliminations;
+        /// <summary>Frame of PLAY AGAIN; round two waits until the first round's objects are destroyed.</summary>
+        private static int _againFrame = -1;
         private static readonly int HelmetColorId = Shader.PropertyToID("_HelmetColor");
 
         static PartySmoke()
@@ -40,6 +45,11 @@ namespace CandyKart.EditorTools
             {
                 if (EditorApplication.timeSinceStartup - _started > 75) throw new Exception("Party smoke timed out.");
                 if (!EditorApplication.isPlaying || GameManager.Instance == null || GameManager.Instance.State != GameState.Menu) return;
+                if (_againFrame >= 0)
+                {
+                    if (Time.frameCount > _againFrame + 2) RoundTwo();
+                    return;
+                }
                 if (_party == null)
                 {
                     GameHubBridge bridge = GameHubBridge.Instance;
@@ -48,9 +58,14 @@ namespace CandyKart.EditorTools
                     bridge.OnGameHubPocketPlayerJoined("{\"playerSlot\":2}");
                     bridge.OnGameHubPocketPlayerJoined("{\"playerSlot\":3}");
                     bridge.OnGameHubPocketPlayerJoined("{\"playerSlot\":4}");
-                    bridge.OnGameHubPocketInput("{\"playerSlot\":1,\"input\":{\"control\":\"party\",\"pressed\":true}}");
+                    // Each phone's own save arrives (empty: a new player), so rewards are written.
+                    for (int seat = 1; seat <= 4; seat++)
+                        bridge.OnGameHubPocketPlayerData("{\"playerSlot\":" + seat + ",\"signedIn\":true,\"data\":{}}");
+                    Press(1, "start");
+                    if (PartyRace.Active != null) throw new Exception("START with four phones skipped the garage.");
+                    ReadyAll(4);
                     _party = PartyRace.Active;
-                    if (_party == null || _party.PlayerCount != 4) throw new Exception("Pocket input did not start a four-seat Party.");
+                    if (_party == null || _party.PlayerCount != 4) throw new Exception("Four READY phones did not start a four-seat Party.");
                     if (!_party.IsCountingDown || _party.IsRunning || Math.Abs(_party.CountdownLeft - 3f) > .01f)
                         throw new Exception("Party did not open with a three-second countdown.");
                     _party.SeatEliminated += slot =>
@@ -103,18 +118,51 @@ namespace CandyKart.EditorTools
                 if (_party.PlaceOf(1) != 1 || _party.PlaceOf(2) != 2 || _party.PlaceOf(3) != 2 || _party.PlaceOf(4) != 2)
                     throw new Exception("Party standings are wrong after the shared row.");
                 if (_party.Gates(1) != 1 || _party.Gates(2) != 0) throw new Exception("Party gate counts are wrong.");
-                GameHubBridge.Instance.OnGameHubPocketInput("{\"playerSlot\":1,\"input\":{\"control\":\"again\",\"pressed\":true}}");
-                if (!_party.IsCountingDown || !_party.IsSeatAlive(4) || _party.PlaceOf(2) != 0) throw new Exception("Pocket replay did not reset all karts.");
-                GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":1}");
+                // One reward per seat, on that phone's own save: the winner at the finish, the rest when out.
+                AssertSaved(1, PartyRewards.For(1, 1), "winner");
+                for (int seat = 2; seat <= 4; seat++) AssertSaved(seat, PartyRewards.For(2, 0), "eliminated seat");
+
+                // PLAY AGAIN: back to the garage, everyone readies again, a fresh round counts down.
+                Press(1, "again");
+                if (PartyRace.Active != null) throw new Exception("PLAY AGAIN did not go back to the garage.");
+                _againFrame = Time.frameCount;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Finish(1);
+            }
+        }
+
+        private static void RoundTwo()
+        {
+            try
+            {
+                ReadyAll(4);
+                _party = PartyRace.Active;
+                if (_party == null || !_party.IsCountingDown || !_party.IsSeatAlive(4) || _party.PlaceOf(2) != 0)
+                    throw new Exception("Pocket replay did not reset all karts.");
+
+                // LEAVE on P4's phone: out now and rewarded once; a second press and the platform's
+                // player_left add nothing.
+                Press(4, "leave");
+                if (_party.IsSeatAlive(4) || _party.PlayerCount != 4) throw new Exception("LEAVE did not knock P4 out in place.");
+                PartyReward twoRounds = Add(PartyRewards.For(2, 0), PartyRewards.For(4, 0));
+                AssertSaved(4, twoRounds, "seat that pressed LEAVE");
+                Press(4, "leave");
+                AssertSaved(4, twoRounds, "seat that pressed LEAVE twice");
+                GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":4}");
                 AssertView(3, "Party Camera P2", 1f / 3f);
                 GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":1}");
                 AssertView(2, "Party Camera P3", .5f);
                 GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":1}");
-                AssertView(1, "Party Camera P4", 1f);
+                AssertView(1, "Party Camera P3", 1f);
                 if (!_party.IsOver || _party.WinnerSlot != 1) throw new Exception("Leaving phones did not end with the last kart standing.");
-                GameHubBridge.Instance.OnGameHubPocketInput("{\"playerSlot\":1,\"input\":{\"control\":\"home\",\"pressed\":true}}");
-                if (!GameManager.Instance.enabled) throw new Exception("Solo manager was not restored.");
-                Debug.Log("[party-smoke] PASS: countdown, four visible seat-coloured karts, shared gate, standings, winner, replay, 3/2/1 visible views, solo restore");
+                // The last kart standing (first P3, now seat 1) got this round's winner reward, once.
+                AssertSaved(1, Add(PartyRewards.For(2, 0), PartyRewards.For(1, 0)), "last kart standing");
+                Press(1, "home");
+                if (PartyRace.Active != null || !GameManager.Instance.enabled) throw new Exception("Solo manager was not restored.");
+                Debug.Log("[party-smoke] PASS: garage ready-up, countdown, four visible seat-coloured karts, shared gate, standings, winner, one reward per seat, replay, LEAVE, 3/2/1 visible views, solo restore");
                 Finish(0);
             }
             catch (Exception e)
@@ -124,11 +172,30 @@ namespace CandyKart.EditorTools
             }
         }
 
+        private static void Press(int slot, string control) =>
+            GameHubBridge.Instance.OnGameHubPocketInput("{\"playerSlot\":" + slot + ",\"input\":{\"control\":\"" + control + "\",\"pressed\":true}}");
+
+        private static void ReadyAll(int seats)
+        {
+            for (int seat = 1; seat <= seats; seat++) Press(seat, "ready");
+        }
+
+        private static PartyReward Add(PartyReward a, PartyReward b) => new PartyReward(a.Coins + b.Coins, a.Xp + b.Xp);
+
+        /// <summary>The seat's own save holds exactly these rewards (a second reward would show).</summary>
+        private static void AssertSaved(int slot, PartyReward expected, string who)
+        {
+            PlayerProfile saved = SaveSystem.ParseProfile(GameHubBridge.Instance.PocketGetString(slot, SaveSystem.ProfileKeyName));
+            if (saved == null || saved.Coins != expected.Coins || saved.TotalXp != expected.Xp)
+                throw new Exception($"The {who} (seat {slot}) saved {saved?.Coins} coins / {saved?.TotalXp} XP, " +
+                                    $"expected {expected.Coins} / {expected.Xp}.");
+        }
+
         private static void AssertView(int players, string cameraName, float expectedWidth)
         {
             Camera camera = GameObject.Find(cameraName)?.GetComponent<Camera>();
             if (_party.PlayerCount != players || camera == null || Math.Abs(camera.rect.width - expectedWidth) > .01f)
-                throw new Exception($"Party did not reflow to {players} view(s).");
+                throw new Exception($"Party did not reflow to {players} view(s): players={_party.PlayerCount}, camera={(camera != null ? camera.rect.ToString() : "missing")}.");
             AssertKartVisible(GameObject.Find(cameraName.Replace("Camera", "Kart")), camera);
         }
 

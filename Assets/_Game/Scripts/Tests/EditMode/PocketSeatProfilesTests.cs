@@ -250,6 +250,26 @@ namespace CandyKart.Tests
         }
 
         [Test]
+        public void ResetDropsTheCacheAndHeldRewardsWithoutWriting()
+        {
+            _store.Arrive(2, coins: 5);
+            _seats.OnSaveArrived(2);
+            Assert.AreEqual(5, _seats.Get(2).Coins);
+            _seats.Reward(3, new PartyReward(40, 40));   // held: seat 3's save has not arrived
+
+            _store.Arrive(2, coins: 500);                // a new player sits in seat 2
+            _seats.Reset(2);
+            _seats.Reset(3);
+
+            Assert.AreEqual(500, _seats.Get(2).Coins);
+            _store.Arrive(3, coins: 1);
+            _seats.OnSaveArrived(3);
+            Assert.AreEqual(1, _seats.Get(3).Coins);
+            Assert.AreEqual(0, _store.Sets.Count);
+            Assert.AreEqual(0, _store.Flushes.Count);
+        }
+
+        [Test]
         public void SlotsOutsideTheFourSeatsAreIgnored()
         {
             foreach (int slot in new[] { 0, 5, -1 })

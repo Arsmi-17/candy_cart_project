@@ -8,36 +8,31 @@ using CandyKart.Gameplay;
 
 namespace CandyKart.Systems
 {
-    /// <summary>Pocket Console controls the solo kart or a local Party seat.</summary>
+    /// <summary>
+    /// Pocket Console: phones control the solo kart (one phone) or a local Party (two to four).
+    /// The Party round flow lives in <see cref="PocketPartyFlow"/>; this routes phone events and
+    /// pushes every seat's screen.
+    /// </summary>
     public sealed class PocketConsoleController : MonoBehaviour
     {
         [Serializable] private sealed class PressMessage { public int playerSlot; public PressBody input; }
         [Serializable] private sealed class PressBody { public string control; public bool pressed; }
         [Serializable] private sealed class SeatMessage { public int playerSlot; }
-        [Serializable] private sealed class ScreenData
-        {
-            public string mode;
-            public int points;
-            public int coins;
-            public int reviveCost;
-            public bool canRevive;
-            public bool canWatchAd;
-            public int winner;
-            public int players;
-        }
+
+        private const int Seats = 4;
 
         private GameHubBridge _hub;
-        private bool _phoneJoined;
-        private readonly bool[] _joined = new bool[5];
-        private PartyRace _party;
+        private PocketPartyFlow _party;
         private float _screenControlsReturnAt;
         private string _lastScreen;
 
         // The platform keeps screen controls disabled for two minutes after the last phone leaves.
         public static bool PhonesOnly => Instance != null &&
-            (Instance._phoneJoined || Time.unscaledTime < Instance._screenControlsReturnAt);
+            (Instance.PhoneJoined || Time.unscaledTime < Instance._screenControlsReturnAt);
 
         private static PocketConsoleController Instance { get; set; }
+
+        private bool PhoneJoined => _party != null && _party.Lobby.Count > 0;
 
         private void Awake()
         {
@@ -47,23 +42,26 @@ namespace CandyKart.Systems
             if (_hub == null) _hub = GameHubBridge.Instance;
             if (_hub == null) return;
 
+            _party = new PocketPartyFlow(new HubSeatSaveStore());
+            _party.Changed += OnPartyChanged;
+
             // These listeners must exist before PocketReady and the SDK's first wiring report.
             _hub.OnPocketInput += OnInput;
             _hub.OnPocketPlayerJoined += OnJoined;
-            _hub.OnPocketPlayerReconnected += OnJoined;
+            _hub.OnPocketPlayerReconnected += OnReconnected;
             _hub.OnPocketPlayerLeft += OnLeft;
+            _hub.OnPocketPlayerData += OnPlayerData;
             _hub.OnPauseRequested += OnPauseRequested;
             GameEvents.StateChanged += OnStateChanged;
             GameEvents.RunEnded += OnRunEnded;
             GameEvents.ModeChanged += OnModeChanged;
 
-            _hub.PocketReady(4);
-            _hub.PocketSchema("{\"buttons\":[{\"id\":\"start\"},{\"id\":\"mode\"},{\"id\":\"party\"},{\"id\":\"left\"},{\"id\":\"right\"},{\"id\":\"pause\"},{\"id\":\"resume\"},{\"id\":\"home\"},{\"id\":\"revive\"},{\"id\":\"decline\"},{\"id\":\"again\"}]}");
-            Show("lobby", force: true);
+            _hub.PocketReady(Seats);
+            _hub.PocketSchema(PocketScreens.Schema());
             _hub.SetPlaying(false);
         }
 
-        private void Start() => SyncState();
+        private void Start() => SyncState(force: true);
 
         private void OnDestroy()
         {
@@ -71,49 +69,70 @@ namespace CandyKart.Systems
             {
                 _hub.OnPocketInput -= OnInput;
                 _hub.OnPocketPlayerJoined -= OnJoined;
-                _hub.OnPocketPlayerReconnected -= OnJoined;
+                _hub.OnPocketPlayerReconnected -= OnReconnected;
                 _hub.OnPocketPlayerLeft -= OnLeft;
+                _hub.OnPocketPlayerData -= OnPlayerData;
                 _hub.OnPauseRequested -= OnPauseRequested;
             }
             GameEvents.StateChanged -= OnStateChanged;
             GameEvents.RunEnded -= OnRunEnded;
             GameEvents.ModeChanged -= OnModeChanged;
+            if (_party != null) { _party.Changed -= OnPartyChanged; _party.Dispose(); }
             if (Instance == this) Instance = null;
-            if (_party != null) { _party.Changed -= OnPartyChanged; _party.SeatEliminated -= OnPartySeatEliminated; }
         }
+
+        // ---- Phone events ------------------------------------------------------------------
 
         private void OnJoined(string json)
         {
-            SeatMessage seat = Parse<SeatMessage>(json);
-            if (seat == null || seat.playerSlot < 1 || seat.playerSlot > 4) return;
-            _joined[seat.playerSlot] = true;
-            _phoneJoined = true;
+            int slot = SlotOf(json);
+            if (slot == 0) return;
             _screenControlsReturnAt = 0f;
-            SyncState(force: true);
+            _party.Join(slot, json);
+        }
+
+        private void OnReconnected(string json)
+        {
+            int slot = SlotOf(json);
+            if (slot == 0) return;
+            _screenControlsReturnAt = 0f;
+            _party.Reconnect(slot, json);
         }
 
         private void OnLeft(string json)
         {
-            SeatMessage seat = Parse<SeatMessage>(json);
-            if (seat == null || seat.playerSlot < 1 || seat.playerSlot > 4) return;
-            _party?.LeaveSeat(seat.playerSlot);
-            for (int i = seat.playerSlot; i < 4; i++) _joined[i] = _joined[i + 1];
-            _joined[4] = false;
-            _phoneJoined = ConnectedCount > 0;
-            if (!_phoneJoined) _screenControlsReturnAt = Time.unscaledTime + 120f;
-            if (_party != null) { SyncState(force: true); return; }
-            if (GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
+            int slot = SlotOf(json);
+            if (slot == 0) return;
+            bool party = _party.Active;
+            _party.Leave(slot);
+            if (!PhoneJoined) _screenControlsReturnAt = Time.unscaledTime + 120f;
+            if (!party && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
                 GameManager.Instance.PauseRun();
             SyncState(force: true);
+        }
+
+        private void OnPlayerData(int slot, bool signedIn)
+        {
+            if (slot < 1 || slot > Seats) return;
+            _party.SaveArrived(slot);
         }
 
         private void OnInput(string json)
         {
             PressMessage message = Parse<PressMessage>(json);
-            if (message == null || message.playerSlot < 1 || message.playerSlot > 4 || message.input == null ||
+            if (message == null || message.playerSlot < 1 || message.playerSlot > Seats || message.input == null ||
                 !message.input.pressed || string.IsNullOrEmpty(message.input.control)) return;
-            if (_party != null) HandlePartyControl(message.playerSlot, message.input.control);
-            else if (message.playerSlot == 1) HandleControl(message.input.control);
+            int slot = message.playerSlot;
+            string control = message.input.control;
+            if (_party.Active) _party.HandleControl(slot, control);
+            else if (control == "leave") _party.RequestLeave(slot);
+            else if (slot == 1 && !_party.HasLeft(1)) HandleControl(control);
+        }
+
+        private static int SlotOf(string json)
+        {
+            SeatMessage seat = Parse<SeatMessage>(json);
+            return seat != null && seat.playerSlot >= 1 && seat.playerSlot <= Seats ? seat.playerSlot : 0;
         }
 
         private static T Parse<T>(string json) where T : class
@@ -123,6 +142,8 @@ namespace CandyKart.Systems
             catch (ArgumentException) { return null; }
         }
 
+        // ---- Solo (the host's phone, no party on) -----------------------------------------
+
         private void HandleControl(string control)
         {
             GameManager game = GameManager.Instance;
@@ -131,21 +152,12 @@ namespace CandyKart.Systems
             switch (game.State)
             {
                 case GameState.Menu:
-                    if (control == "start") game.StartRun();
-                    else if (control == "mode") NextMode(game);
-                    else if (control == "party") StartParty();
-                    break;
                 case GameState.Browsing:
-                    if (control == "start")
-                    {
-                        UIRoot.Instance?.CloseSubScreen();
-                        game.StartRun();
-                    }
-                    else if (control == "mode")
-                    {
-                        UIRoot.Instance?.CloseSubScreen();
-                        NextMode(game);
-                    }
+                    if (control != "start") break;
+                    if (game.State == GameState.Browsing) UIRoot.Instance?.CloseSubScreen();
+                    // One phone plays the existing solo game; two or more open the Party garage.
+                    if (_party.Lobby.Count >= 2) _party.OpenGarage();
+                    else game.StartRun();
                     break;
                 case GameState.Playing:
                     if (control == "left") game.Steer(-1);
@@ -174,145 +186,61 @@ namespace CandyKart.Systems
             }
         }
 
-        private void NextMode(GameManager game)
-        {
-            ModeDef[] modes = game.Modes != null ? game.Modes.modes : null;
-            if (modes == null || modes.Length == 0) return;
-            int index = Array.IndexOf(modes, game.SelectedMode);
-            for (int i = 1; i <= modes.Length; i++)
-            {
-                ModeDef next = modes[(index + i + modes.Length) % modes.Length];
-                if (next == null || !next.IsUnlocked(game.PlayerLevel)) continue;
-                game.SelectMode(next);
-                return;
-            }
-        }
-
         private void OnPauseRequested(string reason)
         {
-            if (_party != null) _party.TogglePause();
-            else if (GameManager.Instance != null) GameManager.Instance.PauseRun();
+            if (!_party.TogglePause() && GameManager.Instance != null) GameManager.Instance.PauseRun();
         }
 
-        private int ConnectedCount
-        {
-            get
-            {
-                int count = 0;
-                for (int i = 1; i <= 4; i++) if (_joined[i]) count++;
-                return count;
-            }
-        }
+        // ---- Screens -----------------------------------------------------------------------
 
-        private void StartParty()
-        {
-            if (_party != null || ConnectedCount == 0) return;
-            _party = PartyRace.Begin(DefaultSeatLooks(ConnectedCount));
-            if (_party == null) return;
-            _party.Changed += OnPartyChanged;
-            _party.SeatEliminated += OnPartySeatEliminated;
-            SyncState(force: true);
-        }
-
-        /// <summary>Interim seat looks: the equipped kart with each seat's helmet colour.</summary>
-        private static KartLookData[] DefaultSeatLooks(int count)
-        {
-            KartLookData equipped = KartAppearance.Current;
-            var looks = new KartLookData[count];
-            for (int i = 0; i < count; i++)
-                looks[i] = new KartLookData(equipped.Body, equipped.Known ? equipped.Kart : Color.white, SeatColors.For(i + 1), equipped.Trail);
-            return looks;
-        }
-
-        private void HandlePartyControl(int slot, string control)
-        {
-            if (_party == null) return;
-            if (control == "left") _party.Steer(slot, -1);
-            else if (control == "right") _party.Steer(slot, 1);
-            else if (slot == 1 && control == "pause") _party.TogglePause();
-            else if (slot == 1 && control == "resume" && _party.IsPaused) _party.TogglePause();
-            else if (slot == 1 && control == "again" && _party.IsOver) _party.StartRound();
-            else if (slot == 1 && control == "home") _party.ReturnToMenu();
-        }
-
-        private void OnPartyChanged()
-        {
-            if (PartyRace.Active == null && _party != null)
-            {
-                _party.Changed -= OnPartyChanged;
-                _party.SeatEliminated -= OnPartySeatEliminated;
-                _party = null;
-            }
-            SyncState(force: true);
-        }
-
-        private void OnPartySeatEliminated(int slot)
-        {
-            if (_party != null && _hub != null) _hub.PocketSeatState(slot, "party_out", PartyData());
-        }
-
-        private string PartyData() => JsonUtility.ToJson(new ScreenData
-        {
-            winner = _party != null ? _party.WinnerSlot : 0,
-            players = _party != null ? _party.PlayerCount : 0,
-            points = _party != null ? _party.GatesCleared : 0,
-        });
-
+        private void OnPartyChanged() => SyncState(force: true);
         private void OnStateChanged(GameState previous, GameState current) => SyncState();
         private void OnRunEnded(RunResult result) => SyncState(force: true);
         private void OnModeChanged(ModeDef mode) => SyncState(force: true);
 
+        /// <summary>Pushes every joined seat its screen: the party's, or the solo game's.</summary>
         private void SyncState(bool force = false)
         {
             GameManager game = GameManager.Instance;
-            if (_hub == null || game == null) return;
-            if (_party != null)
-            {
-                bool playingParty = _party.IsRunning && !_party.IsPaused;
-                if (_hub.IsPlaying != playingParty) _hub.SetPlaying(playingParty, pauseOnBlur: false);
-                string partyScreen = _party.IsOver ? "party_over" : _party.IsPaused ? "party_paused" : "party_playing";
-                string data = PartyData();
-                for (int slot = 1; slot <= 4; slot++)
-                {
-                    if (!_joined[slot]) continue;
-                    string seatScreen = slot > _party.PlayerCount ? "party_wait" :
-                        _party.IsOver || _party.IsPaused ? partyScreen : _party.IsSeatAlive(slot) ? partyScreen : "party_out";
-                    _hub.PocketSeatState(slot, seatScreen, data);
-                }
-                return;
-            }
-            bool playing = game.State == GameState.Playing;
+            if (_hub == null || _party == null || game == null) return;
+
+            PartyRace race = _party.Race;
+            bool playing = _party.Active ? race != null && race.IsRunning && !race.IsPaused : game.State == GameState.Playing;
             if (_hub.IsPlaying != playing) _hub.SetPlaying(playing, pauseOnBlur: false);
 
-            string screen = game.State switch
+            string solo = _party.Active ? null : SoloScreen(game.State);
+            if (!force && solo != null && solo == _lastScreen) return;
+            _lastScreen = solo;
+
+            for (int slot = 1; slot <= Seats; slot++)
             {
-                GameState.Menu => "lobby",
-                GameState.Browsing => "lobby",
-                GameState.Playing => "playing",
-                GameState.Paused => "paused",
-                GameState.ReviveOffer => "revive",
-                GameState.GameOver => "over",
-                _ => "wait",
-            };
-            Show(screen, force);
+                PartySeat seat = _party.Lobby.Seat(slot);
+                if (seat == null || !seat.Joined) continue;
+                if (_party.ScreenFor(slot, out string screen, out SeatScreen data))
+                {
+                    _hub.PocketSeatState(slot, screen, JsonUtility.ToJson(data));
+                    continue;
+                }
+                data = _party.Build(slot);
+                if (solo != "lobby") data.coins = SaveSystem.Profile.Coins; // a solo run plays on this computer's save
+                data.mode = game.SelectedMode != null ? game.SelectedMode.title : "CLASSIC";
+                data.points = game.Points;
+                data.reviveCost = game.ReviveCost;
+                data.canRevive = game.CanAffordRevive;
+                data.canWatchAd = ArsmiPlatform.CanShowRewardedAd;
+                _hub.PocketSeatState(slot, solo, JsonUtility.ToJson(data));
+            }
         }
 
-        private void Show(string screen, bool force = false)
+        private static string SoloScreen(GameState state) => state switch
         {
-            if (_hub == null || (!force && _lastScreen == screen)) return;
-            _lastScreen = screen;
-            GameManager game = GameManager.Instance;
-            var data = new ScreenData
-            {
-                mode = game != null && game.SelectedMode != null ? game.SelectedMode.title : "CLASSIC",
-                points = game != null ? game.Points : 0,
-                players = ConnectedCount,
-                coins = SaveSystem.Profile.Coins,
-                reviveCost = game != null ? game.ReviveCost : 0,
-                canRevive = game != null && game.CanAffordRevive,
-                canWatchAd = ArsmiPlatform.CanShowRewardedAd,
-            };
-            _hub.PocketState(screen, JsonUtility.ToJson(data));
-        }
+            GameState.Menu => "lobby",
+            GameState.Browsing => "lobby",
+            GameState.Playing => "playing",
+            GameState.Paused => "paused",
+            GameState.ReviveOffer => "revive",
+            GameState.GameOver => "over",
+            _ => "wait",
+        };
     }
 }

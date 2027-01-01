@@ -11,7 +11,7 @@ namespace CandyKart.Gameplay
 {
     /// <summary>One local road, one gate deal, and a separate camera and kart for each phone.</summary>
     [DefaultExecutionOrder(-50)]
-    public sealed class PartyRace : MonoBehaviour
+    public sealed class PartyRace : MonoBehaviour, IPartyRound
     {
         private sealed class Seat
         {
@@ -33,7 +33,8 @@ namespace CandyKart.Gameplay
         public float CountdownLeft { get; private set; }
         public bool IsPaused { get; private set; }
         public bool IsOver { get; private set; }
-        public int WinnerSlot { get; private set; }
+        /// <summary>The winning seat, or 0 while racing or after a draw.</summary>
+        public int WinnerSlot => _standings.Winner;
         public int GatesCleared { get; private set; }
         public int EffectLane { get; private set; }
         public int PlayerCount { get; private set; }
@@ -140,7 +141,6 @@ namespace CandyKart.Gameplay
             if (PlayerCount == 0) return;
             Rng = new System.Random(Environment.TickCount);
             GatesCleared = 0;
-            WinnerSlot = 0;
             IsOver = false;
             IsPaused = false;
             IsRunning = false;
@@ -214,7 +214,7 @@ namespace CandyKart.Gameplay
         {
             if (slot < 1 || slot > PlayerCount) return;
             Seat leaving = _seats[slot - 1];
-            if (leaving != null && leaving.Alive)
+            if (leaving != null && leaving.Alive && !IsOver)
             {
                 // A leaver is a one-seat row: placed before the seats (and places) compact.
                 KnockOut(leaving);
@@ -241,6 +241,24 @@ namespace CandyKart.Gameplay
             LayoutCameras();
             if ((IsRunning || IsCountingDown) && AliveCount() <= 1) Finish();
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The seat gives up (its phone pressed LEAVE): it is out now, as a one-seat row, and keeps
+        /// its place in the round until its phone actually leaves. False when it was not racing.
+        /// </summary>
+        public bool Forfeit(int slot)
+        {
+            if ((!IsRunning && !IsCountingDown) || !IsSeatAlive(slot)) return false;
+            KnockOut(_seats[slot - 1]);
+            int aliveAfter = AliveCount();
+            _standings.RowJudged(new[] { slot }, aliveAfter);
+            bool over = aliveAfter <= (PlayerCount == 1 ? 0 : 1);
+            if (over) _standings.Finish(AliveSlots());
+            SeatEliminated?.Invoke(slot);
+            if (over) Finish();
+            else Changed?.Invoke();
+            return true;
         }
 
         public bool JudgeRow(GateRow row)
@@ -306,7 +324,6 @@ namespace CandyKart.Gameplay
             CountdownLeft = 0f;
             IsOver = true;
             _standings.Finish(AliveSlots());
-            WinnerSlot = _standings.Winner;
             Changed?.Invoke();
         }
 
