@@ -27,6 +27,8 @@ namespace CandyKart.Systems
         public const SaveTarget Target = SaveTarget.PlatformMirror;
 
         private const string ProfileKey = "candykart.profile";
+        /// <summary>The key the profile is saved under, for saves read outside this class.</summary>
+        public const string ProfileKeyName = ProfileKey;
         private const string BackupKey = "candykart.profile.bak";
 
         private const string LegacyFileName = "candykart.profile.json";
@@ -185,6 +187,17 @@ namespace CandyKart.Systems
 
         private static void OnStoreError(string message) =>
             Debug.LogWarning($"[SaveSystem] Save store: {message}");
+
+        /// <summary>
+        /// A stored profile, migrated and repaired the way <see cref="Load"/> does it; null when the
+        /// value is empty or unreadable.
+        /// </summary>
+        public static PlayerProfile ParseProfile(string json)
+        {
+            PlayerProfile profile = Parse(json);
+            profile?.Sanitise();
+            return profile;
+        }
 
         private static PlayerProfile Parse(string json)
         {
