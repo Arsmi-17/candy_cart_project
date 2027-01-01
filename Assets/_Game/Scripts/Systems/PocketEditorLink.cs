@@ -205,6 +205,8 @@ namespace Arsmi.GameHub.PocketHarness
                         case "OnGameHubPocketPlayerJoined": Bridge.OnGameHubPocketPlayerJoined(frame.json); break;
                         case "OnGameHubPocketPlayerReconnected": Bridge.OnGameHubPocketPlayerReconnected(frame.json); break;
                         case "OnGameHubPocketPlayerLeft": Bridge.OnGameHubPocketPlayerLeft(frame.json); break;
+                        case "OnGameHubPocketPlayerData": Bridge.OnGameHubPocketPlayerData(frame.json); break;
+                        case "OnGameHubControlMode": Bridge.OnGameHubControlMode(frame.json); break;
                     }
                 }
                 catch (Exception err)
