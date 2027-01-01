@@ -13,7 +13,7 @@ window.addEventListener("message", e => { if (e.source === frame.contentWindow) 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const P = (slot, state) => ({ slot, name: "P" + slot, state });
 const base = (slot, extra) => Object.assign({ slot, name: "P" + slot, host: slot === 1, coins: 500, players: [], kart: "body_tub", kartState: "free", ready: false,
-  gates: 0, place: 0, rewardCoins: 0, rewardXp: 0, signedIn: true, ranks: [], winner: 0, shop: [], mode: "", points: 0, reviveCost: 0, canRevive: false, canWatchAd: false }, extra);
+  gates: 0, place: 0, rewardCoins: 0, rewardXp: 0, signedIn: true, saved: true, ranks: [], winner: 0, shop: [], mode: "", points: 0, reviveCost: 0, canRevive: false, canWatchAd: false }, extra);
 const results = [];
 const check = (name, ok, detail) => results.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + JSON.stringify(detail)));
 const doc = () => frame.contentDocument;
@@ -92,6 +92,67 @@ async function run() {
   await wait(20); check("pod is not buyable when short", !visible('[data-control="buy_body_pod"]'));
   tap(visible('[data-control="back"]'));
   await wait(20); check("shop, buy, back", JSON.stringify(inputs()) === '["shop:true","shop:false","buy_body_buggy:true","buy_body_buggy:false","back:true","back:false"]', inputs());
+
+  await reset();
+  await state(3, "party_shop", base(3, { coins: 5000, shop: [{ id: "body_tub", price: 0, state: "owned" }, { id: "body_scooter", price: 500, state: "buy" }, { id: "body_buggy", price: 800, state: "buy" }, { id: "body_pod", price: 1000, state: "locked", level: 5 }, { id: "body_luxe", price: 2500, state: "locked", level: 12 }] }));
+  const lv = [...doc().querySelectorAll('[data-screen="party_shop"] .lv')].map(el => el.textContent.trim());
+  await wait(20); check("level-locked karts show LV n, no buy button", JSON.stringify(lv) === '["LV 5","LV 12"]' && !visible('[data-control="buy_body_pod"]') && !visible('[data-control="buy_body_luxe"]'), lv);
+  tap(doc().querySelector('[data-screen="party_shop"] .lv'));
+  await wait(20); check("a level-locked tile sends nothing", inputs().length === 0, inputs());
+
+  // I2: the leave controls act on pointerdown, so a push that re-renders mid-tap cannot drop them.
+  await reset();
+  const race = gates => base(2, { players: [P(1, "racing"), P(2, "racing")], gates });
+  await state(2, "party_race", race(1));
+  const x = visible('[data-screen="party_race"] [data-action="leave"]');
+  press(x, 3);
+  await state(2, "party_race", race(2));
+  const xReplaced = visible('[data-screen="party_race"] [data-action="leave"]') !== x;
+  releaseEl(x, 3);
+  await wait(20); check("✕ opens on press though a push re-renders it mid-tap", xReplaced && !doc().getElementById("leave").hidden, xReplaced);
+  await wait(20); check("race leave dims the whole screen", doc().getElementById("leave").classList.contains("full"));
+  const stay = doc().querySelector('#leave [data-action="close"]');
+  await state(2, "party_race", race(3));
+  const sheetKept = doc().querySelector('#leave [data-action="close"]') === stay;
+  press(stay, 4);
+  await state(2, "party_race", race(4));
+  releaseEl(stay, 4);
+  await wait(20); check("open sheet is not rebuilt when unchanged; STAY closes on press", sheetKept && doc().getElementById("leave").hidden && inputs().length === 0, sheetKept);
+  await state(2, "party_out", base(2, { players: [P(1, "racing"), P(2, "out")], gates: 4, place: 2, rewardCoins: 38, rewardXp: 57 }));
+  const x2 = visible('[data-screen="party_out"] [data-action="leave"]');
+  const padWin = frame.contentWindow, openLeave = padWin.openLeave;
+  let opens = 0;
+  padWin.openLeave = () => { opens++; openLeave(); };
+  press(x2, 5); releaseEl(x2, 5); x2.click();
+  padWin.openLeave = openLeave;
+  await wait(20); check("the click after a handled press does not fire again", opens === 1 && !doc().getElementById("leave").hidden, opens);
+  await wait(20); check("out screen leave dim follows the screen", !doc().getElementById("leave").classList.contains("full"));
+  doc().querySelector('#leave [data-action="close"]').click();
+  await wait(20); check("a click on its own still acts (keyboard)", doc().getElementById("leave").hidden);
+
+  // M11: the dim follows a screen change under the open popup.
+  await state(2, "party_race", race(5));
+  visible('[data-screen="party_race"] [data-action="leave"]').click();
+  await state(2, "party_out", base(2, { players: [P(1, "racing"), P(2, "out")], gates: 5, place: 2 }));
+  await wait(20); check("dim class updates when the screen changes under the popup", !doc().getElementById("leave").classList.contains("full"));
+
+  // M6: a held reward reads SAVING…, not saved.
+  await reset();
+  const out = saved => base(3, { players: [P(1, "racing"), P(3, "out")], gates: 7, place: 2, rewardCoins: 46, rewardXp: 120, saved });
+  await state(3, "party_out", out(false));
+  const outText = () => doc().querySelector('[data-screen="party_out"]').textContent;
+  await wait(20); check("held reward shows SAVING…", outText().includes("SAVING…") && !outText().includes("SAVED TO YOUR ARSMI PROFILE"));
+  visible('[data-action="leave"]').click();
+  const sheetText = () => doc().querySelector("[data-leave-fill]").textContent;
+  await wait(20); check("leave sheet does not claim a held reward is on the profile", sheetText().includes("SAVING…") && !sheetText().includes("already"));
+  await state(3, "party_out", out(true));
+  await wait(20); check("saved reward keeps the saved copy", outText().includes("SAVED TO YOUR ARSMI PROFILE") && sheetText().includes("already"));
+
+  // M4: the host's solo leave copy.
+  await reset();
+  await state(1, "playing", base(1, { points: 3 }));
+  visible('[data-action="leave"]').click();
+  await wait(20); check("solo leave says the run pauses", doc().querySelector("[data-leave-fill]").textContent.includes("Your run pauses on the big screen."));
 
   await reset();
   await state(2, "party_race", base(2, { players: [P(1, "racing"), P(2, "racing")], gates: 1 }));

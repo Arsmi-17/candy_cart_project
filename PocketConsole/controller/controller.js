@@ -101,9 +101,14 @@ const rewardPills = (coins, xp) =>
   `<div class="center" style="gap:10px"><div class="pill reward" style="background:#FFD43B">${ICON.coin(22)}+${num(coins)}</div>` +
   `<div class="pill reward" style="background:#E9E3FF">${ICON.xp(22)}+${num(xp)} XP</div></div>`;
 
-const savedLine = () => data.signedIn
-  ? `<span class="sub saved"><span>${ICON.check(10, 3.5)}</span>SAVED TO YOUR ARSMI PROFILE</span>`
-  : `<span class="sub saved">SIGN IN TO ARSMI TO KEEP YOUR REWARDS</span>`;
+// saved (PocketScreens.cs SeatScreen.saved) is false while a reward is held: the save has not
+// arrived yet or cannot be read, so the reward is not on the profile yet.
+const unsaved = () => data.signedIn && data.saved === false;
+const savedLine = () => !data.signedIn
+  ? `<span class="sub saved">SIGN IN TO ARSMI TO KEEP YOUR REWARDS</span>`
+  : unsaved()
+    ? `<span class="sub saved">SAVING…</span>`
+    : `<span class="sub saved"><span>${ICON.check(10, 3.5)}</span>SAVED TO YOUR ARSMI PROFILE</span>`;
 
 const titleTag = text => `<div class="center"><div class="pill tag">${esc(text)}</div></div>`;
 
@@ -291,6 +296,8 @@ function shopScreen() {
     let action;
     if (item.state === "owned") {
       action = `<div class="pill" style="height:32px;padding:0 12px;background:#43D9AD;font-size:14px;border-width:3px">${ICON.check(16)} OWNED</div>`;
+    } else if (item.state === "locked") { // below the kart's unlock level: nothing to send
+      action = `<div class="pill lv" role="img" aria-label="${k.name} unlocks at level ${num(item.level)}">${ICON.lock(14)} LV ${num(item.level)}</div>`;
     } else if (item.state === "buy") {
       action = `<button type="button" class="pill" data-control="buy_${esc(item.id)}" aria-label="Buy ${k.name} for ${num(item.price)} coins" style="height:36px;padding:0 12px;background:#FFD43B;font-size:16px;border-width:3px">${ICON.coin(16)} ${num(item.price)}</button>`;
     } else {
@@ -404,11 +411,14 @@ function leaveSheet() {
   const solo = SOLO_SCREENS.includes(screen);
   const rewarded = Number(data.rewardCoins) > 0 || Number(data.rewardXp) > 0;
   let title, text;
-  if (solo) {
-    title = "Your run ends here";
-    text = "The big screen goes back to the menu.";
+  if (solo && isHost() && (screen === "playing" || screen === "paused")) {
+    title = "Your run pauses on the big screen.";
+    text = "";
+  } else if (solo) {
+    title = "See you next time!";
+    text = "Your seat frees up for someone else.";
   } else if (rewarded) {
-    title = "Your rewards are already<br>on your profile";
+    title = unsaved() ? "SAVING…" : "Your rewards are already<br>on your profile";
     text = screen === "party_over" ? "Your seat frees up for someone else." : "Your seat frees up for someone else. The others keep racing.";
   } else if (screen === "party_race") {
     title = "You're still racing!";
@@ -421,17 +431,23 @@ function leaveSheet() {
     stage({ w: 230, h: 140, disc: 140, floorBottom: 8, floorW: 144, img: 180, maxH: 185, src: kartImg(kartFor(slot), slot), alt: "Your driver waving goodbye" }) +
     `<div class="halo" style="font-size:22px;text-align:center;line-height:1.15">${title}</div>` +
     (rewarded && !solo ? rewardPills(data.rewardCoins, data.rewardXp) + savedLine() : "") +
-    `<div class="sub" style="font-size:13px;text-align:center;line-height:1.35">${text}</div>` +
+    (text ? `<div class="sub" style="font-size:13px;text-align:center;line-height:1.35">${text}</div>` : "") +
     `<button type="button" class="btn" data-control="leave" style="min-height:72px;background:#FF8FBE">LEAVE</button>` +
     `<button type="button" class="btn2" data-action="close">STAY</button>`;
 }
 
-function openLeave() {
-  document.querySelector("[data-leave-fill]").innerHTML = leaveSheet();
-  const overlay = document.getElementById("leave");
+// Rebuilds the open sheet only when it changed, so a push mid-tap keeps STAY in place.
+function fillLeave() {
+  const fill = document.querySelector("[data-leave-fill]");
+  const html = leaveSheet();
+  if (fill.dataset.html !== html) { fill.innerHTML = html; fill.dataset.html = html; }
   // The race screens have a taller top bar without the coins, so dim all of it there.
-  overlay.classList.toggle("full", screen === "party_race" || screen === "playing");
-  overlay.hidden = false;
+  document.getElementById("leave").classList.toggle("full", screen === "party_race" || screen === "playing");
+}
+
+function openLeave() {
+  fillLeave();
+  document.getElementById("leave").hidden = false;
 }
 
 function closePopups() {
@@ -467,7 +483,7 @@ function render() {
   }
   // The solo check only belongs to the host's lobby with no one else joined.
   if (screen !== "lobby" || players().length > 1) document.getElementById("solo").hidden = true;
-  if (!document.getElementById("leave").hidden) document.querySelector("[data-leave-fill]").innerHTML = leaveSheet();
+  if (!document.getElementById("leave").hidden) fillLeave();
 }
 
 function showScreen(id, payload) {
@@ -524,11 +540,25 @@ document.addEventListener("pointercancel", up);
 // Also fires when a held button is removed from the page by a re-render.
 document.addEventListener("lostpointercapture", event => release(event.pointerId), true);
 
-document.addEventListener("click", event => {
-  const button = event.target.closest("[data-action]");
-  if (!button) return;
+// ✕, STAY and WAIT FOR FRIENDS act on pointerdown, like the controls: a click needs the press and
+// the release on the same element, and a push that re-renders mid-tap would lose it. The click
+// that follows a handled press is skipped; a click on its own (keyboard) still acts.
+let actedOn = null;
+function act(button) {
   if (button.dataset.action === "leave") openLeave();
   else if (button.dataset.action === "close") closePopups();
+}
+document.addEventListener("pointerdown", event => {
+  const button = event.target.closest("[data-action]");
+  if (!button || button.disabled) return;
+  actedOn = button;
+  act(button);
+});
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-action]");
+  const skip = button && button === actedOn;
+  actedOn = null;
+  if (button && !skip) act(button);
 });
 
 window.addEventListener("message", event => {

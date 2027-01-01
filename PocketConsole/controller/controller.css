@@ -111,6 +111,8 @@ section > [data-fill] { flex: 1; display: flex; flex-direction: column; min-heig
 .item.wide img { max-width: 130px; max-height: 100px; }
 .item .info { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .item.wide .info { align-items: flex-start; }
+/* A kart below its unlock level: grey like the "short" price, with a lock; never a button. */
+.item .lv { height: 32px; padding: 0 12px; background: #E3DDDB; color: #6E6A6E; font-size: 14px; border-width: 3px; gap: 4px; }
 .tab { height: 40px; padding: 0 16px; background: #FFF8E1; font-size: 15px; }
 .tab.on { background: #FFD43B; border-color: #2C2641; }
 .tab:disabled { cursor: default; }
