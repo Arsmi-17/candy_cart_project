@@ -313,3 +313,18 @@ Design: `Docs/superpowers/specs/2026-12-28-m3-modes-daily-design.md`. Plan: `Doc
 
 **Seven new chest exclusives, all recolours.** Paints Cotton Cloud and Midnight Mint, drivers Gold Foil, Bubblegum Pop and Starlight, trails Golden Sprinkles and Heart Comet. The names and colours were my call; the spec left them open.
 
+## 2027-01-01: Pocket Console Party
+
+Design: `Docs/superpowers/specs/2027-01-01-pocket-party-design.md`.
+
+**Each phone is its own profile.** Coins, owned karts, XP and name belong to the phone's own save (SDK 4.8.0 per-seat save, same `candykart.profile` key). Nothing is written before that save arrives, and an unreadable save with an unreadable backup is never overwritten.
+
+**Reward rule (proposal, pending owner confirmation).** Coins = gates × 2 + place bonus; XP = max(5, gates × 3) + the same bonus. The bonus is 30 / 15 / 5 for 1st / 2nd / 3rd.
+
+**A dropped phone gets no reward for the race it was still in.** The SDK renumbers or deletes its seat save before the leave event reaches the game. Players who are already out, or who press LEAVE, are rewarded while the save is still there.
+
+**Names come from the join data:** `displayName`, then `username`, else P1–P4. The platform still has to send these fields.
+
+**Candy Classic, Sky Scooter and Berry Buggy are free in Party.** Mochi Pod and Licorice Luxe need the player's own ownership.
+
+**The Party shop sells karts only.** Trails and boosts stay in the main game's shop.

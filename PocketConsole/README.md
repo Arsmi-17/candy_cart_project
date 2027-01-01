@@ -2,7 +2,48 @@
 
 This folder is the phone controller for solo runs and local Party rounds. It is separate from Unity's `Assets` folder so it is not included in the WebGL game download. Up to four phones can join.
 
-The Unity side is `Assets/_Game/Scripts/Systems/PocketConsoleController.cs` on the Boot scene's GameHub object. It subscribes to phone input before calling `PocketReady(4)`, maps phone buttons to solo play or Party seats, and changes phone screens with the round state. `PartyRace` runs one shared gate sequence with a separate kart and camera for each joined phone. Candy Karts pins the Unity SDK to version 4.7.0 in `Packages/manifest.json`.
+The Unity side is on the Boot scene's GameHub object. `PocketConsoleController` (in `Assets/_Game/Scripts/Systems/`) subscribes to phone events before calling `PocketReady(4)`, runs the solo game from P1's phone and pushes every seat's screen. `PocketPartyFlow` runs the Party round, `PartyRace` the shared gate sequence with one kart and camera per phone, and `PartyScreen` (in `UI/Party/`) draws the big screen. Candy Karts pins the Unity SDK to version 4.8.0 in `Packages/manifest.json`. The design is `Docs/superpowers/specs/2027-01-01-pocket-party-design.md`.
+
+## Party flow
+
+1. **Lobby.** P1 is the host and taps **START**. With one player the phone shows a "Playing solo" popup, then starts the existing solo game (it plays on the computer's save). With two or more, START opens the garage.
+2. **Garage.** Each player browses karts and taps **READY!**. The race starts when everyone is ready. If fewer than two players remain, the party returns to the lobby.
+3. **Race.** A 3-2-1 countdown, then the split screen. Every kart sees the same gate row; a wrong gate puts that kart out. The last kart standing wins; if the last ones go out on the same row it is a draw.
+4. **Out.** That player's phone shows their own result (place, gates, coins, XP) and **SHOP**.
+5. **All over.** Every phone shows the ranks. The host has **PLAY AGAIN** (back to the garage, kart picks kept; to the lobby if only one player is left) and **HOME**. The others can open the shop.
+
+A phone that joins mid-round waits for the next garage. When a phone leaves, the platform renumbers the seats above it, and name, pick, rewards and helmet colour follow the new number. If everyone leaves, the game returns to the menu.
+
+## Screens and controls
+
+Screen ids and control ids are listed in `pocket.controller.json`; `PocketScreens.cs` builds the per-seat JSON.
+
+| Screen | Controls |
+|---|---|
+| `lobby` | `start` (host) |
+| `party_garage` | `kart_prev`, `kart_next`, `ready`, `unready` |
+| `party_race` | `left`, `right`, `pause` (host) |
+| `party_paused` | `resume` (host) |
+| `party_out` | `shop` |
+| `party_shop` | `back`, `buy_body_scooter`, `buy_body_buggy`, `buy_body_pod`, `buy_body_luxe` |
+| `party_over` | `again`, `home` (host), `shop` |
+| `party_wait` | none (late joiner) |
+| `left` | none (after LEAVE; the pad sends `gamehub:pocket:back`) |
+| Solo: `playing`, `paused`, `wait`, `revive`, `over` | `left`, `right`, `pause`, `resume`, `home`, `revive`, `decline`, `again` (host) |
+
+Every screen except `left` has a leave button with a confirm popup. It sends `leave`, except in the lobby, where the pad only tells the platform to go back.
+
+## Players, saves and rewards
+
+- **Each phone is its own profile.** A seat reads and writes the `candykart.profile` key of its own per-seat save (SDK 4.8.0), in the same format as the single-player save. Party never writes the computer's save.
+- **Nothing is written before the seat's save arrives.** Rewards are held and added on top of it when it does.
+- **Unreadable save:** the game falls back to `candykart.profile.bak`. If neither can be read, it writes nothing.
+- **When rewards are written:** when a player is out, presses LEAVE while racing, or the round ends. A phone that drops without LEAVE while still racing gets no reward for that race, because the SDK renumbers or deletes its seat save before the leave event reaches the game.
+- **Guests** see their rewards, but their save is not kept.
+- **Reward rule** (a proposal, not yet confirmed; `PartyRewards` in `PartyRules.cs`): coins = gates × 2, XP = max(5, gates × 3), each plus a place bonus of 30 / 15 / 5 for 1st / 2nd / 3rd.
+- **Karts:** Candy Classic, Sky Scooter and Berry Buggy are free in Party. Mochi Pod and Licorice Luxe need to be owned on the player's own profile. The Party shop sells karts only, paid with the player's own coins, and the catalog's unlock levels apply (the phone does not show a level lock yet: a buy below the level does nothing).
+- **Names** come from the join or reconnect JSON: `displayName`, then `username`, cut to 12 characters. Without either, the player shows as P1–P4. **The platform still has to add these fields** to `player_joined` / `player_reconnected`.
+- **Seat (helmet) colours** are P1 `#FF4D4D`, P2 `#FFA233`, P3 `#FFD633`, P4 `#5AD469`. Keep them equal in `PartyRules.cs` (`SeatColors`), `controller/controller.js` (`SEAT_COLORS`) and `Tools/pocket/render_heroes.py` (`SEATS`). The kart keeps the player's own paint on the big screen.
 
 ## Try it locally
 
@@ -20,7 +61,7 @@ The Unity side is `Assets/_Game/Scripts/Systems/PocketConsoleController.cs` on t
    ```
 
 3. Open the printed screen link on the computer and phone link on a phone on the same Wi-Fi. In the Unity Editor, press Play. The included `PocketEditorLink` connects automatically to the local test tool. For the final check, build WebGL with **Arsmi Games > Build WebGL**, then run `pocket:dev` with `--game=<full build folder>` instead of `--unity-editor`.
-4. For solo, use Play, Change Mode, Left, Right, Pause, Resume, revive/decline when offered, and Play Again. For Party, connect 1–4 phones before starting, then tap **Start Party** on P1. Each phone steers its own kart in its screen section. Every kart sees the same gate row; a wrong gate eliminates that kart. The last kart standing wins; with one phone, Party is a survival round that counts cleared gates. P1 controls pause, replay and menu. A phone joining mid-round waits for the next Party setup. If a phone leaves, its kart is eliminated, the remaining views fill the screen, and the SDK's phone slots compact.
+4. One phone plays solo; connect two to four for Party (see the flow above).
 
 The platform checks and creates the controller zip after a recorded real-phone run:
 
@@ -29,6 +70,28 @@ npm run pocket:check "--" '--project=C:/_Harsh/UnityProjects/#ArsmiGames/CandyKa
 ```
 
 The zip is for Studio's Pocket Console upload; the Unity build remains a separate game upload. Do not assume a local Editor run verifies the hosted game or real phone connection.
+
+## Before shipping: real-phone checks
+
+These need real phones and the `arsmi-games-platform` tools, and have not been run yet.
+
+**1. Editor run with `pocket:dev` and 3 phones** (setup above)
+
+1. Note the coin count on the computer's main menu.
+2. Play the whole flow: lobby, garage, race, results. In the garage, try READY on a kart you don't own (Mochi Pod or Licorice Luxe); it must be refused.
+3. Let one player go out, open SHOP and buy a kart. This needs a profile with enough coins and the kart's unlock level.
+4. Play a second time. Press LEAVE on one phone while its kart is still racing, then use PLAY AGAIN and HOME from the host's results screen.
+5. Watch the Unity Console: the `PocketSetString` logs must name the right seat numbers.
+6. Check that the computer's coin count has not changed (`SaveSystem.Profile.Coins`).
+
+**2. WebGL build**
+
+1. Switch the build target to WebGL if the Editor is on another one, then build with **Arsmi Games > Build WebGL**.
+2. Run `pocket:dev` with `--game=<build folder>` and play on real phones.
+3. Run `pocket:check` (command above). It must pass and produce `PocketConsole/controller.zip`.
+4. Sign in on one phone, finish a race, then reopen the game on that account. The coins and XP from the race must be there.
+
+Also check that real player names appear once the platform sends them.
 
 ## Phone pad
 

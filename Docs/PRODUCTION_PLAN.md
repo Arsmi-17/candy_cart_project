@@ -158,9 +158,9 @@ and one premium coin item every 4–6 days in weeks 2–4.
 | **Time Attack** | 60 s. A wrong gate costs −3 s. Perfects add +1 s. | LV 5 | Full | `time_attack` |
 | **Daily Challenge** | Seeded from the UTC date, with a fixed modifier of the day ("Icon Party", "Fog Day", "Shuffle Storm"). The first attempt is ranked; later attempts are practice. | LV 3 | Bronze/Silver/Gold tier chest | `daily` (see §8) |
 | *Post-launch:* **Brain Blitz** | Only the Ink-rule and Avoid twists, from gate 1 | LV 12 | Full | `blitz` |
-| **Party (Pocket Console)** | 1–4 phones control separate karts on one desktop screen. The screen divides into player views. Everyone faces the same gate row; a wrong gate eliminates that kart, and the last kart standing wins. One phone plays a survival round. | — | — | none |
+| **Party (Pocket Console)** | 1–4 phones control separate karts on one desktop screen. The screen divides into player views. Everyone faces the same gate row; a wrong gate eliminates that kart, and the last kart standing wins. One phone plays the solo game. | — | — | none |
 
-The first local **Party mode** is implemented. Physical phone testing and Pocket Console publish evidence are still required before release. Online rooms are a separate future mode.
+The **Pocket Console Party** flow (phone pad and big screen, per-player profiles) is built on branch `pocket-party`. It is pending the owner's real-phone, WebGL and `pocket:check` runs (`PocketConsole/README.md`) before release. Online rooms are a separate future mode.
 
 **Mode card states:** selected, default, locked (shows the level), NEW badge.
 
