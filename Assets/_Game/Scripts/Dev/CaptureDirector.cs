@@ -47,6 +47,9 @@ namespace CandyKart.Dev
         private int _shot;
         private bool _autopilot;
         private GateRowSpawner _spawner;
+        private GameHubBridge _partyHub;
+        private int _partyFail;
+        private readonly KartController[] _partyKarts = new KartController[4];
 
         public void Begin(string folder)
         {
@@ -64,6 +67,7 @@ namespace CandyKart.Dev
         /// </summary>
         private void Update()
         {
+            DriveParty();
             if (!_autopilot) return;
 
             GameManager game = GameManager.Instance;
@@ -121,7 +125,8 @@ namespace CandyKart.Dev
             // Without it, Classic: a save left by an earlier mode capture must not change this sequence.
             string mode = CaptureDirector.Argument("-candymode");
             bool dailyScreen = mode == "dailyscreen";
-            if (dailyScreen) mode = null;
+            bool party = mode == "party";
+            if (dailyScreen || party) mode = null;
             profile.SelectedModeId = string.IsNullOrEmpty(mode) ? "classic" : mode;
             if (dailyScreen)
             {
@@ -136,6 +141,12 @@ namespace CandyKart.Dev
             }
             Systems.KartAppearance.Refresh();
             yield return new WaitForSecondsRealtime(0.3f);
+
+            if (party)
+            {
+                yield return PartySequence(game);
+                yield break;
+            }
 
             yield return Shoot("menu");
             LogAudio("menu");
@@ -361,6 +372,119 @@ namespace CandyKart.Dev
             yield return Shoot("daily_menu_after");
             Debug.Log("[capture] done");
             Application.Quit(0);
+        }
+
+        /// <summary>
+        /// "-candymode party": the Pocket Console Party big screen, with four named phones faked through
+        /// the GameHub bridge (the same calls the platform makes): the lobby (three seats, then four),
+        /// the garage with three of four ready, the countdown, the race, P3 knocked out, the results.
+        /// </summary>
+        private IEnumerator PartySequence(GameManager game)
+        {
+            GameHubBridge hub = GameHubBridge.Instance;
+            if (hub == null)
+            {
+                Debug.LogError("[capture] no GameHub bridge - no party");
+                Application.Quit(1);
+                yield break;
+            }
+            string[] names = { "Mira", "Jun", "Ada", "Theo" };
+            for (int slot = 1; slot <= 4; slot++)
+            {
+                if (slot == 4)
+                {
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shoot("party_lobby");
+                }
+                hub.OnGameHubPocketPlayerJoined($"{{\"playerSlot\":{slot},\"displayName\":\"{names[slot - 1]}\"}}");
+                hub.OnGameHubPocketPlayerData($"{{\"playerSlot\":{slot},\"signedIn\":true,\"data\":{{}}}}");
+            }
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shoot("party_lobby_full");
+
+            // The garage: P2 and P3 on the scooter, P4 on the buggy; everyone but P3 ready.
+            PartyPress(hub, 1, "start");
+            PartyPress(hub, 2, "kart_next");
+            PartyPress(hub, 3, "kart_next");
+            PartyPress(hub, 4, "kart_next");
+            PartyPress(hub, 4, "kart_next");
+            PartyPress(hub, 1, "ready");
+            PartyPress(hub, 2, "ready");
+            PartyPress(hub, 4, "ready");
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shoot("party_garage");
+
+            PartyPress(hub, 3, "ready");
+            PartyRace race = PartyRace.Active;
+            if (race == null)
+            {
+                Debug.LogError("[capture] four ready phones did not start a Party race");
+                Application.Quit(1);
+                yield break;
+            }
+            yield return new WaitForSecondsRealtime(0.35f);
+            yield return Shoot("party_countdown");
+
+            // Everyone drives well for a few gates, then P3 takes a wrong door.
+            _partyHub = hub;
+            _partyFail = 0;
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (race != null && !race.IsOver && race.Gates(1) < 4 && Time.realtimeSinceStartup < deadline) yield return null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shoot("party_race");
+
+            _partyFail = 1 << 3;
+            deadline = Time.realtimeSinceStartup + 20f;
+            while (race != null && race.IsSeatAlive(3) && Time.realtimeSinceStartup < deadline) yield return null;
+            yield return new WaitForSecondsRealtime(0.9f);
+            yield return Shoot("party_out");
+
+            // Then P4, then P1: P2 is the last kart standing.
+            _partyFail |= 1 << 4;
+            deadline = Time.realtimeSinceStartup + 20f;
+            while (race != null && race.IsSeatAlive(4) && Time.realtimeSinceStartup < deadline) yield return null;
+            _partyFail |= 1 << 1;
+            deadline = Time.realtimeSinceStartup + 20f;
+            while (race != null && !race.IsOver && Time.realtimeSinceStartup < deadline) yield return null;
+            _partyHub = null;
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shoot("party_results");
+
+            Debug.Log($"[capture] party: winner P{(race != null ? race.WinnerSlot : 0)}");
+            Debug.Log("[capture] done");
+            Application.Quit(0);
+        }
+
+        private static void PartyPress(GameHubBridge hub, int slot, string control) =>
+            hub.OnGameHubPocketInput($"{{\"playerSlot\":{slot},\"input\":{{\"control\":\"{control}\",\"pressed\":true}}}}");
+
+        /// <summary>
+        /// The party's autopilot, pressing LEFT / RIGHT the way a phone does: each seat heads for a
+        /// door that passes the row being read, or one that fails it if its bit is set in _partyFail.
+        /// </summary>
+        private void DriveParty()
+        {
+            PartyRace race = PartyRace.Active;
+            if (_partyHub == null || race == null || !race.IsRunning || race.IsPaused) return;
+            if (_spawner == null) _spawner = FindFirstObjectByType<GateRowSpawner>();
+            GateRow row = _spawner != null ? _spawner.CurrentPrompt : null;
+            if (row == null || row.Resolved) return;
+            GameManager game = GameManager.Instance;
+            int lanes = game != null && game.Config != null ? game.Config.LaneCount : 4;
+            for (int slot = 1; slot <= race.PlayerCount; slot++)
+            {
+                if (!race.IsSeatAlive(slot)) continue;
+                if (_partyKarts[slot - 1] == null)
+                    _partyKarts[slot - 1] = GameObject.Find($"Party Kart P{slot}")?.GetComponent<KartController>();
+                KartController kart = _partyKarts[slot - 1];
+                if (kart == null) continue;
+                bool fail = (_partyFail & (1 << slot)) != 0;
+                int wanted = -1;
+                for (int lane = 0; lane < lanes && wanted < 0; lane++)
+                    if (row.IsCorrectLane(lane) != fail) wanted = lane;
+                if (wanted < 0 || kart.CurrentLane == wanted) continue;
+                PartyPress(_partyHub, slot, wanted < kart.CurrentLane ? "left" : "right");
+            }
         }
 
         /// <summary>Puts a live, playing run on screen whatever state the last shot left.</summary>

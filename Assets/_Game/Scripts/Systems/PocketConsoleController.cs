@@ -4,6 +4,7 @@ using CandyKart.Core;
 using CandyKart.Data;
 using CandyKart.Modes;
 using CandyKart.UI;
+using CandyKart.UI.Party;
 using CandyKart.Gameplay;
 
 namespace CandyKart.Systems
@@ -44,6 +45,7 @@ namespace CandyKart.Systems
 
             _party = new PocketPartyFlow(new HubSeatSaveStore());
             _party.Changed += OnPartyChanged;
+            PartyScreen.Bind(_party.Lobby, () => _party.Race);
 
             // These listeners must exist before PocketReady and the SDK's first wiring report.
             _hub.OnPocketInput += OnInput;
@@ -77,7 +79,7 @@ namespace CandyKart.Systems
             GameEvents.StateChanged -= OnStateChanged;
             GameEvents.RunEnded -= OnRunEnded;
             GameEvents.ModeChanged -= OnModeChanged;
-            if (_party != null) { _party.Changed -= OnPartyChanged; _party.Dispose(); }
+            if (_party != null) { _party.Changed -= OnPartyChanged; _party.Dispose(); PartyScreen.Bind(null, null); }
             if (Instance == this) Instance = null;
         }
 

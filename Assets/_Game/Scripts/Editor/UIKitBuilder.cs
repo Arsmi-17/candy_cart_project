@@ -124,6 +124,7 @@ namespace CandyKart.EditorTools
             MatShadowLarge = FontMaterial("LilitaOne SDF - Ink Shadow Large", m => Underlay(m, 0.27f, -0.36f));
 
             if (!AssetDatabase.IsValidFolder(PrefabDir)) AssetDatabase.CreateFolder(Root + "/Prefabs", "UI");
+            PrepareParty();
         }
 
         private static void Underlay(Material m, float x, float y)
@@ -1090,6 +1091,9 @@ namespace CandyKart.EditorTools
             Set(uiRoot, "missions", missions);
             Set(uiRoot, "leaderboard", ranks);
             Set(uiRoot, "zoneBanner", banner);
+
+            // The Pocket Console Party big screen, on its own canvas above this one.
+            BuildPartyCanvas();
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());

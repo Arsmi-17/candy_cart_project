@@ -292,7 +292,8 @@ namespace CandyKart.Gameplay
             if (over) _standings.Finish(AliveSlots());
             for (int f = 0; f < failed.Count; f++) SeatEliminated?.Invoke(failed[f]);
             if (over) Finish();
-            else if (failed.Count > 0) Changed?.Invoke();
+            // A passing seat's gate count went up: the phones show it live, so that is a change too.
+            else if (failed.Count > 0 || anyPass) Changed?.Invoke();
             return anyPass;
         }
 
