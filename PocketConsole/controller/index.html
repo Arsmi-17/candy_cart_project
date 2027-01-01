@@ -4,59 +4,54 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Candy Karts Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="controller.css">
 </head>
 <body>
-  <header><span class="badge" id="badge">P1</span><span id="game-title">CANDY KARTS</span><button class="back" type="button" data-back>Exit</button></header>
-  <main>
-    <section data-screen="lobby">
-      <div class="hero">CANDY<br>KARTS</div>
-      <p>Read the word. Pick the gate.</p>
-      <p id="players">1 PHONE CONNECTED</p>
-      <div class="mode" id="mode">CLASSIC</div>
-      <button type="button" class="primary" data-control="start">PLAY</button>
-      <button type="button" data-control="mode">CHANGE MODE</button>
-      <button type="button" class="primary" data-control="party">START PARTY (1–4 PHONES)</button>
+  <div class="ph" id="pad">
+    <!-- Each screen id (data-screen) matches a Pocket screen from pocket.controller.json.
+         controller.js fills [data-fill]; buttons outside it are never re-created, so a held steer stays held. -->
+    <section data-screen="lobby"><div data-fill></div></section>
+    <section data-screen="party_garage" hidden><div data-fill></div></section>
+    <section data-screen="party_race" hidden>
+      <div data-fill></div>
+      <div class="steer">
+        <button type="button" class="steer-btn" data-control="left" aria-label="Steer left"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M28 8L14 22l14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">LEFT</span></button>
+        <button type="button" class="steer-btn" data-control="right" aria-label="Steer right"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M16 8l14 14-14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">RIGHT</span></button>
+      </div>
     </section>
+    <section data-screen="party_out" hidden><div data-fill></div></section>
+    <section data-screen="party_shop" hidden><div data-fill></div></section>
+    <section data-screen="party_over" hidden><div data-fill></div></section>
+    <section data-screen="party_wait" hidden><div data-fill></div></section>
+    <section data-screen="party_paused" hidden><div data-fill></div></section>
+    <section data-screen="left" hidden><div data-fill></div></section>
     <section data-screen="playing" hidden>
-      <p class="hint">Match the word on the sign</p>
-      <div class="steer"><button type="button" data-control="left" aria-label="Steer left">◀</button><button type="button" data-control="right" aria-label="Steer right">▶</button></div>
-      <button type="button" class="small" data-control="pause">PAUSE</button>
+      <div data-fill></div>
+      <div class="steer">
+        <button type="button" class="steer-btn" data-control="left" aria-label="Steer left"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M28 8L14 22l14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">LEFT</span></button>
+        <button type="button" class="steer-btn" data-control="right" aria-label="Steer right"><span class="steer-dot"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M16 8l14 14-14 14" fill="none" stroke="#2C2641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="steer-word">RIGHT</span></button>
+      </div>
     </section>
-    <section data-screen="paused" hidden>
-      <h1>PAUSED</h1><p>Your run is waiting.</p>
-      <button type="button" class="primary" data-control="resume">RESUME</button>
-      <button type="button" data-control="home">MENU / FINISH ZEN</button>
-    </section>
-    <section data-screen="wait" hidden><h1>GET READY</h1><p>Watch the big screen.</p></section>
-    <section data-screen="revive" hidden>
-      <h1>CONTINUE?</h1><p>The offer expires on the big screen.</p>
-      <button type="button" class="primary" data-control="revive"><span id="revive-label">USE 50 COINS</span></button>
-      <button type="button" data-control="decline">FINISH RUN</button>
-    </section>
-    <section data-screen="over" hidden>
-      <h1>RUN OVER</h1><div class="score" id="score">0 POINTS</div>
-      <button type="button" class="primary" data-control="again">PLAY AGAIN</button>
-      <button type="button" data-control="home">MENU</button>
-    </section>
-    <section data-screen="party_playing" hidden>
-      <p class="hint">Read the gate on your part of the big screen</p>
-      <div class="steer"><button type="button" data-control="left" aria-label="Steer left">◀</button><button type="button" data-control="right" aria-label="Steer right">▶</button></div>
-      <button type="button" class="small" data-control="pause">PAUSE (P1)</button>
-    </section>
-    <section data-screen="party_paused" hidden>
-      <h1>PARTY PAUSED</h1><p>Player 1 can resume.</p>
-      <button type="button" class="primary" data-control="resume">RESUME (P1)</button>
-      <button type="button" data-control="home">MENU (P1)</button>
-    </section>
-    <section data-screen="party_out" hidden><h1>YOU'RE OUT</h1><p>Watch the remaining karts on the big screen.</p></section>
-    <section data-screen="party_wait" hidden><h1>WAIT FOR NEXT ROUND</h1><p>Join before Player 1 starts the Party to race.</p></section>
-    <section data-screen="party_over" hidden>
-      <h1 id="party-result">ROUND OVER</h1><p>Player 1 can start the next round.</p>
-      <button type="button" class="primary" data-control="again">PLAY AGAIN (P1)</button>
-      <button type="button" data-control="home">MENU (P1)</button>
-    </section>
-  </main>
+    <section data-screen="paused" hidden><div data-fill></div></section>
+    <section data-screen="wait" hidden><div data-fill></div></section>
+    <section data-screen="revive" hidden><div data-fill></div></section>
+    <section data-screen="over" hidden><div data-fill></div></section>
+
+    <!-- Client-side popups: the solo check (PadJoinSolo) and the leave confirm (PadLeave). -->
+    <div class="overlay" id="solo" hidden>
+      <div class="sheet">
+        <div class="pill sheet-tag" style="background:#2EC5FF">PLAYING SOLO</div>
+        <div class="sheet-title">No one else has joined yet</div>
+        <div class="sub sheet-text">You'll race a solo run. Friends can join from their phones for the next round.</div>
+        <button type="button" class="btn" data-control="start" style="min-height:64px;font-size:24px;background:#FFD43B">START SOLO</button>
+        <button type="button" class="btn2" data-action="close" style="min-height:50px;font-size:18px">WAIT FOR FRIENDS</button>
+      </div>
+    </div>
+    <div class="overlay" id="leave" hidden><div class="sheet" data-leave-fill></div></div>
+  </div>
   <script src="controller.js"></script>
 </body>
 </html>

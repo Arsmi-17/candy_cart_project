@@ -29,3 +29,13 @@ npm run pocket:check "--" '--project=C:/_Harsh/UnityProjects/#ArsmiGames/CandyKa
 ```
 
 The zip is for Studio's Pocket Console upload; the Unity build remains a separate game upload. Do not assume a local Editor run verifies the hosted game or real phone connection.
+
+## Phone pad
+
+`controller/` is the phone pad built to the Pocket Party design boards. It reads the per-seat JSON from `PocketScreens.cs` and sends the control ids listed in `pocket.controller.json`. The kart pictures in `controller/img/` are rendered from the hero sprites with the seat-coloured helmet:
+
+```powershell
+python Tools/pocket/render_heroes.py --kart Assets/_Game/Art/Sprites/Kart --out PocketConsole/controller/img --width 320
+```
+
+`dev-preview/` is for development only and is not part of the controller zip. Serve the folder with `python -m http.server 8765 --directory PocketConsole`, then open `http://localhost:8765/dev-preview/#PadGarage` (one scenario per design board; the links are listed beside the pad) or `http://localhost:8765/dev-preview/test.html` (drives the pad with Pocket messages and checks what it sends back).

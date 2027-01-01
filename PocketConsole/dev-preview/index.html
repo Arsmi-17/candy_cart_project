@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Candy Karts pad preview</title>
+<!--
+  Dev only (outside controller/, so it is never in the controller zip).
+  Serve PocketConsole over http so the preview can reach into the frame for the popups:
+    python -m http.server 8765 --directory PocketConsole
+  then open http://localhost:8765/dev-preview/#PadGarageLocked
+  The hash picks a scenario (one per design board, plus the screens without a board).
+  Messages the pad sends show in the log on the right and in the console.
+-->
+<style>
+  body { margin: 0; display: flex; background: #222; font: 13px system-ui, sans-serif; color: #eee; }
+  iframe { width: 390px; height: min(844px, 100vh); border: 0; flex: none; background: #fff; }
+  aside { padding: 10px; min-width: 0; flex: 1; }
+  aside a { color: #9cf; margin-right: 8px; line-height: 1.8; }
+  pre { white-space: pre-wrap; font-size: 12px; }
+</style>
+</head>
+<body>
+<iframe id="pad" src="../controller/index.html"></iframe>
+<aside><div id="links"></div><pre id="log"></pre></aside>
+<script>
+const P = (slot, name, state) => ({ slot, name: name || "P" + slot, state });
+const SHOP = (coins, owned) => [
+  ["body_tub", 0], ["body_scooter", 0], ["body_buggy", 800], ["body_pod", 1000], ["body_luxe", 2500],
+].map(([id, price]) => ({ id, price, state: owned.includes(id) ? "owned" : coins >= price ? "buy" : "short" }));
+const base = (slot, extra) => Object.assign({
+  slot, name: "P" + slot, host: slot === 1, coins: 0, players: [], kart: "body_tub", kartState: "free", ready: false,
+  gates: 0, place: 0, rewardCoins: 0, rewardXp: 0, signedIn: true, ranks: [], winner: 0, shop: [],
+  mode: "", points: 0, reviveCost: 0, canRevive: false, canWatchAd: false,
+}, extra);
+const RANKS = [
+  { place: 1, slot: 2, name: "P2", gates: 12, coins: 150, xp: 400 },
+  { place: 2, slot: 1, name: "P1", gates: 11, coins: 90, xp: 240 },
+  { place: 3, slot: 3, name: "P3", gates: 7, coins: 46, xp: 120 },
+  { place: 4, slot: 4, name: "P4", gates: 5, coins: 30, xp: 80 },
+];
+const FOUR_OVER = [P(1, 0, "out"), P(2, 0, "racing"), P(3, 0, "out"), P(4, 0, "out")];
+const garage = (ready1, ready2, ready3) => [P(1, 0, ready1), P(2, 0, ready2), P(3, 0, ready3)];
+
+// name: [slot, screen, data, open?]
+const SCENARIOS = {
+  PadJoinHost: [1, "lobby", base(1, { coins: 940, players: [P(1, 0, "host"), P(2, 0, "joined"), P(3, 0, "joined")] })],
+  PadJoinSolo: [1, "lobby", base(1, { coins: 940, players: [P(1, 0, "host")] }), "solo"],
+  PadJoinMember: [2, "lobby", base(2, { coins: 2680, players: [P(1, 0, "host"), P(2, 0, "joined"), P(3, 0, "joined")] })],
+  PadGarage: [2, "party_garage", base(2, { coins: 2680, players: garage("ready", "picking", "picking"), kart: "body_scooter", shop: SHOP(2680, ["body_tub", "body_scooter", "body_luxe"]) })],
+  PadGarageLocked: [2, "party_garage", base(2, { coins: 2680, players: garage("ready", "picking", "picking"), kart: "body_pod", kartState: "locked", shop: SHOP(2680, ["body_tub", "body_scooter", "body_luxe"]) })],
+  PadGarageReady: [2, "party_garage", base(2, { coins: 2680, players: garage("ready", "ready", "picking"), kart: "body_scooter", ready: true, shop: SHOP(2680, ["body_tub", "body_scooter", "body_luxe"]) })],
+  PadRace: [2, "party_race", base(2, { coins: 2680, players: [P(1, 0, "racing"), P(2, 0, "racing"), P(3, 0, "racing")], kart: "body_scooter", gates: 4 })],
+  PadOut: [3, "party_out", base(3, { coins: 1240, players: [P(1, 0, "racing"), P(2, 0, "racing"), P(3, 0, "out")], gates: 7, place: 3, rewardCoins: 46, rewardXp: 120 })],
+  PadShop: [3, "party_shop", base(3, { coins: 1240, players: [P(1, 0, "racing"), P(2, 0, "racing"), P(3, 0, "out")], gates: 7, place: 3, rewardCoins: 46, rewardXp: 120, shop: SHOP(1240, ["body_tub", "body_scooter"]) })],
+  PadLeave: [3, "party_out", base(3, { coins: 1240, players: [P(1, 0, "racing"), P(2, 0, "racing"), P(3, 0, "out")], gates: 7, place: 3, rewardCoins: 46, rewardXp: 120 }), "leave"],
+  PadResultsHost: [1, "party_over", base(1, { coins: 940, players: FOUR_OVER, gates: 11, place: 2, rewardCoins: 90, rewardXp: 240, ranks: RANKS, winner: 2 })],
+  PadResultsMember: [2, "party_over", base(2, { coins: 2680, players: FOUR_OVER, kart: "body_scooter", gates: 12, place: 1, rewardCoins: 150, rewardXp: 400, ranks: RANKS, winner: 2 })],
+  // Screens without a board
+  Named: [2, "lobby", base(2, { name: "Harshaveer", coins: 2680, players: [P(1, "Mira", "host"), P(2, "Harshaveer", "joined")] })],
+  LeaveRacing: [2, "party_race", base(2, { coins: 2680, players: [P(1, 0, "racing"), P(2, 0, "racing")], kart: "body_scooter", gates: 4 }), "leave"],
+  PartyWait: [4, "party_wait", base(4, { coins: 300, players: [P(1, 0, "racing"), P(2, 0, "racing"), P(4, 0, "joined")] })],
+  PartyPausedHost: [1, "party_paused", base(1, { coins: 940, players: [P(1, 0, "racing"), P(2, 0, "racing")] })],
+  PartyPausedMember: [2, "party_paused", base(2, { coins: 2680, players: [P(1, 0, "racing"), P(2, 0, "racing")] })],
+  Draw: [1, "party_over", base(1, { coins: 940, players: [P(1, 0, "out"), P(2, 0, "out")], ranks: [{ place: 1, slot: 1, name: "P1", gates: 6, coins: 60, xp: 150 }, { place: 1, slot: 2, name: "P2", gates: 6, coins: 60, xp: 150 }], winner: 0, rewardCoins: 60, rewardXp: 150 })],
+  Left: [2, "left", base(2, { coins: 2680 })],
+  SoloPlaying: [1, "playing", base(1, { coins: 940, players: [P(1, 0, "host")], mode: "classic", points: 1250 })],
+  SoloPaused: [1, "paused", base(1, { coins: 940, mode: "classic", points: 1250 })],
+  SoloWait: [1, "wait", base(1, { coins: 940 })],
+  SoloRevive: [1, "revive", base(1, { coins: 940, reviveCost: 50, canRevive: true, canWatchAd: true })],
+  SoloOver: [1, "over", base(1, { coins: 940, points: 3120 })],
+};
+
+const frame = document.getElementById("pad");
+const log = document.getElementById("log");
+document.getElementById("links").innerHTML = Object.keys(SCENARIOS).map(k => `<a href="#${k}">${k}</a>`).join(" ");
+
+window.addEventListener("message", event => {
+  if (event.source !== frame.contentWindow) return;
+  const line = JSON.stringify(event.data);
+  console.log("pad ->", line);
+  log.textContent = line + "\n" + log.textContent;
+});
+
+function play() {
+  const name = location.hash.slice(1) || "PadJoinHost";
+  const scenario = SCENARIOS[name];
+  if (!scenario) return;
+  const [slot, screen, data, open] = scenario;
+  const win = frame.contentWindow;
+  win.postMessage({ type: "gamehub:pocket:init", playerSlot: slot, game: { title: "Candy Karts" } }, "*");
+  win.postMessage({ type: "gamehub:pocket:state", screen, data }, "*");
+  if (!open) return;
+  // Open the client-side popups the way a player does (needs http, same origin).
+  setTimeout(() => {
+    const doc = frame.contentDocument;
+    if (!doc) return;
+    if (open === "leave") doc.querySelector('section:not([hidden]) [data-action="leave"]').click();
+    if (open === "solo") {
+      const start = doc.querySelector('section:not([hidden]) [data-solo-check]');
+      start.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1 }));
+      start.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+    }
+  }, 100);
+}
+
+frame.addEventListener("load", play);
+window.addEventListener("hashchange", () => { frame.src = "../controller/index.html"; });
+</script>
+</body>
+</html>
