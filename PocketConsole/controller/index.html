@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Candy Karts Controller</title>
+  <link rel="stylesheet" href="controller.css">
+</head>
+<body>
+  <header><span class="badge" id="badge">P1</span><span id="game-title">CANDY KARTS</span><button class="back" type="button" data-back>Exit</button></header>
+  <main>
+    <section data-screen="lobby">
+      <div class="hero">CANDY<br>KARTS</div>
+      <p>Read the word. Pick the gate.</p>
+      <div class="mode" id="mode">CLASSIC</div>
+      <button type="button" class="primary" data-control="start">PLAY</button>
+      <button type="button" data-control="mode">CHANGE MODE</button>
+    </section>
+    <section data-screen="playing" hidden>
+      <p class="hint">Match the word on the sign</p>
+      <div class="steer"><button type="button" data-control="left" aria-label="Steer left">◀</button><button type="button" data-control="right" aria-label="Steer right">▶</button></div>
+      <button type="button" class="small" data-control="pause">PAUSE</button>
+    </section>
+    <section data-screen="paused" hidden>
+      <h1>PAUSED</h1><p>Your run is waiting.</p>
+      <button type="button" class="primary" data-control="resume">RESUME</button>
+      <button type="button" data-control="home">MENU / FINISH ZEN</button>
+    </section>
+    <section data-screen="wait" hidden><h1>GET READY</h1><p>Watch the big screen.</p></section>
+    <section data-screen="revive" hidden>
+      <h1>CONTINUE?</h1><p>The offer expires on the big screen.</p>
+      <button type="button" class="primary" data-control="revive"><span id="revive-label">USE 50 COINS</span></button>
+      <button type="button" data-control="decline">FINISH RUN</button>
+    </section>
+    <section data-screen="over" hidden>
+      <h1>RUN OVER</h1><div class="score" id="score">0 POINTS</div>
+      <button type="button" class="primary" data-control="again">PLAY AGAIN</button>
+      <button type="button" data-control="home">MENU</button>
+    </section>
+  </main>
+  <script src="controller.js"></script>
+</body>
+</html>

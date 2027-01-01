@@ -126,8 +126,8 @@ namespace CandyKart.UI
             base.Awake();
 
             if (pauseButton != null) pauseButton.onClick.AddListener(() => GameManager.Instance?.PauseRun());
-            if (steerLeftButton != null) steerLeftButton.onClick.AddListener(() => GameManager.Instance?.Steer(-1));
-            if (steerRightButton != null) steerRightButton.onClick.AddListener(() => GameManager.Instance?.Steer(1));
+            if (steerLeftButton != null) steerLeftButton.onClick.AddListener(() => { if (!PocketConsoleController.PhonesOnly) GameManager.Instance?.Steer(-1); });
+            if (steerRightButton != null) steerRightButton.onClick.AddListener(() => { if (!PocketConsoleController.PhonesOnly) GameManager.Instance?.Steer(1); });
             if (soundButton != null) soundButton.onClick.AddListener(OnToggleSound);
         }
 
