@@ -1,7 +1,7 @@
 {
   "title": "Candy Karts",
   "slug": "candy-karts",
-  "maxPlayers": 1,
+  "maxPlayers": 4,
   "entry": "controller/index.html",
   "screens": [
     { "id": "lobby", "default": true },
@@ -9,18 +9,24 @@
     { "id": "paused" },
     { "id": "wait" },
     { "id": "revive" },
-    { "id": "over" }
+    { "id": "over" },
+    { "id": "party_playing" },
+    { "id": "party_paused" },
+    { "id": "party_out" },
+    { "id": "party_wait" },
+    { "id": "party_over" }
   ],
   "controls": [
     { "id": "start", "label": "Play", "group": "actions", "screen": "lobby" },
     { "id": "mode", "label": "Change mode", "group": "actions", "screen": "lobby" },
-    { "id": "left", "label": "Left", "group": "dpad", "screen": "playing" },
-    { "id": "right", "label": "Right", "group": "dpad", "screen": "playing" },
-    { "id": "pause", "label": "Pause", "group": "actions", "screen": "playing" },
-    { "id": "resume", "label": "Resume", "group": "actions", "screen": "paused" },
-    { "id": "home", "label": "Menu", "group": "actions", "screen": ["paused", "over"] },
+    { "id": "party", "label": "Start Party", "group": "actions", "screen": "lobby" },
+    { "id": "left", "label": "Left", "group": "dpad", "screen": ["playing", "party_playing"] },
+    { "id": "right", "label": "Right", "group": "dpad", "screen": ["playing", "party_playing"] },
+    { "id": "pause", "label": "Pause", "group": "actions", "screen": ["playing", "party_playing"] },
+    { "id": "resume", "label": "Resume", "group": "actions", "screen": ["paused", "party_paused"] },
+    { "id": "home", "label": "Menu", "group": "actions", "screen": ["paused", "over", "party_paused", "party_over"] },
     { "id": "revive", "label": "Use coins", "group": "actions", "screen": "revive" },
     { "id": "decline", "label": "Finish", "group": "actions", "screen": "revive" },
-    { "id": "again", "label": "Play again", "group": "actions", "screen": "over" }
+    { "id": "again", "label": "Play again", "group": "actions", "screen": ["over", "party_over"] }
   ]
 }

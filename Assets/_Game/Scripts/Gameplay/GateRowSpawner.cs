@@ -54,6 +54,27 @@ namespace CandyKart.Gameplay
         private readonly DealCounter _deal = new DealCounter();
         private int _dealtThisRun;
         private int _dealHash;
+        private PartyRace _party;
+        private Func<GateRow, bool> _soloJudge;
+        private Action<GateRow> _soloPrompt;
+
+        public void BeginParty(PartyRace party)
+        {
+            _soloJudge = Judge;
+            _soloPrompt = PromptBecameCurrent;
+            _party = party;
+            Judge = party.JudgeRow;
+            PromptBecameCurrent = party.OnPrompt;
+            ResetRows();
+        }
+
+        public void EndParty()
+        {
+            ResetRows();
+            _party = null;
+            Judge = _soloJudge;
+            PromptBecameCurrent = _soloPrompt;
+        }
 
         /// <summary>The score the most recently dealt row rolled its twists at (see <see cref="DealCounter"/>).</summary>
         public int DealScore { get; private set; }
@@ -101,6 +122,18 @@ namespace CandyKart.Gameplay
 
         private void Update()
         {
+            if (_party != null)
+            {
+                MoveRows(track.DeltaThisFrame);
+                if (_party.IsRunning && !_party.IsPaused)
+                {
+                    DealIfNeeded(null);
+                    JudgeArrivals(null);
+                }
+                Recycle();
+                UpdatePrompt(_party.IsRunning);
+                return;
+            }
             GameManager game = GameManager.Instance;
             if (game == null) return;
 
@@ -162,7 +195,7 @@ namespace CandyKart.Gameplay
 
             // Everything that decides what the player faces draws from the run's one seeded
             // stream, so the same seed deals the same road (the Daily Challenge relies on it).
-            System.Random rng = game.Rng;
+            System.Random rng = _party != null ? _party.Rng : game.Rng;
             palette.PickDistinct(config.LaneCount, rng, _colourBuffer);
             if (_colourBuffer.Count < config.LaneCount)
             {
@@ -175,11 +208,12 @@ namespace CandyKart.Gameplay
             int targetLane = rng.Next(config.LaneCount);
             // Each twist arrives in its own zone (GameConfig), and late in a run they stack.
             DealScore = _deal.Next();
-            bool icon = game.ShouldShowIcon(DealScore);
-            bool avoid = game.ShouldAvoid(DealScore);
-            bool shuffle = game.ShouldShuffle(DealScore);
-            row.Deal(palette, _colourBuffer, targetLane, !icon && game.ShouldSignLie(DealScore), rng, icon, avoid, shuffle);
-            HashDeal(game, targetLane, icon, avoid, shuffle);
+            bool icon = _party != null ? config.ShouldShowIcon(DealScore, rng, null) : game.ShouldShowIcon(DealScore);
+            bool avoid = _party != null ? config.ShouldAvoid(DealScore, rng, null) : game.ShouldAvoid(DealScore);
+            bool shuffle = _party != null ? config.ShouldShuffle(DealScore, rng, null) : game.ShouldShuffle(DealScore);
+            bool lie = _party != null ? config.ShouldMismatch(DealScore, rng, false, null) : game.ShouldSignLie(DealScore);
+            row.Deal(palette, _colourBuffer, targetLane, !icon && lie, rng, icon, avoid, shuffle);
+            if (_party == null) HashDeal(game, targetLane, icon, avoid, shuffle);
             _live.Add(row);
             RowDealt?.Invoke(row, previousZ);
         }
@@ -192,7 +226,7 @@ namespace CandyKart.Gameplay
                 if (row.Resolved || row.DistanceZ > config.JudgeDistance) continue;
 
                 bool passed = Judge == null || Judge(row);
-                int lane = LaneOfKart(game);
+                int lane = _party != null ? _party.EffectLane : LaneOfKart(game);
                 Vector3 where = row.LaneWorldPosition(lane);
 
                 row.MarkResolved();
@@ -264,7 +298,7 @@ namespace CandyKart.Gameplay
             for (int i = 0; i < _live.Count; i++) _pool.Return(_live[i]);
             _live.Clear();
             _currentPrompt = null;
-            int gates = GameManager.Instance != null ? GameManager.Instance.Gates : 0;
+            int gates = _party != null ? _party.GatesCleared : GameManager.Instance != null ? GameManager.Instance.Gates : 0;
             _deal.Reset(gates);
             DealScore = gates;
             if (gates == 0) { _dealtThisRun = 0; _dealHash = 17; }

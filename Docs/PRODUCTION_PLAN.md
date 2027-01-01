@@ -158,9 +158,9 @@ and one premium coin item every 4–6 days in weeks 2–4.
 | **Time Attack** | 60 s. A wrong gate costs −3 s. Perfects add +1 s. | LV 5 | Full | `time_attack` |
 | **Daily Challenge** | Seeded from the UTC date, with a fixed modifier of the day ("Icon Party", "Fog Day", "Shuffle Storm"). The first attempt is ranked; later attempts are practice. | LV 3 | Bronze/Silver/Gold tier chest | `daily` (see §8) |
 | *Post-launch:* **Brain Blitz** | Only the Ink-rule and Avoid twists, from gate 1 | LV 12 | Full | `blitz` |
-| *Post-launch:* **Party (Pocket Console)** | 2–4 players on one desktop screen, phones as controllers. Shared road, each player has a ghost kart, and the last one standing wins. | — | — | none |
+| **Party (Pocket Console)** | 1–4 phones control separate karts on one desktop screen. The screen divides into player views. Everyone faces the same gate row; a wrong gate eliminates that kart, and the last kart standing wins. One phone plays a survival round. | — | — | none |
 
-The **Party mode** is our differentiator on the Arsmi platform (the SDK already ships Pocket Console). Plan it as the post-launch headline feature.
+The first local **Party mode** is implemented. Physical phone testing and Pocket Console publish evidence are still required before release. Online rooms are a separate future mode.
 
 **Mode card states:** selected, default, locked (shows the level), NEW badge.
 
@@ -226,7 +226,7 @@ Milestones run in this order. Each ends with a playtest gate, not a date.
 | **M3: Modes and Daily** | `IRunRules` + 4 modes · Daily screen (calendar, missions, Daily Challenge) · notification badges | Day rollover verified with a fake clock; same seed gives the same Daily on two machines. |
 | **M4: Platform and polish** | Capability layer + three build targets (§14) · responsive matrix · Ranks/Records (§13) + SDK leaderboard read API · commercial break · Android back/haptics · Settings · Sugar Rush · audio pass · accessibility · performance and size | Platform publish gate passes. 60 fps on a mid-range phone. Under 8 MB. |
 | **M5: Content and launch** | Zones 5–8 with their twists · Brain Blitz · trailer and screenshots · soft launch | Hit the KPIs in §11 at soft launch. |
-| **Post-launch** | Party mode (Pocket Console) · seasonal events (a winter zone skin, event missions) · new karts monthly | |
+| **Post-launch** | Party mode polish and publish · seasonal events (a winter zone skin, event missions) · new karts monthly | |
 
 ---
 

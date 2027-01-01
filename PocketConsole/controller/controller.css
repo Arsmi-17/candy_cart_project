@@ -18,3 +18,12 @@ button.small { min-height: 58px; font-size: 17px; }
 .hint { font-size: 19px; }
 .steer { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
 .steer button { min-height: min(36vh, 240px); border-radius: 32px; background: #ffcf36; font-size: 72px; }
+@media (max-height: 650px) {
+  main { padding-top: 8px; padding-bottom: 12px; }
+  section { gap: 9px; }
+  .hero { font-size: 48px; }
+  p { font-size: 16px; margin-bottom: 2px; }
+  button { min-height: 52px; }
+  button.primary { min-height: 60px; font-size: 21px; }
+  .steer button { min-height: min(29vh, 170px); }
+}

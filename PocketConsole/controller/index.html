@@ -12,9 +12,11 @@
     <section data-screen="lobby">
       <div class="hero">CANDY<br>KARTS</div>
       <p>Read the word. Pick the gate.</p>
+      <p id="players">1 PHONE CONNECTED</p>
       <div class="mode" id="mode">CLASSIC</div>
       <button type="button" class="primary" data-control="start">PLAY</button>
       <button type="button" data-control="mode">CHANGE MODE</button>
+      <button type="button" class="primary" data-control="party">START PARTY (1–4 PHONES)</button>
     </section>
     <section data-screen="playing" hidden>
       <p class="hint">Match the word on the sign</p>
@@ -36,6 +38,23 @@
       <h1>RUN OVER</h1><div class="score" id="score">0 POINTS</div>
       <button type="button" class="primary" data-control="again">PLAY AGAIN</button>
       <button type="button" data-control="home">MENU</button>
+    </section>
+    <section data-screen="party_playing" hidden>
+      <p class="hint">Read the gate on your part of the big screen</p>
+      <div class="steer"><button type="button" data-control="left" aria-label="Steer left">◀</button><button type="button" data-control="right" aria-label="Steer right">▶</button></div>
+      <button type="button" class="small" data-control="pause">PAUSE (P1)</button>
+    </section>
+    <section data-screen="party_paused" hidden>
+      <h1>PARTY PAUSED</h1><p>Player 1 can resume.</p>
+      <button type="button" class="primary" data-control="resume">RESUME (P1)</button>
+      <button type="button" data-control="home">MENU (P1)</button>
+    </section>
+    <section data-screen="party_out" hidden><h1>YOU'RE OUT</h1><p>Watch the remaining karts on the big screen.</p></section>
+    <section data-screen="party_wait" hidden><h1>WAIT FOR NEXT ROUND</h1><p>Join before Player 1 starts the Party to race.</p></section>
+    <section data-screen="party_over" hidden>
+      <h1 id="party-result">ROUND OVER</h1><p>Player 1 can start the next round.</p>
+      <button type="button" class="primary" data-control="again">PLAY AGAIN (P1)</button>
+      <button type="button" data-control="home">MENU (P1)</button>
     </section>
   </main>
   <script src="controller.js"></script>

@@ -4,10 +4,11 @@ using CandyKart.Core;
 using CandyKart.Data;
 using CandyKart.Modes;
 using CandyKart.UI;
+using CandyKart.Gameplay;
 
 namespace CandyKart.Systems
 {
-    /// <summary>One Pocket Console phone controls the existing kart. Party mode will own multiple seats later.</summary>
+    /// <summary>Pocket Console controls the solo kart or a local Party seat.</summary>
     public sealed class PocketConsoleController : MonoBehaviour
     {
         [Serializable] private sealed class PressMessage { public int playerSlot; public PressBody input; }
@@ -21,10 +22,14 @@ namespace CandyKart.Systems
             public int reviveCost;
             public bool canRevive;
             public bool canWatchAd;
+            public int winner;
+            public int players;
         }
 
         private GameHubBridge _hub;
         private bool _phoneJoined;
+        private readonly bool[] _joined = new bool[5];
+        private PartyRace _party;
         private float _screenControlsReturnAt;
         private string _lastScreen;
 
@@ -52,7 +57,8 @@ namespace CandyKart.Systems
             GameEvents.RunEnded += OnRunEnded;
             GameEvents.ModeChanged += OnModeChanged;
 
-            _hub.PocketReady(1);
+            _hub.PocketReady(4);
+            _hub.PocketSchema("{\"buttons\":[{\"id\":\"start\"},{\"id\":\"mode\"},{\"id\":\"party\"},{\"id\":\"left\"},{\"id\":\"right\"},{\"id\":\"pause\"},{\"id\":\"resume\"},{\"id\":\"home\"},{\"id\":\"revive\"},{\"id\":\"decline\"},{\"id\":\"again\"}]}");
             Show("lobby", force: true);
             _hub.SetPlaying(false);
         }
@@ -73,12 +79,14 @@ namespace CandyKart.Systems
             GameEvents.RunEnded -= OnRunEnded;
             GameEvents.ModeChanged -= OnModeChanged;
             if (Instance == this) Instance = null;
+            if (_party != null) { _party.Changed -= OnPartyChanged; _party.SeatEliminated -= OnPartySeatEliminated; }
         }
 
         private void OnJoined(string json)
         {
             SeatMessage seat = Parse<SeatMessage>(json);
-            if (seat == null || seat.playerSlot != 1) return;
+            if (seat == null || seat.playerSlot < 1 || seat.playerSlot > 4) return;
+            _joined[seat.playerSlot] = true;
             _phoneJoined = true;
             _screenControlsReturnAt = 0f;
             SyncState(force: true);
@@ -87,19 +95,25 @@ namespace CandyKart.Systems
         private void OnLeft(string json)
         {
             SeatMessage seat = Parse<SeatMessage>(json);
-            if (seat == null || seat.playerSlot != 1) return;
-            _phoneJoined = false;
-            _screenControlsReturnAt = Time.unscaledTime + 120f;
+            if (seat == null || seat.playerSlot < 1 || seat.playerSlot > 4) return;
+            _party?.LeaveSeat(seat.playerSlot);
+            for (int i = seat.playerSlot; i < 4; i++) _joined[i] = _joined[i + 1];
+            _joined[4] = false;
+            _phoneJoined = ConnectedCount > 0;
+            if (!_phoneJoined) _screenControlsReturnAt = Time.unscaledTime + 120f;
+            if (_party != null) { SyncState(force: true); return; }
             if (GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
                 GameManager.Instance.PauseRun();
+            SyncState(force: true);
         }
 
         private void OnInput(string json)
         {
             PressMessage message = Parse<PressMessage>(json);
-            if (message == null || message.playerSlot != 1 || message.input == null ||
+            if (message == null || message.playerSlot < 1 || message.playerSlot > 4 || message.input == null ||
                 !message.input.pressed || string.IsNullOrEmpty(message.input.control)) return;
-            HandleControl(message.input.control);
+            if (_party != null) HandlePartyControl(message.playerSlot, message.input.control);
+            else if (message.playerSlot == 1) HandleControl(message.input.control);
         }
 
         private static T Parse<T>(string json) where T : class
@@ -119,6 +133,7 @@ namespace CandyKart.Systems
                 case GameState.Menu:
                     if (control == "start") game.StartRun();
                     else if (control == "mode") NextMode(game);
+                    else if (control == "party") StartParty();
                     break;
                 case GameState.Browsing:
                     if (control == "start")
@@ -175,8 +190,63 @@ namespace CandyKart.Systems
 
         private void OnPauseRequested(string reason)
         {
-            if (GameManager.Instance != null) GameManager.Instance.PauseRun();
+            if (_party != null) _party.TogglePause();
+            else if (GameManager.Instance != null) GameManager.Instance.PauseRun();
         }
+
+        private int ConnectedCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 1; i <= 4; i++) if (_joined[i]) count++;
+                return count;
+            }
+        }
+
+        private void StartParty()
+        {
+            if (_party != null || ConnectedCount == 0) return;
+            _party = PartyRace.Begin(ConnectedCount);
+            if (_party == null) return;
+            _party.Changed += OnPartyChanged;
+            _party.SeatEliminated += OnPartySeatEliminated;
+            SyncState(force: true);
+        }
+
+        private void HandlePartyControl(int slot, string control)
+        {
+            if (_party == null) return;
+            if (control == "left") _party.Steer(slot, -1);
+            else if (control == "right") _party.Steer(slot, 1);
+            else if (slot == 1 && control == "pause") _party.TogglePause();
+            else if (slot == 1 && control == "resume" && _party.IsPaused) _party.TogglePause();
+            else if (slot == 1 && control == "again" && _party.IsOver) _party.StartRound();
+            else if (slot == 1 && control == "home") _party.ReturnToMenu();
+        }
+
+        private void OnPartyChanged()
+        {
+            if (PartyRace.Active == null && _party != null)
+            {
+                _party.Changed -= OnPartyChanged;
+                _party.SeatEliminated -= OnPartySeatEliminated;
+                _party = null;
+            }
+            SyncState(force: true);
+        }
+
+        private void OnPartySeatEliminated(int slot)
+        {
+            if (_party != null && _hub != null) _hub.PocketSeatState(slot, "party_out", PartyData());
+        }
+
+        private string PartyData() => JsonUtility.ToJson(new ScreenData
+        {
+            winner = _party != null ? _party.WinnerSlot : 0,
+            players = _party != null ? _party.PlayerCount : 0,
+            points = _party != null ? _party.GatesCleared : 0,
+        });
 
         private void OnStateChanged(GameState previous, GameState current) => SyncState();
         private void OnRunEnded(RunResult result) => SyncState(force: true);
@@ -186,6 +256,21 @@ namespace CandyKart.Systems
         {
             GameManager game = GameManager.Instance;
             if (_hub == null || game == null) return;
+            if (_party != null)
+            {
+                bool playingParty = _party.IsRunning && !_party.IsPaused;
+                if (_hub.IsPlaying != playingParty) _hub.SetPlaying(playingParty, pauseOnBlur: false);
+                string partyScreen = _party.IsOver ? "party_over" : _party.IsPaused ? "party_paused" : "party_playing";
+                string data = PartyData();
+                for (int slot = 1; slot <= 4; slot++)
+                {
+                    if (!_joined[slot]) continue;
+                    string seatScreen = slot > _party.PlayerCount ? "party_wait" :
+                        _party.IsOver || _party.IsPaused ? partyScreen : _party.IsSeatAlive(slot) ? partyScreen : "party_out";
+                    _hub.PocketSeatState(slot, seatScreen, data);
+                }
+                return;
+            }
             bool playing = game.State == GameState.Playing;
             if (_hub.IsPlaying != playing) _hub.SetPlaying(playing, pauseOnBlur: false);
 
@@ -211,6 +296,7 @@ namespace CandyKart.Systems
             {
                 mode = game != null && game.SelectedMode != null ? game.SelectedMode.title : "CLASSIC",
                 points = game != null ? game.Points : 0,
+                players = ConnectedCount,
                 coins = SaveSystem.Profile.Coins,
                 reviveCost = game != null ? game.ReviveCost : 0,
                 canRevive = game != null && game.CanAffordRevive,

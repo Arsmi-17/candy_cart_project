@@ -1,8 +1,8 @@
 # Candy Karts Pocket Console controller
 
-This folder is the phone controller for the existing single-kart game. It is separate from Unity's `Assets` folder so it is not included in the WebGL game download. The controller has one seat; a future Party mode can add more.
+This folder is the phone controller for solo runs and local Party rounds. It is separate from Unity's `Assets` folder so it is not included in the WebGL game download. Up to four phones can join.
 
-The Unity side is `Assets/_Game/Scripts/Systems/PocketConsoleController.cs` on the Boot scene's GameHub object. It subscribes to phone input before calling `PocketReady(1)`, maps phone buttons to the current game, tells the SDK when play starts or pauses, and changes phone screens with the run state. Candy Karts pins the Unity SDK to version 4.7.0 in `Packages/manifest.json`.
+The Unity side is `Assets/_Game/Scripts/Systems/PocketConsoleController.cs` on the Boot scene's GameHub object. It subscribes to phone input before calling `PocketReady(4)`, maps phone buttons to solo play or Party seats, and changes phone screens with the round state. `PartyRace` runs one shared gate sequence with a separate kart and camera for each joined phone. Candy Karts pins the Unity SDK to version 4.7.0 in `Packages/manifest.json`.
 
 ## Try it locally
 
@@ -20,7 +20,7 @@ The Unity side is `Assets/_Game/Scripts/Systems/PocketConsoleController.cs` on t
    ```
 
 3. Open the printed screen link on the computer and phone link on a phone on the same Wi-Fi. In the Unity Editor, press Play. The included `PocketEditorLink` connects automatically to the local test tool. For the final check, build WebGL with **Arsmi Games > Build WebGL**, then run `pocket:dev` with `--game=<full build folder>` instead of `--unity-editor`.
-4. Use Play, Change Mode, Left, Right, Pause, Resume, revive/decline when offered, and Play Again. The phone screen follows the game state.
+4. For solo, use Play, Change Mode, Left, Right, Pause, Resume, revive/decline when offered, and Play Again. For Party, connect 1–4 phones before starting, then tap **Start Party** on P1. Each phone steers its own kart in its screen section. Every kart sees the same gate row; a wrong gate eliminates that kart. The last kart standing wins; with one phone, Party is a survival round that counts cleared gates. P1 controls pause, replay and menu. A phone joining mid-round waits for the next Party setup. If a phone leaves, its kart is eliminated, the remaining views fill the screen, and the SDK's phone slots compact.
 
 The platform checks and creates the controller zip after a recorded real-phone run:
 
