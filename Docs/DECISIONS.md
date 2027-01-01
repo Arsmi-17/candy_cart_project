@@ -317,7 +317,7 @@ Design: `Docs/superpowers/specs/2026-12-28-m3-modes-daily-design.md`. Plan: `Doc
 
 Design: `Docs/superpowers/specs/2027-01-01-pocket-party-design.md`.
 
-**Each phone is its own profile.** Coins, owned karts, XP and name belong to the phone's own save (SDK 4.8.0 per-seat save, same `candykart.profile` key). Nothing is written before that save arrives, and an unreadable save with an unreadable backup is never overwritten.
+**Each phone is its own profile.** Coins, owned karts and XP belong to the phone's own save (SDK 4.8.0 per-seat save, same `candykart.profile` key). Nothing is written before that save arrives, and an unreadable save with an unreadable backup is never overwritten.
 
 **Reward rule (proposal, pending owner confirmation).** Coins = gates × 2 + place bonus; XP = max(5, gates × 3) + the same bonus. The bonus is 30 / 15 / 5 for 1st / 2nd / 3rd.
 
