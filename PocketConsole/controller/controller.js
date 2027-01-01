@@ -37,8 +37,10 @@ const num = value => Number(value || 0).toLocaleString("en-US");
 const seatColor = slot => SEAT_COLORS[(Math.max(1, slot) - 1) % SEAT_COLORS.length];
 const seatWord = slot => SEAT_WORDS[(Math.max(1, slot) - 1) % SEAT_WORDS.length];
 const kartOf = id => KARTS[id] || KARTS.body_tub;
-const kartImg = (id, slot) => "img/" + kartOf(id).file + "_p" + Math.max(1, Math.min(4, slot)) + ".png";
-const dizzyImg = slot => "img/dizzy_p" + Math.max(1, Math.min(4, slot)) + ".png";
+// The published controller is one HTML file: its build puts each picture in window.POCKET_ASSETS as a data URL.
+const asset = path => (window.POCKET_ASSETS && window.POCKET_ASSETS[path]) || path;
+const kartImg = (id, slot) => asset("img/" + kartOf(id).file + "_p" + Math.max(1, Math.min(4, slot)) + ".png");
+const dizzyImg = slot => asset("img/dizzy_p" + Math.max(1, Math.min(4, slot)) + ".png");
 const players = () => Array.isArray(data.players) ? data.players : [];
 const isHost = () => typeof data.host === "boolean" ? data.host : playerSlot === 1;
 const mySlot = () => Number(data.slot) || playerSlot;

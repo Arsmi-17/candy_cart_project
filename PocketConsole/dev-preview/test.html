@@ -15,6 +15,8 @@ const P = (slot, state) => ({ slot, name: "P" + slot, state });
 const base = (slot, extra) => Object.assign({ slot, name: "P" + slot, host: slot === 1, coins: 500, players: [], kart: "body_tub", kartState: "free", ready: false,
   gates: 0, place: 0, rewardCoins: 0, rewardXp: 0, signedIn: true, saved: true, ranks: [], winner: 0, shop: [], mode: "", points: 0, reviveCost: 0, canRevive: false, canWatchAd: false }, extra);
 const results = [];
+// The published single-page pad holds its pictures as data URLs (window.POCKET_ASSETS); match either form.
+const hasImg = (sel, path) => { const want = (doc().defaultView.POCKET_ASSETS || {})[path] || path; return [...doc().querySelectorAll(sel + " img")].some(i => i.getAttribute("src") === want); };
 const check = (name, ok, detail) => results.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + JSON.stringify(detail)));
 const doc = () => frame.contentDocument;
 const visible = sel => [...doc().querySelectorAll(sel)].find(el => el.offsetParent !== null || el.getClientRects().length);
@@ -165,7 +167,7 @@ async function run() {
   await wait(20); check("steer release", JSON.stringify(inputs()) === '["left:true","left:false"]', inputs());
   await wait(20); check("non-host has no pause", !visible('[data-control="pause"]'));
   await state(3, "party_out", base(3, { players: [{ slot: 1, name: "P1", state: "racing", kart: "body_luxe", gates: 9 }, { slot: 3, name: "P3", state: "out", kart: "body_tub", gates: 4 }] }));
-  await wait(20); check("out mates show their kart and gates", doc().querySelector('[data-screen="party_out"] .mate').textContent.includes("9 gates") && !!doc().querySelector('[data-screen="party_out"] .mate img[src="img/luxe_p1.png"]'));
+  await wait(20); check("out mates show their kart and gates", doc().querySelector('[data-screen="party_out"] .mate').textContent.includes("9 gates") && hasImg('[data-screen="party_out"] .mate', "img/luxe_p1.png"));
   await state(2, "party_race", base(2, { players: [P(1, "racing"), P(2, "racing")], gates: 2 }));
   await wait(20); check("race gates shown", doc().querySelector('[data-screen="party_race"] .gates').textContent.includes("2"));
 
@@ -179,7 +181,7 @@ async function run() {
   await reset();
   const ranks = [{ place: 1, slot: 2, name: "P2", kart: "body_scooter", gates: 5, coins: 10, xp: 20 }, { place: 2, slot: 1, name: "P1", gates: 4, coins: 5, xp: 10 }];
   await state(1, "party_over", base(1, { players: [P(1, "out"), P(2, "racing")], ranks, winner: 2 }));
-  await wait(20); check("winner hero uses the rank's kart", !!doc().querySelector('[data-screen="party_over"] .stage img[src="img/scooter_p2.png"]'));
+  await wait(20); check("winner hero uses the rank's kart", hasImg('[data-screen="party_over"] .stage', "img/scooter_p2.png"));
   await wait(20); check("host results title", doc().querySelector('[data-screen="party_over"] .halo4').textContent === "P2 WINS!");
   tap(visible('[data-control="again"]')); tap(visible('[data-control="home"]'));
   await wait(20); check("host again / home", JSON.stringify(inputs()) === '["again:true","again:false","home:true","home:false"]', inputs());

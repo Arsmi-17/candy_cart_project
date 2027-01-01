@@ -72,6 +72,14 @@ npm run pocket:check "--" '--project=C:/_Harsh/UnityProjects/#ArsmiGames/CandyKa
 
 The zip is for Studio's Pocket Console upload; the Unity build remains a separate game upload. Do not assume a local Editor run verifies the hosted game or real phone connection.
 
+Without the platform tools, the same kind of zip can be built here:
+
+```powershell
+python Tools/pocket/build_controller.py --project PocketConsole --out PocketConsole/controller.zip
+```
+
+It writes `pocket.controller.json` and `controller/index.html` (the entry path) as one self-contained page. The CSS and JS are inlined; the kart pictures go in as data URLs through `window.POCKET_ASSETS`, which `asset()` in `controller.js` reads; the Lilita One font (`controller/fonts/`, SIL OFL 1.1, licence carried in the page) goes in the same way. Phones make no other request. It fails above the store's 2 MB ceiling, or if the page would still load anything from outside. It does not replace `pocket:check`'s real-phone evidence gate. `dev-preview/test.html` passes against both the folder and the built page.
+
 ## Before shipping: real-phone checks
 
 These need real phones and the `arsmi-games-platform` tools, and have not been run yet.

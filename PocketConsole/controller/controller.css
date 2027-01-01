@@ -1,4 +1,6 @@
 /* Candy Karts phone pad. Sizes, colours and shadows follow the Pocket Party design boards (390 x 844). */
+/* Lilita One by Juan Montoreano, SIL Open Font License 1.1 (fonts/OFL.txt). The game's own font, converted to woff2 unchanged, so phones make no font request. */
+@font-face { font-family: 'Lilita One'; src: url(fonts/LilitaOne.woff2) format('woff2'); font-display: swap; }
 * { box-sizing: border-box; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overscroll-behavior: none; }
 body { background: #FFF1C9; }
