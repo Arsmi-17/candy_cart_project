@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using CandyKart.Data;
 using CandyKart.Systems;
 
 namespace CandyKart.Tests
@@ -21,12 +22,18 @@ namespace CandyKart.Tests
             public int PlaceOf(int slot) => Places.TryGetValue(slot, out int p) ? p : 0;
         }
 
-        private static readonly Dictionary<string, int> Prices = new Dictionary<string, int>
+        // The kart catalogue's prices and unlock levels (ShopBuilder: Buggy LV 2, Pod LV 5, Luxe LV 12).
+        private static readonly Dictionary<string, (int price, int level)> Karts = new Dictionary<string, (int, int)>
         {
-            { "body_tub", 0 }, { "body_scooter", 500 }, { "body_buggy", 800 }, { "body_pod", 1000 }, { "body_luxe", 2500 },
+            { "body_tub", (0, 1) }, { "body_scooter", (500, 1) }, { "body_buggy", (800, 2) }, { "body_pod", (1000, 5) }, { "body_luxe", (2500, 12) },
         };
 
-        private static int PriceOf(string id) => Prices.TryGetValue(id, out int price) ? price : 0;
+        private static ShopCatalog.ItemDef ItemOf(string id) =>
+            Karts.TryGetValue(id, out var k)
+                ? new ShopCatalog.ItemDef { id = id, category = ShopCategory.Kart, source = UnlockSource.Shop, price = k.price, unlockLevel = k.level }
+                : null;
+
+        private static SeatSave Save(bool signedIn = false, bool saved = true, int level = 20) => new SeatSave(signedIn, saved, level);
 
         private static PartyLobby Lobby(params string[] names)
         {
@@ -52,7 +59,7 @@ namespace CandyKart.Tests
             lobby.OpenGarage();
             while (lobby.Seat(2).BodyId != "body_pod") lobby.Browse(2, 1);
 
-            string json = PocketScreens.Seat(lobby, 2, null, false, PriceOf);
+            string json = PocketScreens.Seat(lobby, 2, null, Save(), ItemOf);
 
             StringAssert.Contains("\"kart\":\"body_pod\"", json);
             StringAssert.Contains("\"kartState\":\"locked\"", json);
@@ -67,7 +74,7 @@ namespace CandyKart.Tests
             lobby.OpenGarage();
             lobby.TryReady(1);
 
-            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 1, null, false, PriceOf));
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 1, null, Save(), ItemOf));
 
             Assert.AreEqual(3, screen.players.Length);
             Assert.AreEqual("ready", screen.players[0].state);
@@ -81,7 +88,7 @@ namespace CandyKart.Tests
         {
             PartyLobby lobby = Lobby("Ann", "Bob");
 
-            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, false, PriceOf));
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, Save(), ItemOf));
 
             Assert.AreEqual("host", screen.players[0].state);
             Assert.AreEqual("joined", screen.players[1].state);
@@ -96,7 +103,7 @@ namespace CandyKart.Tests
             round.Places[3] = 3;
             round.GateCounts[3] = 7;
 
-            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 3, round, true, PriceOf));
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 3, round, Save(signedIn: true), ItemOf));
 
             PartyReward expected = PartyRewards.For(3, 7);
             Assert.AreEqual(3, screen.place);
@@ -121,7 +128,7 @@ namespace CandyKart.Tests
             round.Places[2] = 1; round.GateCounts[2] = 9;
             round.Places[3] = 2; round.GateCounts[3] = 4;
 
-            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 1, round, false, PriceOf));
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 1, round, Save(), ItemOf));
 
             Assert.AreEqual(2, screen.winner);
             Assert.AreEqual(3, screen.ranks.Length);
@@ -147,7 +154,7 @@ namespace CandyKart.Tests
             round.GateCounts[1] = 3; round.Places[1] = 2;
             round.GateCounts[2] = 7;
 
-            SeatScreen racing = Parse(PocketScreens.Seat(lobby, 1, round, false, PriceOf));
+            SeatScreen racing = Parse(PocketScreens.Seat(lobby, 1, round, Save(), ItemOf));
 
             Assert.AreEqual("body_tub", racing.players[0].kart);
             Assert.AreEqual(3, racing.players[0].gates);
@@ -156,7 +163,7 @@ namespace CandyKart.Tests
 
             round.Places[2] = 1; round.WinnerSlot = 2;
             lobby.ShowResults();
-            SeatScreen results = Parse(PocketScreens.Seat(lobby, 1, round, false, PriceOf));
+            SeatScreen results = Parse(PocketScreens.Seat(lobby, 1, round, Save(), ItemOf));
 
             Assert.AreEqual(2, results.ranks[0].slot);
             Assert.AreEqual("body_scooter", results.ranks[0].kart);
@@ -168,7 +175,7 @@ namespace CandyKart.Tests
         {
             PartyLobby lobby = Lobby("Ann", "Bob");
 
-            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, false, PriceOf));
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, Save(), ItemOf));
 
             Assert.AreEqual("body_tub", screen.players[1].kart);
             Assert.AreEqual(0, screen.players[1].gates);
@@ -180,7 +187,7 @@ namespace CandyKart.Tests
             PartyLobby lobby = Lobby("Ann", "Bob");
             lobby.SetProfile(2, WithCoins(900));
 
-            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, false, PriceOf));
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, Save(), ItemOf));
 
             Assert.AreEqual(900, screen.coins);
             Assert.AreEqual(5, screen.shop.Length);
@@ -191,12 +198,54 @@ namespace CandyKart.Tests
             Assert.AreEqual("short", screen.shop[4].state);                                // body_luxe, 2500
         }
 
+        [TestCase(1, "locked")]   // below Berry Buggy's LV 2
+        [TestCase(2, "buy")]      // at it
+        [TestCase(3, "buy")]      // above it
+        public void ShopItemFollowsTheSeatsLevel(int level, string buggyState)
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob");
+            lobby.SetProfile(2, WithCoins(900));
+
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, Save(level: level), ItemOf));
+
+            SeatShopItem buggy = screen.shop[2];
+            Assert.AreEqual("body_buggy", buggy.id);
+            Assert.AreEqual(buggyState, buggy.state);
+            Assert.AreEqual(buggyState == "locked" ? 2 : 0, buggy.level);
+            Assert.AreEqual(800, buggy.price);
+            Assert.AreEqual("owned", screen.shop[0].state);   // owned karts never show a level lock
+        }
+
+        [Test]
+        public void LevelLockComesBeforeCoins()
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob");
+            lobby.SetProfile(2, WithCoins(100));
+
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, Save(level: 4), ItemOf));
+
+            Assert.AreEqual("short", screen.shop[2].state);   // Buggy LV 2: unlocked, but 800 > 100
+            Assert.AreEqual("locked", screen.shop[3].state);  // Pod LV 5
+            Assert.AreEqual(5, screen.shop[3].level);
+            Assert.AreEqual("locked", screen.shop[4].state);  // Luxe LV 12
+            Assert.AreEqual(12, screen.shop[4].level);
+        }
+
+        [Test]
+        public void SavedFollowsTheSeatsSave()
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob");
+
+            StringAssert.Contains("\"saved\":true", PocketScreens.Seat(lobby, 2, null, Save(saved: true), ItemOf));
+            StringAssert.Contains("\"saved\":false", PocketScreens.Seat(lobby, 2, null, Save(saved: false), ItemOf));
+        }
+
         [Test]
         public void NamesFallBack()
         {
             PartyLobby lobby = Lobby("Ann", "");
 
-            string json = PocketScreens.Seat(lobby, 2, null, false, PriceOf);
+            string json = PocketScreens.Seat(lobby, 2, null, Save(), ItemOf);
 
             StringAssert.Contains("\"name\":\"P2\"", json);
             StringAssert.Contains("\"slot\":2", json);

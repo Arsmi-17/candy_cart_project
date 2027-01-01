@@ -150,7 +150,7 @@ namespace CandyKart.Tests
             Assert.IsFalse(lobby.Seat(2).Ready);
             Assert.AreEqual("body_scooter", lobby.Seat(2).BodyId);   // browsed: pick stays
             Assert.AreEqual("body_tub", lobby.Seat(1).BodyId);       // not browsed: first pick again
-            Assert.IsTrue(lobby.Seat(1).Ready);                      // the new pick can race
+            Assert.IsFalse(lobby.Seat(1).Ready);                     // a READY does not carry to a kart it never confirmed
 
             lobby.Browse(2, -1);
             lobby.Browse(2, -1);                                     // body_luxe
@@ -160,6 +160,58 @@ namespace CandyKart.Tests
             lobby.SetProfile(2, new PlayerProfile());
             Assert.AreEqual("body_luxe", lobby.Seat(2).BodyId);
             Assert.IsFalse(lobby.Seat(2).Ready);
+        }
+
+        [Test]
+        public void LateProfileThatMovesTheKartClearsReady()
+        {
+            var lobby = Lobby("A", "B");
+            lobby.OpenGarage();
+            Assert.IsTrue(lobby.TryReady(1));
+            Assert.IsTrue(lobby.TryReady(2));
+
+            lobby.SetProfile(1, Equipped("body_tub", false));      // same kart: READY stays
+            lobby.SetProfile(2, Equipped("body_pod", true));       // moved to the equipped kart
+
+            Assert.IsTrue(lobby.Seat(1).Ready);
+            Assert.AreEqual("body_pod", lobby.Seat(2).BodyId);
+            Assert.IsFalse(lobby.Seat(2).Ready);
+        }
+
+        [Test]
+        public void LateProfileDuringARaceKeepsTheKartUntilTheNextGarage()
+        {
+            var lobby = Lobby("A", "B");
+            lobby.OpenGarage();
+            lobby.TryReady(1);
+            lobby.TryReady(2);
+            lobby.BeginRace();
+
+            lobby.SetProfile(2, Equipped("body_pod", true));
+            Assert.AreEqual("body_tub", lobby.Seat(2).BodyId);     // the track's kart
+            lobby.ShowResults();
+            lobby.SetProfile(1, Equipped("body_luxe", true));
+            Assert.AreEqual("body_tub", lobby.Seat(1).BodyId);
+
+            Assert.IsTrue(lobby.OpenGarage());
+            Assert.AreEqual("body_luxe", lobby.Seat(1).BodyId);
+            Assert.AreEqual("body_pod", lobby.Seat(2).BodyId);
+        }
+
+        [Test]
+        public void LeaveOfASlotNeverSeenJoinedStillCompacts()
+        {
+            var lobby = new PartyLobby();
+            lobby.Join(1, "A");
+            lobby.Join(3, "C");   // seat 2's join was missed
+
+            lobby.Leave(2);
+
+            Assert.AreEqual("C", lobby.Seat(2).Name);
+            Assert.IsTrue(lobby.Seat(2).Joined);
+            Assert.AreEqual(2, lobby.Seat(2).Slot);
+            Assert.IsFalse(lobby.Seat(3).Joined);
+            Assert.AreEqual(2, lobby.Count);
         }
 
         [Test]

@@ -100,10 +100,17 @@ namespace CandyKart.Systems
             Notify();
         }
 
-        /// <summary>Frees a seat and moves the seats above it down one, as Pocket Console does.</summary>
+        /// <summary>
+        /// Frees a seat and moves the seats above it down one, as Pocket Console does. This holds
+        /// for a seat the lobby never saw joined too: the platform renumbers anyway, and the seat
+        /// saves with it, so the lobby must not drift from them.
+        /// </summary>
         public void Leave(int slot)
         {
-            if (Joined(slot) == null) return;
+            if (Seat(slot) == null) return;
+            bool moved = false;
+            for (int i = slot - 1; i < MaxSeats; i++) moved |= seats[i].Joined;
+            if (!moved) return; // nothing at or above the slot: nothing changes
             for (int i = slot - 1; i < MaxSeats - 1; i++)
             {
                 seats[i] = seats[i + 1];
@@ -116,23 +123,33 @@ namespace CandyKart.Systems
             Notify();
         }
 
-        /// <summary>The player's save, which arrives after they join.</summary>
+        /// <summary>
+        /// The player's save, which arrives after they join. In the lobby and the garage a seat
+        /// that has not browsed moves to its equipped kart, and a READY on another kart is cleared
+        /// (the player never confirmed the new one). During a race and its results the pick stays:
+        /// the karts on the track were fixed when it began; <see cref="OpenGarage"/> re-picks then.
+        /// </summary>
         public void SetProfile(int slot, PlayerProfile profile)
         {
             PartySeat seat = Joined(slot);
             if (seat == null) return;
             seat.Profile = profile;
-            if (!seat.Browsed) seat.KartIndex = FirstPick(profile);
+            if ((Phase == PartyPhase.Lobby || Phase == PartyPhase.Garage) && !seat.Browsed) Repick(seat);
             if (!PartyKarts.CanRace(profile, seat.BodyId)) seat.Ready = false;
             Notify();
         }
 
-        /// <summary>From the lobby or the results. Picks are kept; everyone readies again.</summary>
+        /// <summary>
+        /// From the lobby or the results. Picks are kept (a seat that never browsed takes its
+        /// equipped kart, which a save that arrived mid-race may have changed); everyone readies again.
+        /// </summary>
         public bool OpenGarage()
         {
             if (Phase != PartyPhase.Lobby && Phase != PartyPhase.Results) return false;
             if (Count < MinPlayers) return false;
             ClearReady();
+            foreach (PartySeat seat in seats)
+                if (seat.Joined && !seat.Browsed) Repick(seat);
             Phase = PartyPhase.Garage;
             Notify();
             return true;
@@ -185,6 +202,15 @@ namespace CandyKart.Systems
             if (Phase == PartyPhase.Lobby && !cleared) return;
             Phase = PartyPhase.Lobby;
             Notify();
+        }
+
+        /// <summary>Moves a seat to its first pick; a READY on the old kart does not carry over.</summary>
+        private static void Repick(PartySeat seat)
+        {
+            int pick = FirstPick(seat.Profile);
+            if (pick == seat.KartIndex) return;
+            seat.KartIndex = pick;
+            seat.Ready = false;
         }
 
         private PartySeat Joined(int slot)

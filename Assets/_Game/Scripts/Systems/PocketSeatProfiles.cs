@@ -87,6 +87,16 @@ namespace CandyKart.Systems
         /// <summary>True once the seat's save has arrived (it may still be unreadable).</summary>
         public bool Ready(int slot) => Valid(slot) && _store.Ready(slot);
 
+        /// <summary>
+        /// True when the seat's save is here and readable and no reward is still held, so every
+        /// reward given so far is on the player's profile.
+        /// </summary>
+        public bool Saved(int slot)
+        {
+            if (!Valid(slot) || !_store.Ready(slot) || Arrived(slot) == null) return false;
+            return _held[slot] == null || _held[slot].Count == 0;
+        }
+
         /// <summary>False for a guest phone, whose save is never kept.</summary>
         public bool SignedIn(int slot) => Valid(slot) && _store.SignedIn(slot);
 
@@ -149,8 +159,11 @@ namespace CandyKart.Systems
             Write(slot);
         }
 
+        /// <summary>Keeps the last value that parses as the backup, then writes, as SaveSystem.Save does.</summary>
         private void Write(int slot)
         {
+            string previous = _store.Get(slot, SaveSystem.ProfileKeyName);
+            if (SaveSystem.ParseProfile(previous) != null) _store.Set(slot, SaveSystem.BackupKeyName, previous);
             _store.Set(slot, SaveSystem.ProfileKeyName, JsonUtility.ToJson(_profiles[slot]));
             _store.Flush(slot);
         }

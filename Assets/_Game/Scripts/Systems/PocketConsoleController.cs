@@ -108,7 +108,7 @@ namespace CandyKart.Systems
             bool party = _party.Active;
             _party.Leave(slot);
             if (!PhoneJoined) _screenControlsReturnAt = Time.unscaledTime + 120f;
-            if (!party && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
+            if (!party && slot == 1 && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
                 GameManager.Instance.PauseRun();
             SyncState(force: true);
         }
@@ -190,7 +190,7 @@ namespace CandyKart.Systems
 
         private void OnPauseRequested(string reason)
         {
-            if (!_party.TogglePause() && GameManager.Instance != null) GameManager.Instance.PauseRun();
+            if (!_party.Pause() && GameManager.Instance != null) GameManager.Instance.PauseRun();
         }
 
         // ---- Screens -----------------------------------------------------------------------

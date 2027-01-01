@@ -47,8 +47,10 @@ namespace CandyKart.Systems
     {
         public string id;
         public int price;
-        /// <summary>"owned" | "buy" | "short".</summary>
+        /// <summary>"owned" | "buy" | "short" | "locked" (the seat's level is below <see cref="level"/>).</summary>
         public string state;
+        /// <summary>The level the kart unlocks at (the catalog's unlockLevel); 0 when it is not level-locked.</summary>
+        public int level;
     }
 
     /// <summary>The JSON one phone gets with its screen (PocketConsole/controller reads it).</summary>
@@ -74,6 +76,8 @@ namespace CandyKart.Systems
         public int rewardCoins;
         public int rewardXp;
         public bool signedIn;
+        /// <summary>The seat's save is here and readable and no reward is still held: rewards are on the profile.</summary>
+        public bool saved;
 
         // Results.
         public SeatRank[] ranks = Array.Empty<SeatRank>();
@@ -88,6 +92,23 @@ namespace CandyKart.Systems
         public int reviveCost;
         public bool canRevive;
         public bool canWatchAd;
+    }
+
+    /// <summary>What a seat's own save says, for its screen.</summary>
+    public readonly struct SeatSave
+    {
+        public readonly bool SignedIn;
+        /// <summary>Its save is here and readable and no reward is held (PocketSeatProfiles.Saved).</summary>
+        public readonly bool Saved;
+        /// <summary>The player's level, for the shop's level locks.</summary>
+        public readonly int Level;
+
+        public SeatSave(bool signedIn, bool saved, int level)
+        {
+            SignedIn = signedIn;
+            Saved = saved;
+            Level = level;
+        }
     }
 
     /// <summary>Pure builders for the Pocket Console phone screens.</summary>
@@ -130,13 +151,15 @@ namespace CandyKart.Systems
             }
         }
 
-        public static string Seat(PartyLobby lobby, int slot, IPartyRound round, bool signedIn, Func<string, int> priceOf) =>
-            JsonUtility.ToJson(Build(lobby, slot, round, signedIn, priceOf));
+        public static string Seat(PartyLobby lobby, int slot, IPartyRound round, SeatSave save, Func<string, ShopCatalog.ItemDef> itemOf) =>
+            JsonUtility.ToJson(Build(lobby, slot, round, save, itemOf));
 
         /// <param name="round">The round in play, or null outside a race and its results.</param>
-        /// <param name="priceOf">A kart body's shop price.</param>
-        public static SeatScreen Build(PartyLobby lobby, int slot, IPartyRound round, bool signedIn, Func<string, int> priceOf)
+        /// <param name="save">What the seat's own save says: signed in, saved, level.</param>
+        /// <param name="itemOf">A kart body's shop item (price and unlock level), or null.</param>
+        public static SeatScreen Build(PartyLobby lobby, int slot, IPartyRound round, SeatSave save, Func<string, ShopCatalog.ItemDef> itemOf)
         {
+            bool signedIn = save.SignedIn;
             PartySeat seat = lobby?.Seat(slot);
             PlayerProfile profile = seat?.Profile;
             var screen = new SeatScreen
@@ -146,6 +169,7 @@ namespace CandyKart.Systems
                 host = slot == 1,
                 coins = profile != null ? profile.Coins : 0,
                 signedIn = signedIn,
+                saved = save.Saved,
             };
             if (lobby == null || seat == null) return screen;
 
@@ -153,7 +177,7 @@ namespace CandyKart.Systems
             screen.kart = seat.BodyId;
             screen.kartState = KartState(PartyKarts.StateOf(profile, seat.BodyId));
             screen.ready = seat.Ready;
-            screen.shop = Shop(profile, priceOf);
+            screen.shop = Shop(profile, save.Level, itemOf);
 
             if (round != null && slot <= round.PlayerCount)
             {
@@ -216,20 +240,24 @@ namespace CandyKart.Systems
             _ => "locked",
         };
 
-        private static SeatShopItem[] Shop(PlayerProfile profile, Func<string, int> priceOf)
+        /// <summary>Each kart's card, in ShopRules.StateOf's order: owned, level lock, then coins.</summary>
+        private static SeatShopItem[] Shop(PlayerProfile profile, int level, Func<string, ShopCatalog.ItemDef> itemOf)
         {
             int coins = profile != null ? profile.Coins : 0;
             var items = new SeatShopItem[PartyKarts.Order.Length];
             for (int i = 0; i < items.Length; i++)
             {
                 string id = PartyKarts.Order[i];
-                int price = priceOf != null ? priceOf(id) : 0;
+                ShopCatalog.ItemDef def = itemOf?.Invoke(id);
+                int price = def != null ? def.price : 0;
                 bool owned = profile != null ? profile.Owns(id) : StarterItems.IsStarter(id);
+                bool locked = !owned && def != null && level < def.unlockLevel;
                 items[i] = new SeatShopItem
                 {
                     id = id,
                     price = price,
-                    state = owned ? "owned" : coins >= price ? "buy" : "short",
+                    state = owned ? "owned" : locked ? "locked" : coins >= price ? "buy" : "short",
+                    level = locked ? def.unlockLevel : 0,
                 };
             }
             return items;

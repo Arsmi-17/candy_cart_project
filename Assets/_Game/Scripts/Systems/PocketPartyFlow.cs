@@ -62,10 +62,18 @@ namespace CandyKart.Systems
         /// <summary>A new person took the seat: nothing cached for the last one is theirs.</summary>
         public void Join(int slot, string joinJson)
         {
-            if (Flags(slot) == null) return;
-            _profiles.Reset(slot);
-            _flags[slot] = new SeatFlags();
-            Seat(slot, joinJson);
+            SeatFlags old = Flags(slot);
+            if (old == null) return;
+            Batch(() =>
+            {
+                // A repeated join on a seat in this round keeps its reward given: the seat is rewarded
+                // once a round, whoever the platform says is sitting in it.
+                bool inRound = _lobby.Seat(slot).Joined && _race != null && slot <= _race.PlayerCount;
+                _profiles.Reset(slot);
+                _lobby.SetProfile(slot, null); // the last player's karts must not ready a kart for this one
+                _flags[slot] = new SeatFlags { Rewarded = inRound && old.Rewarded };
+                Seat(slot, joinJson);
+            });
         }
 
         public void Reconnect(int slot, string joinJson)
@@ -165,11 +173,14 @@ namespace CandyKart.Systems
             }
         }
 
-        /// <summary>The platform asked to pause (or resume) the game. False when no race is on.</summary>
-        public bool TogglePause()
+        /// <summary>
+        /// The platform asked to pause the game: pauses a race that is on or counting down, and
+        /// never resumes a paused one. False when no race is on.
+        /// </summary>
+        public bool Pause()
         {
             if (_race == null) return false;
-            _race.TogglePause();
+            if ((_race.IsRunning || _race.IsCountingDown) && !_race.IsPaused) _race.TogglePause();
             return true;
         }
 
@@ -231,10 +242,15 @@ namespace CandyKart.Systems
             ShopCatalog catalog = KartAppearance.Catalog;
             ShopCatalog.ItemDef item = catalog != null ? catalog.Find(bodyId) : null;
             if (item == null) return;
+            _profiles.Buy(slot, item, LevelOf(_profiles.Get(slot)));
+        }
+
+        /// <summary>The player's level, as the shop reads it (1 when the game's config is not loaded).</summary>
+        private static int LevelOf(PlayerProfile profile)
+        {
             GameManager game = GameManager.Instance;
-            int xp = _profiles.Get(slot).TotalXp;
-            int level = game != null && game.Config != null ? game.Config.Levels.LevelFor(xp) : 1;
-            _profiles.Buy(slot, item, level);
+            int xp = profile != null ? profile.TotalXp : 0;
+            return game != null && game.Config != null ? game.Config.Levels.LevelFor(xp) : 1;
         }
 
         // ---- Race events -------------------------------------------------------------------
@@ -299,14 +315,16 @@ namespace CandyKart.Systems
         }
 
         /// <summary>The seat's payload, also the base of the solo screens.</summary>
-        public SeatScreen Build(int slot) =>
-            PocketScreens.Build(_lobby, slot, _race, _profiles.SignedIn(slot), PriceOf);
+        public SeatScreen Build(int slot)
+        {
+            var save = new SeatSave(_profiles.SignedIn(slot), _profiles.Saved(slot), LevelOf(_profiles.Get(slot)));
+            return PocketScreens.Build(_lobby, slot, _race, save, ItemOf);
+        }
 
-        private static int PriceOf(string id)
+        private static ShopCatalog.ItemDef ItemOf(string id)
         {
             ShopCatalog catalog = KartAppearance.Catalog;
-            ShopCatalog.ItemDef item = catalog != null ? catalog.Find(id) : null;
-            return item != null ? item.price : 0;
+            return catalog != null ? catalog.Find(id) : null;
         }
 
         private void ClearShopping()

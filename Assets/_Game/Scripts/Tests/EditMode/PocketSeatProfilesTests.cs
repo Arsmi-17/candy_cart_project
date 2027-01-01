@@ -15,7 +15,9 @@ namespace CandyKart.Tests
         private sealed class FakeStore : ISeatSaveStore
         {
             public readonly Dictionary<int, string> Saves = new Dictionary<int, string>();
+            /// <summary>Writes of the profile key; backup writes go to <see cref="BackupSets"/>.</summary>
             public readonly List<(int slot, string key, string value)> Sets = new List<(int, string, string)>();
+            public readonly List<(int slot, string value)> BackupSets = new List<(int, string)>();
             public readonly List<int> Flushes = new List<int>();
 
             public readonly Dictionary<int, string> Backups = new Dictionary<int, string>();
@@ -47,6 +49,12 @@ namespace CandyKart.Tests
 
             public void Set(int slot, string key, string value)
             {
+                if (key == SaveSystem.BackupKeyName)
+                {
+                    BackupSets.Add((slot, value));
+                    Backups[slot] = value;
+                    return;
+                }
                 Sets.Add((slot, key, value));
                 Saves[slot] = value;
             }
@@ -267,6 +275,59 @@ namespace CandyKart.Tests
             Assert.AreEqual(1, _seats.Get(3).Coins);
             Assert.AreEqual(0, _store.Sets.Count);
             Assert.AreEqual(0, _store.Flushes.Count);
+        }
+
+        [Test]
+        public void WriteKeepsThePreviousGoodSaveAsTheBackup()
+        {
+            _store.Arrive(1, coins: 100);
+            string before = _store.Saves[1];
+            _seats.OnSaveArrived(1);
+
+            _seats.Reward(1, new PartyReward(10, 20));
+
+            CollectionAssert.AreEqual(new[] { (1, before) }, _store.BackupSets);
+            Assert.AreEqual(100, SaveSystem.ParseProfile(_store.Backups[1]).Coins);
+            Assert.AreEqual(110, _store.Stored(1).Coins);
+        }
+
+        [Test]
+        public void WriteDoesNotBackUpAnEmptyOrUnreadableSave()
+        {
+            _store.Saves[4] = "";                       // a new player
+            _seats.OnSaveArrived(4);
+            _seats.Reward(4, new PartyReward(30, 40));
+
+            _store.Saves[1] = "{not json";
+            _store.Backups[1] = FakeStore.Profile(100);
+            _seats.OnSaveArrived(1);
+            _seats.Reward(1, new PartyReward(5, 5));
+
+            Assert.AreEqual(0, _store.BackupSets.Count);
+            Assert.AreEqual(100, SaveSystem.ParseProfile(_store.Backups[1]).Coins);
+        }
+
+        [Test]
+        public void SavedOnlyWhenTheSaveIsReadableAndNothingIsHeld()
+        {
+            Assert.IsFalse(_seats.Saved(2));                 // not arrived
+            _seats.Reward(2, new PartyReward(10, 20));
+            Assert.IsFalse(_seats.Saved(2));                 // held
+
+            _store.Arrive(2, coins: 5);
+            _seats.OnSaveArrived(2);
+            Assert.IsTrue(_seats.Saved(2));                  // applied and written
+
+            _store.Saves[3] = "{not json";                   // unreadable, no backup
+            _seats.OnSaveArrived(3);
+            Assert.IsFalse(_seats.Saved(3));
+
+            _store.Saves[4] = "";                            // a guest or a new player: nothing to lose
+            _seats.OnSaveArrived(4);
+            Assert.IsTrue(_seats.Saved(4));
+
+            Assert.IsFalse(_seats.Saved(0));
+            Assert.IsFalse(_seats.Saved(5));
         }
 
         [Test]
