@@ -57,6 +57,8 @@ namespace CandyKart.Systems
             _hub.OnPocketPlayerLeft += OnLeft;
             _hub.OnPocketPlayerData += OnPlayerData;
             _hub.OnPauseRequested += OnPauseRequested;
+            _hub.OnPocketRoom += OnRoom;
+            if (_hub.PocketRoom != null) OnRoom(_hub.PocketRoom);
             GameEvents.StateChanged += OnStateChanged;
             GameEvents.RunEnded += OnRunEnded;
             GameEvents.ModeChanged += OnModeChanged;
@@ -78,6 +80,7 @@ namespace CandyKart.Systems
                 _hub.OnPocketPlayerLeft -= OnLeft;
                 _hub.OnPocketPlayerData -= OnPlayerData;
                 _hub.OnPauseRequested -= OnPauseRequested;
+                _hub.OnPocketRoom -= OnRoom;
             }
             GameEvents.StateChanged -= OnStateChanged;
             GameEvents.RunEnded -= OnRunEnded;
@@ -115,6 +118,19 @@ namespace CandyKart.Systems
             if (!party && host && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
                 GameManager.Instance.PauseRun();
             SyncState(force: true);
+        }
+
+        /// <summary>The room's code and QR (SDK 4.9.0), for the join card on the party lobby.</summary>
+        private static void OnRoom(GameHubBridge.PocketRoomInfo room)
+        {
+            Texture2D qr = null;
+            byte[] png = room?.QrPng();
+            if (png != null)
+            {
+                qr = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Pocket join QR" };
+                if (!qr.LoadImage(png)) { Destroy(qr); qr = null; }
+            }
+            PartyScreen.ShowRoom(room?.SpacedCode, qr);
         }
 
         private void OnPlayerData(int slot, bool signedIn)

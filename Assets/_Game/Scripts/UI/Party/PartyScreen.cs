@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using CandyKart.Core;
 using CandyKart.Gameplay;
@@ -26,6 +27,14 @@ namespace CandyKart.UI.Party
 
         private static PartyLobby s_lobby;
         private static Func<PartyRace> s_race;
+        // The Pocket Console room (SDK 4.9.0), for the join card. Versioned so Update applies it once.
+        private static string s_code = "";
+        private static Texture2D s_qr;
+        private static int s_roomVersion;
+        // With no phones in, the lobby still shows the room so the first racer can scan it. A click,
+        // tap or key on the big screen puts it away for solo play until a phone joins or the room changes.
+        private static bool s_soloChosen;
+        private int _roomVersion = -1;
 
         [SerializeField] private Canvas canvas;
         [SerializeField] private GameObject lobbyPanel;
@@ -38,6 +47,12 @@ namespace CandyKart.UI.Party
         [SerializeField] private TMP_Text seatsLabel;
         [Tooltip("WAITING FOR NAME TO PRESS START. Player text: rich text stays off.")]
         [SerializeField] private TMP_Text waitingLabel;
+        [Tooltip("The join card's QR, inside the dashed slot. Empty until the platform sends the room.")]
+        [SerializeField] private RawImage joinQr;
+        [Tooltip("The slot's caption, shown while there is no QR.")]
+        [SerializeField] private TMP_Text joinCaption;
+        [Tooltip("The card's second line: the room code once known, else how many can race.")]
+        [SerializeField] private TMP_Text joinCodeLabel;
 
         [Header("Garage")]
         [SerializeField] private PartySeatCardView[] garageCards = new PartySeatCardView[0];
@@ -97,6 +112,33 @@ namespace CandyKart.UI.Party
             s_race = race;
         }
 
+        /// <summary>
+        /// The room's code ("400 282") and its QR, from the platform. The screen keeps the texture
+        /// and destroys the one it replaces. An empty code and a null QR put the card back to its
+        /// "join on your phone" fallback.
+        /// </summary>
+        public static void ShowRoom(string spacedCode, Texture2D qr)
+        {
+            if (s_qr != null && s_qr != qr) Destroy(s_qr);
+            string code = spacedCode ?? "";
+            if (code != s_code) s_soloChosen = false;
+            s_code = code;
+            s_qr = qr;
+            s_roomVersion++;
+        }
+
+        private void ApplyRoom()
+        {
+            _roomVersion = s_roomVersion;
+            if (joinQr != null)
+            {
+                joinQr.texture = s_qr;
+                joinQr.enabled = s_qr != null;
+            }
+            if (joinCaption != null) joinCaption.gameObject.SetActive(s_qr == null);
+            if (joinCodeLabel != null) joinCodeLabel.text = s_code.Length > 0 ? "CODE " + s_code : "Up to 4 racers";
+        }
+
         private void Awake()
         {
             if (waitingLabel != null) waitingLabel.richText = false;
@@ -112,6 +154,8 @@ namespace CandyKart.UI.Party
         private void Update()
         {
             if (!ReferenceEquals(_lobby, s_lobby)) Hook(s_lobby);
+            if (_roomVersion != s_roomVersion) ApplyRoom();
+            if (_lobby != null && _lobby.Seated > 0) s_soloChosen = false;
             PartyRace race = s_race?.Invoke();
             Panel wanted = Wanted(_lobby, race);
             if (wanted != _panel) ShowPanel(wanted);
@@ -120,6 +164,7 @@ namespace CandyKart.UI.Party
             {
                 case Panel.Lobby:
                     if (_lobbyDirty) FillLobby();
+                    if (_lobby.Seated == 0 && !PocketConsoleController.PhonesOnly && ScreenPressed()) s_soloChosen = true;
                     break;
                 case Panel.Garage:
                     if (_lobbyDirty) FillGarage();
@@ -140,7 +185,8 @@ namespace CandyKart.UI.Party
             {
                 case PartyPhase.Lobby:
                     GameManager game = GameManager.Instance;
-                    return lobby.Seated >= 1 && game != null && game.State == GameState.Menu ? Panel.Lobby : Panel.None;
+                    bool waitingForFirst = lobby.Seated == 0 && s_code.Length > 0 && !s_soloChosen;
+                    return (lobby.Seated >= 1 || waitingForFirst) && game != null && game.State == GameState.Menu ? Panel.Lobby : Panel.None;
                 case PartyPhase.Garage: return Panel.Garage;
                 case PartyPhase.Racing: return race != null ? Panel.Race : Panel.None;
                 case PartyPhase.Results: return race != null ? Panel.Results : Panel.None;
@@ -205,7 +251,17 @@ namespace CandyKart.UI.Party
             // does not update it, so the pill would put its old words back.
             if (seatsLabel != null) seatsLabel.text = _lobby.Seated + " of 4 seats taken";
             if (waitingLabel != null)
-                waitingLabel.text = "WAITING FOR " + PartySeatCardView.Display(_lobby.Seat(_lobby.Host)?.Name, _lobby.Host) + " TO PRESS START";
+                waitingLabel.text = _lobby.Seated == 0
+                    ? "SCAN TO JOIN, OR " + (Mouse.current == null && Touchscreen.current != null ? "TAP" : "CLICK") + " TO PLAY SOLO"
+                    : "WAITING FOR " + PartySeatCardView.Display(_lobby.Seat(_lobby.Host)?.Name, _lobby.Host) + " TO PRESS START";
+        }
+
+        /// <summary>Any click, tap or key on the big screen this frame.</summary>
+        private static bool ScreenPressed()
+        {
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) return true;
+            return Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
         }
 
         private void FillGarage()

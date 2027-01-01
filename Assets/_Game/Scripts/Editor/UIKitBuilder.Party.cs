@@ -80,6 +80,45 @@ namespace CandyKart.EditorTools
         }
 
         /// <summary>Replaces the Game scene's "Party Canvas" with a fresh one and builds the screen on it.</summary>
+        /// <summary>
+        /// Adds the join card's QR (SDK 4.9.0) to the party lobby already in Game.unity, without
+        /// rebuilding the screens (a full rebuild renumbers every object in the scene). The full
+        /// rebuild makes the same object in BuildPartyLobby.
+        /// </summary>
+        public static void PatchPartyJoinQr()
+        {
+            try
+            {
+                EditorSceneManager.OpenScene(GameScene, OpenSceneMode.Single);
+                PartyScreen screen = Object.FindFirstObjectByType<PartyScreen>(FindObjectsInactive.Include);
+                if (screen == null) throw new System.Exception("PartyScreen not found in Game.unity");
+                Transform slot = null;
+                foreach (Transform t in screen.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Join Code Slot") { slot = t; break; }
+                if (slot == null) throw new System.Exception("Join Code Slot not found");
+                Transform old = slot.Find("QR");
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+
+                RectTransform qrRect = Stretch(UI("QR", slot), 8, 8, 8, 8);
+                var qr = qrRect.gameObject.AddComponent<RawImage>();
+                qr.raycastTarget = false;
+                qr.enabled = false;
+                Set(screen, "joinQr", qr);
+                Set(screen, "joinCaption", slot.Find("Caption").GetComponent<TMP_Text>());
+                Set(screen, "joinCodeLabel", slot.parent.Find("Racers").GetComponent<TMP_Text>());
+
+                EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+                EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+                Debug.Log("[uikit] party join QR patched");
+                if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(1);
+            }
+        }
+
         private static void BuildPartyCanvas()
         {
             Scene scene = EditorSceneManager.GetActiveScene();
@@ -333,6 +372,11 @@ namespace CandyKart.EditorTools
             TextMeshProUGUI code = PText(slotDash.transform, "Caption", "Pocket Console\njoin code", 12, PSub);
             Stretch(code.rectTransform);
             code.lineSpacing = 10;
+            // The platform's QR (SDK 4.9.0) fills the slot inside its dashes; hidden until it arrives.
+            RectTransform qrRect = Stretch(UI("QR", slotDash.transform), 8, 8, 8, 8);
+            var qr = qrRect.gameObject.AddComponent<RawImage>();
+            qr.raycastTarget = false;
+            qr.enabled = false;
             TextMeshProUGUI head = PText(join, "Title", "JOIN ON\nYOUR PHONE", 26, PInk, null, TextAlignmentOptions.Left);
             Bx(head.rectTransform, 166, 33, 220, 56);
             head.lineSpacing = -18;
@@ -366,6 +410,9 @@ namespace CandyKart.EditorTools
             Set(screen, "lobbyCards", cards);
             Set(screen, "seatsLabel", seats);
             Set(screen, "waitingLabel", PillLabel(waiting));
+            Set(screen, "joinQr", qr);
+            Set(screen, "joinCaption", code);
+            Set(screen, "joinCodeLabel", racers);
         }
 
         /// <summary>One seat card (BigLobby 284x388 or BigGarage 284x440) with its open-seat twin.</summary>
