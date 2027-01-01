@@ -134,6 +134,47 @@ namespace CandyKart.Tests
         }
 
         [Test]
+        public void PlayersAndRanksCarryEachSeatsKartAndGates()
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob");
+            lobby.OpenGarage();
+            while (lobby.Seat(2).BodyId != "body_scooter") lobby.Browse(2, 1);
+            lobby.TryReady(1);
+            lobby.TryReady(2);
+            lobby.BeginRace();
+            var round = new FakeRound { PlayerCount = 2 };
+            round.Alive.Add(2);
+            round.GateCounts[1] = 3; round.Places[1] = 2;
+            round.GateCounts[2] = 7;
+
+            SeatScreen racing = Parse(PocketScreens.Seat(lobby, 1, round, false, PriceOf));
+
+            Assert.AreEqual("body_tub", racing.players[0].kart);
+            Assert.AreEqual(3, racing.players[0].gates);
+            Assert.AreEqual("body_scooter", racing.players[1].kart);
+            Assert.AreEqual(7, racing.players[1].gates);
+
+            round.Places[2] = 1; round.WinnerSlot = 2;
+            lobby.ShowResults();
+            SeatScreen results = Parse(PocketScreens.Seat(lobby, 1, round, false, PriceOf));
+
+            Assert.AreEqual(2, results.ranks[0].slot);
+            Assert.AreEqual("body_scooter", results.ranks[0].kart);
+            Assert.AreEqual("body_tub", results.ranks[1].kart);
+        }
+
+        [Test]
+        public void PlayersOutsideARaceHaveNoGates()
+        {
+            PartyLobby lobby = Lobby("Ann", "Bob");
+
+            SeatScreen screen = Parse(PocketScreens.Seat(lobby, 2, null, false, PriceOf));
+
+            Assert.AreEqual("body_tub", screen.players[1].kart);
+            Assert.AreEqual(0, screen.players[1].gates);
+        }
+
+        [Test]
         public void ShopStates()
         {
             PartyLobby lobby = Lobby("Ann", "Bob");

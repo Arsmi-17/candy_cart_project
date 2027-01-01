@@ -50,8 +50,13 @@ const nameOf = (slot, fallback) => {
 };
 // What the seat pill says: the player's own name, or the seat colour while they have none.
 const label = () => isDefaultName(data.name, mySlot()) ? seatWord(mySlot()) : data.name;
-// The kart a seat drives: the phone only knows its own, the others show the Candy Classic.
-const kartFor = slot => slot === mySlot() && data.kart ? data.kart : "body_tub";
+// The kart a seat drives: from the players list or the ranks; the Candy Classic if neither says.
+const kartFor = slot => {
+  if (slot === mySlot() && KARTS[data.kart]) return data.kart;
+  const entries = players().concat(Array.isArray(data.ranks) ? data.ranks : []);
+  const entry = entries.find(e => Number(e.slot) === slot && KARTS[e.kart]);
+  return entry ? entry.kart : "body_tub";
+};
 // A name that shortens with "…" while its suffix (" · YOU", " · HOST") stays visible.
 const named = (name, suffix) => `<span style="display:flex;min-width:0"><span class="seat-name">${esc(name)}</span>${suffix ? `<span style="flex:none;white-space:pre">${suffix}</span>` : ""}</span>`;
 const listNames = names => names.length <= 1 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
@@ -258,7 +263,7 @@ function outScreen() {
   const mates = racing.length
     ? `<div class="card" style="width:100%;padding:12px;display:flex;flex-direction:column;gap:10px"><span style="font-size:17px;padding:0 4px">STILL RACING</span>` +
       `<div style="display:flex;gap:10px;flex-wrap:wrap">${racing.map(p =>
-        `<div class="mate">${head(Number(p.slot), 40)}<span class="seat-name" style="font-size:18px">${esc(p.name)}</span><span class="sub" style="font-size:12px;margin-left:auto">racing</span></div>`).join("")}</div></div>`
+        `<div class="mate">${head(Number(p.slot), 40)}<span class="seat-name" style="font-size:18px">${esc(p.name)}</span><span class="sub" style="font-size:12px;margin-left:auto;flex:none">${num(p.gates)} ${Number(p.gates) === 1 ? "gate" : "gates"}</span></div>`).join("")}</div></div>`
     : "";
   return topBar() + `<div class="body" style="align-items:center;padding:12px 18px 48px">` +
     `<div class="pill tag" style="transform:rotate(-4deg);letter-spacing:0">OOPS!</div>` +

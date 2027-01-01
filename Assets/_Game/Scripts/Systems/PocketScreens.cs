@@ -23,6 +23,10 @@ namespace CandyKart.Systems
         public string name;
         /// <summary>"host" | "joined" | "picking" | "ready" | "racing" | "out".</summary>
         public string state;
+        /// <summary>The seat's current body id (PartyKarts.Order), so phones can draw its kart.</summary>
+        public string kart;
+        /// <summary>The seat's gates this round; 0 outside a race or for a late joiner.</summary>
+        public int gates;
     }
 
     [Serializable]
@@ -31,6 +35,8 @@ namespace CandyKart.Systems
         public int place;
         public int slot;
         public string name;
+        /// <summary>The seat's body id, so phones can draw the winner's kart.</summary>
+        public string kart;
         public int gates;
         public int coins;
         public int xp;
@@ -178,7 +184,14 @@ namespace CandyKart.Systems
             {
                 PartySeat seat = lobby.Seat(slot);
                 if (seat == null || !seat.Joined) continue;
-                players.Add(new SeatPlayer { slot = slot, name = NameOf(seat, slot), state = StateOf(lobby, seat, round) });
+                players.Add(new SeatPlayer
+                {
+                    slot = slot,
+                    name = NameOf(seat, slot),
+                    state = StateOf(lobby, seat, round),
+                    kart = seat.BodyId,
+                    gates = round != null && slot <= round.PlayerCount ? round.Gates(slot) : 0,
+                });
             }
             return players.ToArray();
         }
@@ -232,7 +245,7 @@ namespace CandyKart.Systems
                 int place = round.PlaceOf(slot);
                 int gates = round.Gates(slot);
                 PartyReward reward = PartyRewards.For(place, gates);
-                ranks.Add(new SeatRank { place = place, slot = slot, name = NameOf(seat, slot), gates = gates, coins = reward.Coins, xp = reward.Xp });
+                ranks.Add(new SeatRank { place = place, slot = slot, name = NameOf(seat, slot), kart = seat.BodyId, gates = gates, coins = reward.Coins, xp = reward.Xp });
             }
             // Undecided places (0) go last; ties keep slot order.
             ranks.Sort((a, b) =>
