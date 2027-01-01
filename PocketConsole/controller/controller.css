@@ -16,7 +16,8 @@ img { -webkit-user-drag: none; pointer-events: none; }
 }
 .ph button { font-family: 'Lilita One', 'Trebuchet MS', sans-serif; color: #2C2641; cursor: pointer; box-sizing: border-box; margin: 0; }
 :where(.ph) :where(div, span, button) { position: relative; }
-section { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+/* fit() in controller.js zooms the pad to the phone; a zoomed-down pad is wider than the boards, so the column stays centred. */
+section { position: absolute; inset: 0; margin: 0 auto; max-width: 480px; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 section > [data-fill] { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 
 /* Kit */
@@ -65,9 +66,11 @@ section > [data-fill] { flex: 1; display: flex; flex-direction: column; min-heig
 /* Player list (lobby) */
 .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .seat { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 10px; border-radius: 18px; background: #fff; min-width: 0; }
+.seat.away { opacity: .5; }
 .seat.free { background: none; border: 3px dashed #E0C98F; }
 .seat .who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .seat .who > span:first-child, .row .who > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .who > .seat-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.05; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .dot-free { width: 44px; height: 44px; border-radius: 50%; opacity: .3; flex: none; }
 .dots { display: flex; gap: 5px; }
 .dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--seat); }
@@ -123,12 +126,20 @@ section > [data-fill] { flex: 1; display: flex; flex-direction: column; min-heig
 .overlay { position: absolute; inset: 0; z-index: 5; background: rgba(44,38,65,.45); }
 .overlay#leave { top: calc(58px + env(safe-area-inset-top)); }
 .overlay#leave.full { top: 0; }
-.sheet { position: absolute; left: 12px; right: 12px; bottom: calc(40px + env(safe-area-inset-bottom)); padding: 30px 18px 18px; background: #FFF8E1; border: 5px solid #fff; border-radius: 32px; box-shadow: 0 8px 0 rgba(44,38,65,.25); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.sheet { position: absolute; left: 12px; right: 12px; max-width: 456px; margin: 0 auto; bottom: calc(40px + env(safe-area-inset-bottom)); padding: 30px 18px 18px; background: #FFF8E1; border: 5px solid #fff; border-radius: 32px; box-shadow: 0 8px 0 rgba(44,38,65,.25); display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #leave .sheet { padding-top: 22px; }
 .sheet-tag { position: absolute; top: -24px; height: 46px; padding: 0 22px; color: #fff; font-size: 24px; transform: rotate(-2deg); text-shadow: 0 2px 0 rgba(44,38,65,.25); }
 #leave .sheet-tag { position: relative; top: auto; height: 44px; padding: 0 20px; font-size: 22px; margin-top: -46px; background: #FF4D8D; }
 .sheet-title { font-size: 24px; text-align: center; line-height: 1.15; }
 .sheet-text { font-size: 14px; text-align: center; line-height: 1.35; }
+
+/* fit() adds .tight when a screen is taller than the phone: the hero karts shrink first, so the
+   whole pad needs less zooming down and the text stays larger. */
+.tight .body > .center > .stage, .tight .body > div > .stage:not(.show .stage) { zoom: .72; }
+.tight .logo { font-size: 40px; }
+.tight .stage.shrink { transform: none; margin: 0; }
+.tight .col > .stage { zoom: .72; }
+.tight .body { gap: 8px; }
 
 /* Short phones: tighten the column so the bottom buttons stay on screen. */
 @media (max-height: 760px) {

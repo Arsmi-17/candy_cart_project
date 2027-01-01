@@ -12,7 +12,9 @@ The Unity side is on the Boot scene's GameHub object. `PocketConsoleController` 
 4. **Out.** That player's phone shows their own result (place, gates, coins, XP) and **SHOP**.
 5. **All over.** Every phone shows the ranks. The host has **PLAY AGAIN** (back to the garage, kart picks kept; to the lobby if only one player is left) and **HOME**. The others can open the shop.
 
-A phone that joins mid-round waits for the next garage. When a phone leaves, the platform renumbers the seats above it, and name, pick, rewards and helmet colour follow the new number. If everyone leaves, the game returns to the menu.
+A phone that joins mid-round waits for the next garage. When a phone leaves the room (Pocket Console's own **Leave**), the platform renumbers the seats above it, and name, pick, rewards and helmet colour follow the new number. If everyone leaves, the game returns to the menu.
+
+**Away seats.** The pad's LEAVE, and Pocket Console's Back, only close the controls: the platform keeps the phone's seat (its menu shows "Open Candy Karts controls"), and the game hears `back_to_browse`. The game marks that seat **away**: the big screen and the other phones show it as AWAY, the host's START and the garage's READY do not wait for it, and in a race it is out from the start with no reward. When the phone opens the controls again, the controller sends `controller_ready` and the seat is back (during a race it watches as a seat that is out). Only Pocket Console's Leave frees the seat for someone else.
 
 ## Screens and controls
 
@@ -31,7 +33,9 @@ Screen ids and control ids are listed in `pocket.controller.json`; `PocketScreen
 | `left` | none (after LEAVE; the pad sends `gamehub:pocket:back`) |
 | Solo: `playing`, `paused`, `wait`, `revive`, `over` | `left`, `right`, `pause`, `resume`, `home`, `revive`, `decline`, `again` (host) |
 
-Every screen except `left` has a leave button with a confirm popup. It sends `leave`, except in the lobby, where the pad only tells the platform to go back.
+Every screen except `left` has a leave button with a confirm popup. It sends `leave`, except in the lobby, where the pad only tells the platform to go back. Either way the game gets `back_to_browse` and marks the seat away (see above).
+
+The pad is drawn for 390 x 844 and fits itself to the phone: `fit()` in `controller.js` zooms it to the width, and a screen taller than the space (Pocket Console's page keeps its own bars above and below) is zoomed down just enough to fit, hero karts shrinking first. No button needs a scroll.
 
 ## Players, saves and rewards
 

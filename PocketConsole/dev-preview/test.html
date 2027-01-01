@@ -201,6 +201,27 @@ async function run() {
   tap(visible('[data-control="again"]'));
   await wait(20); check("solo screens", JSON.stringify(inputs()) === '["right:true","right:false","pause:true","pause:false","revive:true","revive:false","again:true","again:false"]', inputs());
 
+  // Pocket Console keeps the seat after Back and replays the last screen when the controls reopen.
+  await reset();
+  await state(3, "left", base(3, {}));
+  await wait(20); check("a reopened pad on \"left\" stays open", backs() === 0, sent);
+  await state(2, "lobby", base(2, { players: [P(1, "host"), P(2, "joined"), P(3, "away")] }));
+  await wait(20); check("an away seat shows AWAY", [...doc().querySelectorAll('[data-screen="lobby"] .seat.away')].some(s => s.textContent.includes("AWAY")));
+
+  // A phone shorter than the boards (the pad inside Pocket Console's page): every button still fits.
+  for (const [w, h] of [[336, 515], [320, 480]]) {
+    frame.style.width = w + "px"; frame.style.height = h + "px";
+    for (const [slot, scr, extra] of [[1, "lobby", { players: [P(1, "host"), P(2, "joined"), P(3, "joined")] }],
+                                      [2, "party_garage", { players: [P(1, "ready"), P(2, "picking"), P(3, "picking")] }],
+                                      [1, "party_over", { players: [P(1, "out"), P(2, "racing"), P(3, "out"), P(4, "out")], winner: 2, ranks: [1, 2, 3, 4].map(s => ({ place: s, slot: s, name: "P" + s, gates: 9 - s, coins: 10, xp: 20 })) }]]) {
+      await state(slot, scr, base(slot, extra));
+      await wait(60);
+      const cut = [...doc().querySelectorAll('[data-screen="' + scr + '"] button')].filter(el => el.offsetParent).filter(el => { const r = el.getBoundingClientRect(); return r.bottom > doc().documentElement.clientHeight + 1 || r.right > doc().documentElement.clientWidth + 1; });
+      check(`${scr} buttons fit ${w}x${h}`, cut.length === 0, cut.map(el => el.textContent.trim()));
+    }
+  }
+  frame.style.width = ""; frame.style.height = "";
+
   await state(2, "lobby", base(2, { name: "<b>x</b>", players: [P(1, "host"), { slot: 2, name: "<img src=x onerror=alert(1)>", state: "joined" }] }));
   await wait(20); check("names are escaped", !doc().querySelector('[data-screen="lobby"] b') && !doc().querySelector('[data-screen="lobby"] img[src="x"]'));
   await wait(20); check("seat colour var", getComputedStyle(doc().documentElement).getPropertyValue("--seat").trim().toUpperCase() === "#FFA233");

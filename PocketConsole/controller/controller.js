@@ -19,6 +19,8 @@ const FREE_IN_PARTY = ["body_tub", "body_scooter", "body_buggy"];
 const HOST_ONLY = ["start", "pause", "resume", "home", "again"];
 const SOLO_SCREENS = ["playing", "paused", "wait", "revive", "over"];
 const LEAVE_FALLBACK_MS = 1500;
+// Pocket Console keeps a phone's seat when it goes back to the menu; its button reopens the controls.
+const COME_BACK = 'Tap "Open Candy Karts controls" to come back.';
 
 const pressed = {};
 const held = new Map(); // pointerId -> {button, control}
@@ -157,12 +159,15 @@ function lobbyScreen() {
 
 function seatCard(slot, name, state) {
   const me = slot === mySlot();
-  const role = state === "host" || slot === 1 ? "HOST" : "JOINED";
+  // "away": the phone stepped out of the controls; it keeps its seat until it comes back.
+  const role = state === "away" ? "AWAY" : state === "host" || slot === 1 ? "HOST" : "JOINED";
   // The board's "P2 · YOU" fits a seat tile; a longer name moves YOU to the line below.
   const short = isDefaultName(name, slot);
   const title = short && me ? esc(name) + " · YOU" : esc(name);
   const line = !short && me ? "YOU · " + role : role;
-  return `<div class="seat">${head(slot, 44)}<div class="who"><span style="font-size:17px">${title}</span><span class="sub" style="font-size:11px">${line}</span></div></div>`;
+  // Names are up to 12 letters: a longer one steps down in size and may take two lines, never "ars…".
+  const size = name.length <= 6 ? 17 : name.length <= 9 ? 14 : 12;
+  return `<div class="seat${state === "away" ? " away" : ""}">${head(slot, 44)}<div class="who"><span class="seat-title" style="font-size:${size}px">${title}</span><span class="sub" style="font-size:11px">${line}</span></div></div>`;
 }
 
 function garageScreen() {
@@ -255,7 +260,7 @@ function raceFill() {
     `</div>` +
     `<div style="position:absolute;right:16px;top:92px;z-index:1;display:flex;flex-direction:column;gap:10px">` +
     `<button type="button" class="pill close" data-action="leave" aria-label="Leave the game">${ICON.x()}</button>${pause}</div>` +
-    `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 16px 24px;min-height:0">` +
+    `<div class="col" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 16px 24px;min-height:0;overflow:hidden">` +
     stage({ w: 270, h: 300, disc: 240, floorBottom: 18, floorW: 176, img: 220, src: kartImg(kartFor(slot), slot), alt: "Your driver in the " + kartOf(kartFor(slot)).name, cls: "shrink" }) +
     `<div style="display:flex;align-items:center;gap:8px">${racing.map(p => head(Number(p.slot), 36)).join("")}<span class="sub" style="font-size:13px;margin-left:4px">STILL RACING</span></div>` +
     `<div class="pill" style="height:40px;padding:0 16px;background:#FFF8E1;font-size:16px">EYES UP! READ THE BIG SCREEN</div>` +
@@ -391,7 +396,7 @@ const SCREENS = {
   party_paused: () => simpleScreen("PAUSED", "#A592FF", "Race paused", isHost() ? "Everyone is waiting for you." : "Waiting for " + esc(nameOf(1, "P1")) + " to resume.",
     kartImg(kartFor(mySlot()), mySlot()),
     isHost() ? `<button type="button" class="btn" data-control="resume" style="min-height:76px;background:#FFD43B">RESUME</button>` : ""),
-  left: () => simpleScreen("BYE!", "#FF4D8D", "See you next time!", "Your seat is free for someone else.", kartImg(kartFor(mySlot()), mySlot())),
+  left: () => simpleScreen("BYE!", "#FF4D8D", "See you next time!", COME_BACK, kartImg(kartFor(mySlot()), mySlot())),
   playing: playingFill,
   paused: () => simpleScreen("PAUSED", "#A592FF", "Your run is waiting", "", kartImg(kartFor(mySlot()), mySlot()),
     isHost() ? `<button type="button" class="btn" data-control="resume" style="min-height:76px;background:#FFD43B">RESUME</button>` +
@@ -418,16 +423,16 @@ function leaveSheet() {
     text = "";
   } else if (solo) {
     title = "See you next time!";
-    text = "Your seat frees up for someone else.";
+    text = COME_BACK;
   } else if (rewarded) {
     title = unsaved() ? "SAVING…" : "Your rewards are already<br>on your profile";
-    text = screen === "party_over" ? "Your seat frees up for someone else." : "Your seat frees up for someone else. The others keep racing.";
+    text = screen === "party_over" ? COME_BACK : "The others keep racing. " + COME_BACK;
   } else if (screen === "party_race") {
     title = "You're still racing!";
     text = "Leaving counts as out: you keep the rewards for your place. The others keep racing.";
   } else {
     title = "See you next time!";
-    text = "Your seat frees up for someone else.";
+    text = COME_BACK;
   }
   return `<div class="pill sheet-tag">${solo ? "LEAVE THE GAME?" : "LEAVE THE PARTY?"}</div>` +
     stage({ w: 230, h: 140, disc: 140, floorBottom: 8, floorW: 144, img: 180, maxH: 185, src: kartImg(kartFor(slot), slot), alt: "Your driver waving goodbye" }) +
@@ -450,6 +455,7 @@ function fillLeave() {
 function openLeave() {
   fillLeave();
   document.getElementById("leave").hidden = false;
+  queueFit();
 }
 
 function closePopups() {
@@ -486,14 +492,83 @@ function render() {
   // The solo check only belongs to the host's lobby with no one else joined.
   if (screen !== "lobby" || players().length > 1) document.getElementById("solo").hidden = true;
   if (!document.getElementById("leave").hidden) fillLeave();
+  fit();
 }
+
+// ---------- fitting the boards to the phone ----------
+// The boards are drawn for 390 x 844. The pad is laid out at that width and zoomed to the phone;
+// a screen taller than the phone is zoomed down just enough to fit (its spare width goes to the
+// layout), so no button ever lands below the fold or needs a scroll.
+const DESIGN_W = 390;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 1.6;
+
+function visibleParts() {
+  const parts = [];
+  for (const section of document.querySelectorAll("[data-screen]")) {
+    if (section.hidden) continue;
+    parts.push(section, ...section.querySelectorAll(".body, .col"));
+  }
+  return parts;
+}
+
+function overflows(pad) {
+  for (const el of visibleParts()) if (el.scrollHeight > el.clientHeight + 1) return true;
+  const top = pad.getBoundingClientRect().top;
+  for (const sheet of document.querySelectorAll(".overlay:not([hidden]) .sheet")) {
+    if (sheet.getBoundingClientRect().top < top - 1) return true;
+  }
+  return false;
+}
+
+function fit() {
+  const pad = document.getElementById("pad");
+  if (!pad) return;
+  const w = document.documentElement.clientWidth || innerWidth;
+  const h = document.documentElement.clientHeight || innerHeight;
+  if (!w || !h) return;
+  const apply = z => { pad.style.zoom = z; pad.style.width = w / z + "px"; pad.style.height = h / z + "px"; };
+  let hi = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, w / DESIGN_W));
+  pad.classList.remove("tight");
+  apply(hi);
+  if (!overflows(pad)) return;
+  pad.classList.add("tight");
+  if (!overflows(pad)) return;
+  let lo = ZOOM_MIN;
+  apply(lo);
+  if (overflows(pad)) return; // very small: the column scrolls as a last resort
+  for (let i = 0; i < 8; i++) {
+    const mid = (lo + hi) / 2;
+    apply(mid);
+    if (overflows(pad)) hi = mid; else lo = mid;
+  }
+  apply(lo);
+  for (const body of document.querySelectorAll(".body")) body.scrollTop = 0;
+}
+
+let fitQueued = false;
+function queueFit() {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => { fitQueued = false; fit(); });
+}
+addEventListener("resize", queueFit);
+document.addEventListener("load", event => { if (event.target.tagName === "IMG") queueFit(); }, true);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
 
 function showScreen(id, payload) {
   if (typeof id !== "string") return;
   if (!document.querySelector('[data-screen="' + id + '"]')) return;
   screen = id;
   if (payload && typeof payload === "object") data = payload;
-  if (id === "left") { closePopups(); render(); postBack(); return; }
+  if (id === "left") {
+    closePopups();
+    render();
+    // Only this page's own LEAVE goes back to the menu. A reopened controller first gets the
+    // platform's copy of the last screen ("left"), and the game sends a fresh one at once.
+    if (leaving) postBack();
+    return;
+  }
   render();
 }
 
@@ -521,6 +596,7 @@ document.addEventListener("pointerdown", event => {
   const control = button.dataset.control;
   if (control === "start" && button.hasAttribute("data-solo-check") && players().length < 2) {
     document.getElementById("solo").hidden = false;
+    queueFit();
     return;
   }
   if (control === "leave" && screen === "lobby") { // no leave control in the lobby: just go

@@ -29,16 +29,16 @@
     { "id": "revive", "label": "Use coins", "group": "actions", "screen": "revive" },
     { "id": "decline", "label": "Finish", "group": "actions", "screen": "revive" },
     { "id": "again", "label": "Play again", "group": "actions", "screen": ["over", "party_over"] },
-    { "id": "kart_prev", "label": "Previous kart", "group": "garage", "screen": "party_garage" },
-    { "id": "kart_next", "label": "Next kart", "group": "garage", "screen": "party_garage" },
+    { "id": "kart_prev", "label": "Previous kart", "group": "actions", "screen": "party_garage" },
+    { "id": "kart_next", "label": "Next kart", "group": "actions", "screen": "party_garage" },
     { "id": "ready", "label": "Ready", "group": "actions", "screen": "party_garage" },
     { "id": "unready", "label": "Not ready", "group": "actions", "screen": "party_garage" },
     { "id": "shop", "label": "Shop", "group": "actions", "screen": ["party_out", "party_over"] },
     { "id": "back", "label": "Back", "group": "actions", "screen": "party_shop" },
-    { "id": "buy_body_scooter", "label": "Buy Scooter", "group": "shop", "screen": "party_shop" },
-    { "id": "buy_body_buggy", "label": "Buy Buggy", "group": "shop", "screen": "party_shop" },
-    { "id": "buy_body_pod", "label": "Buy Pod", "group": "shop", "screen": "party_shop" },
-    { "id": "buy_body_luxe", "label": "Buy Luxe", "group": "shop", "screen": "party_shop" },
+    { "id": "buy_body_scooter", "label": "Buy Scooter", "group": "actions", "screen": "party_shop" },
+    { "id": "buy_body_buggy", "label": "Buy Buggy", "group": "actions", "screen": "party_shop" },
+    { "id": "buy_body_pod", "label": "Buy Pod", "group": "actions", "screen": "party_shop" },
+    { "id": "buy_body_luxe", "label": "Buy Luxe", "group": "actions", "screen": "party_shop" },
     { "id": "leave", "label": "Leave", "group": "actions", "screen": ["playing", "paused", "wait", "revive", "over", "party_garage", "party_race", "party_out", "party_shop", "party_wait", "party_paused", "party_over"] }
   ]
 }
