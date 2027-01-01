@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using CandyKart.Core;
 using CandyKart.Data;
 using CandyKart.InputLayer;
+using CandyKart.Systems;
 using CandyKart.UI;
 
 namespace CandyKart.Gameplay
@@ -23,7 +25,12 @@ namespace CandyKart.Gameplay
         public event Action Changed;
         public event Action<int> SeatEliminated;
 
+        /// <summary>Seconds a round counts down before the karts may steer.</summary>
+        public const float CountdownSeconds = 3f;
+
         public bool IsRunning { get; private set; }
+        public bool IsCountingDown { get; private set; }
+        public float CountdownLeft { get; private set; }
         public bool IsPaused { get; private set; }
         public bool IsOver { get; private set; }
         public int WinnerSlot { get; private set; }
@@ -31,6 +38,8 @@ namespace CandyKart.Gameplay
         public int EffectLane { get; private set; }
         public int PlayerCount { get; private set; }
         public System.Random Rng { get; private set; }
+        /// <summary>The gate row the players are reading now (null before the first).</summary>
+        public GateRow Prompt => _prompt;
 
         private readonly Seat[] _seats = new Seat[4];
         private readonly Seat[] _views = new Seat[4];
@@ -45,19 +54,22 @@ namespace CandyKart.Gameplay
         private Camera _mainCamera;
         private CameraFramer _framer;
         private GateRow _prompt;
+        private PartyStandings _standings = new PartyStandings(0);
         private int _viewCount;
         private int _lastScreenWidth;
         private int _lastScreenHeight;
         private bool _restored;
 
-        public static PartyRace Begin(int players)
+        /// <summary>Starts a Party with one seat per look (1-4); each kart wears its seat's look.</summary>
+        public static PartyRace Begin(KartLookData[] looks)
         {
+            if (looks == null || looks.Length == 0) return null;
             GameManager game = GameManager.Instance;
             if (game == null || game.State != GameState.Menu) return null;
             if (Active != null) return Active;
             GameObject host = new GameObject("Party Race");
             PartyRace party = host.AddComponent<PartyRace>();
-            if (!party.Setup(game, Mathf.Clamp(players, 1, 4)))
+            if (!party.Setup(game, looks, Mathf.Clamp(looks.Length, 1, 4)))
             {
                 Destroy(host);
                 return null;
@@ -66,7 +78,7 @@ namespace CandyKart.Gameplay
             return party;
         }
 
-        private bool Setup(GameManager game, int players)
+        private bool Setup(GameManager game, KartLookData[] looks, int players)
         {
             _solo = game;
             _config = game.Config;
@@ -101,7 +113,8 @@ namespace CandyKart.Gameplay
                 KartController kart = kartObject.GetComponent<KartController>();
                 kart.PartyDriving = true;
                 kart.ShowPartyVisuals();
-                Tint(kartObject, i);
+                KartLook look = kartObject.GetComponentInChildren<KartLook>(true);
+                if (look != null) look.ShowSeat(looks[i]);
                 Camera camera = i == 0 ? _mainCamera : Instantiate(_mainCamera, _mainCamera.transform.parent);
                 camera.name = $"Party Camera P{i + 1}";
                 if (i > 0)
@@ -130,7 +143,10 @@ namespace CandyKart.Gameplay
             WinnerSlot = 0;
             IsOver = false;
             IsPaused = false;
-            IsRunning = true;
+            IsRunning = false;
+            IsCountingDown = true;
+            CountdownLeft = CountdownSeconds;
+            _standings = new PartyStandings(PlayerCount);
             for (int i = 0; i < PlayerCount; i++)
             {
                 Seat seat = _seats[i];
@@ -142,13 +158,24 @@ namespace CandyKart.Gameplay
                 seat.Kart.ResetToStartLane(Rng);
             }
             _rows.ResetRows();
-            _track.Speed = _config.StartSpeed;
+            _track.Speed = 0f;
             Changed?.Invoke();
         }
 
         private void Update()
         {
             if (_track == null) return;
+            if (IsCountingDown && !IsPaused)
+            {
+                CountdownLeft -= Time.unscaledDeltaTime;
+                if (CountdownLeft <= 0f)
+                {
+                    CountdownLeft = 0f;
+                    IsCountingDown = false;
+                    IsRunning = true;
+                    Changed?.Invoke();
+                }
+            }
             _track.Speed = IsRunning && !IsPaused ? _config.SpeedForScore(GatesCleared) : 0f;
             if (Screen.width != _lastScreenWidth || Screen.height != _lastScreenHeight) LayoutCameras();
         }
@@ -162,18 +189,38 @@ namespace CandyKart.Gameplay
 
         public void TogglePause()
         {
-            if (!IsRunning) return;
+            if (!IsRunning && !IsCountingDown) return;
             IsPaused = !IsPaused;
             Changed?.Invoke();
         }
 
         public bool IsSeatAlive(int slot) => slot >= 1 && slot <= PlayerCount && _seats[slot - 1] != null && _seats[slot - 1].Alive;
 
+        /// <summary>Gates this seat has cleared this round (0 for an unknown seat).</summary>
+        public int Gates(int slot) => slot >= 1 && slot <= PlayerCount && _seats[slot - 1] != null ? _seats[slot - 1].Gates : 0;
+
+        /// <summary>This seat's place this round, 0 until decided (and for an unknown seat).</summary>
+        public int PlaceOf(int slot) => _standings.PlaceOf(slot);
+
+        /// <summary>The seat's camera viewport (0-1), or Rect.zero for an unknown seat.</summary>
+        public Rect PaneRect(int slot)
+        {
+            if (slot < 1 || slot > PlayerCount) return Rect.zero;
+            Camera camera = _seats[slot - 1]?.Camera;
+            return camera != null ? camera.rect : Rect.zero;
+        }
+
         public void LeaveSeat(int slot)
         {
             if (slot < 1 || slot > PlayerCount) return;
             Seat leaving = _seats[slot - 1];
-            if (leaving != null && leaving.Alive) Eliminate(slot);
+            if (leaving != null && leaving.Alive)
+            {
+                // A leaver is a one-seat row: placed before the seats (and places) compact.
+                KnockOut(leaving);
+                _standings.RowJudged(new[] { slot }, AliveCount());
+                SeatEliminated?.Invoke(slot);
+            }
             if (leaving?.Kart != null) { leaving.Kart.gameObject.SetActive(false); Destroy(leaving.Kart.gameObject); }
             if (leaving?.Camera != null)
             {
@@ -189,9 +236,10 @@ namespace CandyKart.Gameplay
             _seats[PlayerCount - 1] = null;
             _views[PlayerCount - 1] = null;
             PlayerCount--;
+            _standings.Leave(slot);
             _viewCount = PlayerCount;
             LayoutCameras();
-            if (IsRunning && AliveCount() <= 1) Finish();
+            if ((IsRunning || IsCountingDown) && AliveCount() <= 1) Finish();
             Changed?.Invoke();
         }
 
@@ -200,6 +248,7 @@ namespace CandyKart.Gameplay
             bool anyPass = false;
             EffectLane = 0;
             int firstLane = -1;
+            var failed = new List<int>();
             for (int i = 0; i < PlayerCount; i++)
             {
                 Seat seat = _seats[i];
@@ -212,23 +261,35 @@ namespace CandyKart.Gameplay
                     seat.Gates++;
                     anyPass = true;
                 }
-                else Eliminate(i + 1);
+                else failed.Add(i + 1);
             }
             if (!anyPass && firstLane >= 0) EffectLane = firstLane;
             if (anyPass) GatesCleared++;
-            if (AliveCount() <= (PlayerCount == 1 ? 0 : 1)) Finish();
+
+            // Decide the places first, so a SeatEliminated handler reads its final place.
+            for (int f = 0; f < failed.Count; f++) KnockOut(_seats[failed[f] - 1]);
+            int aliveAfter = AliveCount();
+            if (failed.Count > 0) _standings.RowJudged(failed, aliveAfter);
+            bool over = aliveAfter <= (PlayerCount == 1 ? 0 : 1);
+            if (over) _standings.Finish(AliveSlots());
+            for (int f = 0; f < failed.Count; f++) SeatEliminated?.Invoke(failed[f]);
+            if (over) Finish();
+            else if (failed.Count > 0) Changed?.Invoke();
             return anyPass;
         }
 
-        private void Eliminate(int slot)
+        private static void KnockOut(Seat seat)
         {
-            Seat seat = _seats[slot - 1];
-            if (seat == null || !seat.Alive) return;
             seat.Alive = false;
             seat.Kart.PartyDriving = false;
             seat.Kart.PlayCrash();
-            SeatEliminated?.Invoke(slot);
-            Changed?.Invoke();
+        }
+
+        private List<int> AliveSlots()
+        {
+            var alive = new List<int>();
+            for (int i = 0; i < PlayerCount; i++) if (_seats[i] != null && _seats[i].Alive) alive.Add(i + 1);
+            return alive;
         }
 
         private int AliveCount()
@@ -241,9 +302,11 @@ namespace CandyKart.Gameplay
         private void Finish()
         {
             IsRunning = false;
+            IsCountingDown = false;
+            CountdownLeft = 0f;
             IsOver = true;
-            WinnerSlot = 0;
-            for (int i = 0; i < PlayerCount; i++) if (_seats[i] != null && _seats[i].Alive) WinnerSlot = i + 1;
+            _standings.Finish(AliveSlots());
+            WinnerSlot = _standings.Winner;
             Changed?.Invoke();
         }
 
@@ -287,46 +350,6 @@ namespace CandyKart.Gameplay
             foreach (Transform child in root) SetLayer(child, layer);
         }
 
-        private static void Tint(GameObject kart, int index)
-        {
-            Color[] tints = { new Color(1f, .75f, .75f), new Color(1f, .84f, .55f), new Color(1f, .96f, .58f), new Color(.65f, 1f, .7f) };
-            foreach (SpriteRenderer renderer in kart.GetComponentsInChildren<SpriteRenderer>(true))
-                renderer.color *= tints[index];
-        }
-
-        private void OnGUI()
-        {
-            GUIStyle label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 40), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            label.normal.textColor = Color.white;
-            float pane = Screen.width / (float)(_viewCount == 3 ? 3 : _viewCount == 2 || _viewCount == 4 ? 2 : 1);
-            for (int i = 0; i < _viewCount; i++)
-            {
-                float x = _viewCount == 4 ? (i % 2) * pane : i * pane;
-                float y = _viewCount == 4 ? (i / 2) * Screen.height * .5f : 0f;
-                float h = _viewCount == 4 ? Screen.height * .5f : Screen.height;
-                Seat seat = _views[i];
-                int currentSlot = 0;
-                for (int s = 0; s < PlayerCount; s++) if (_seats[s] == seat) currentSlot = s + 1;
-                string status = currentSlot == 0 ? "LEFT" : !seat.Alive ? "OUT" : IsOver && WinnerSlot == currentSlot ? "WINNER" : IsPaused ? "PAUSED" : "IN";
-                GUI.Box(new Rect(x + 8, y + 8, pane - 16, 40), $"P{(currentSlot == 0 ? i + 1 : currentSlot)}  {status}  |  GATES {seat?.Gates ?? 0}");
-                if (_prompt != null && IsRunning)
-                {
-                    string instruction = _prompt.AsksToAvoid ? "AVOID " : "TAKE ";
-                    instruction += _prompt.SignColour != null ? _prompt.SignColour.DisplayWord : "?";
-                    if (_prompt.Shuffles) instruction += "  ↔";
-                    GUI.Label(new Rect(x + 8, y + 50, pane - 16, 42), instruction, label);
-                }
-                if (i > 0 && _viewCount <= 3) GUI.Box(new Rect(x, y, 2, h), GUIContent.none);
-            }
-            if (IsOver)
-            {
-                string result = WinnerSlot > 0 ? $"PLAYER {WinnerSlot} WINS" : PlayerCount == 1 ? $"{GatesCleared} GATES CLEARED" : "DRAW";
-                GUI.Box(new Rect(Screen.width * .3f, Screen.height * .38f, Screen.width * .4f, 150), result);
-                if (PlayerCount > 0 && GUI.Button(new Rect(Screen.width * .32f, Screen.height * .48f, Screen.width * .17f, 55), "PLAY AGAIN")) StartRound();
-                if (GUI.Button(new Rect(Screen.width * .51f, Screen.height * .48f, Screen.width * .17f, 55), "MENU")) ReturnToMenu();
-            }
-        }
-
         public void ReturnToMenu()
         {
             Restore();
@@ -340,6 +363,7 @@ namespace CandyKart.Gameplay
             if (_restored) return;
             _restored = true;
             IsRunning = false;
+            IsCountingDown = false;
             if (_rows != null) _rows.EndParty();
             for (int i = 0; i < _viewCount; i++)
             {

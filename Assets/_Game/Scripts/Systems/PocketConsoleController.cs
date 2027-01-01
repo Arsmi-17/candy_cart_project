@@ -207,11 +207,21 @@ namespace CandyKart.Systems
         private void StartParty()
         {
             if (_party != null || ConnectedCount == 0) return;
-            _party = PartyRace.Begin(ConnectedCount);
+            _party = PartyRace.Begin(DefaultSeatLooks(ConnectedCount));
             if (_party == null) return;
             _party.Changed += OnPartyChanged;
             _party.SeatEliminated += OnPartySeatEliminated;
             SyncState(force: true);
+        }
+
+        /// <summary>Interim seat looks: the equipped kart with each seat's helmet colour.</summary>
+        private static KartLookData[] DefaultSeatLooks(int count)
+        {
+            KartLookData equipped = KartAppearance.Current;
+            var looks = new KartLookData[count];
+            for (int i = 0; i < count; i++)
+                looks[i] = new KartLookData(equipped.Body, equipped.Known ? equipped.Kart : Color.white, SeatColors.For(i + 1), equipped.Trail);
+            return looks;
         }
 
         private void HandlePartyControl(int slot, string control)

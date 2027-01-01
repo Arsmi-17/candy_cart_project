@@ -8,7 +8,8 @@ namespace CandyKart.Gameplay
     /// Dresses the in-game kart in the equipped (or previewed) look. The frames are the detail
     /// pass with the tint mask as a secondary texture, drawn by "Candy Kart/Kart Tint (Sprite)";
     /// this sets the body and helmet colours through a property block, the body's drive loop
-    /// (KartBodySet), and the exhaust's particle and colours from the trail.
+    /// (KartBodySet), and the exhaust's particle and colours from the trail. A Party kart is
+    /// pinned to its seat's look with <see cref="ShowSeat"/> instead.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class KartLook : MonoBehaviour
@@ -32,8 +33,13 @@ namespace CandyKart.Gameplay
         private SpriteFrameAnimator _frames;
         private bool _trailApplied;
 
-        private void Awake()
+        private bool _pinned;
+
+        private void Awake() => Init();
+
+        private void Init()
         {
+            if (_block != null) return;
             _renderer = GetComponent<SpriteRenderer>();
             _frames = GetComponent<SpriteFrameAnimator>();
             _block = new MaterialPropertyBlock();
@@ -41,16 +47,44 @@ namespace CandyKart.Gameplay
 
         private void OnEnable()
         {
-            KartAppearance.Changed += Apply;
-            Apply();
+            if (_pinned) return;
+            KartAppearance.Changed += ApplyEquipped;
+            ApplyEquipped();
         }
 
-        private void OnDisable() => KartAppearance.Changed -= Apply;
+        private void OnDisable() => KartAppearance.Changed -= ApplyEquipped;
 
-        private void Apply()
+        /// <summary>Pins this kart to a Party seat's look; it stops following the equipped look.</summary>
+        public void ShowSeat(KartLookData look)
         {
-            KartLookData look = KartAppearance.Current;
+            Init();
+            _pinned = true;
+            KartAppearance.Changed -= ApplyEquipped;
+            Apply(look);
+        }
+
+        /// <summary>Unpins the seat look and goes back to the equipped one.</summary>
+        public void ClearSeat()
+        {
+            if (!_pinned) return;
+            _pinned = false;
+            if (isActiveAndEnabled)
+            {
+                KartAppearance.Changed -= ApplyEquipped;
+                KartAppearance.Changed += ApplyEquipped;
+                ApplyEquipped();
+            }
+        }
+
+        private void ApplyEquipped()
+        {
+            if (!_pinned) Apply(KartAppearance.Current);
+        }
+
+        private void Apply(KartLookData look)
+        {
             if (!look.Known) return;
+            Init();
 
             _renderer.GetPropertyBlock(_block);
             _block.SetColor(KartColorId, look.Kart);

@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using CandyKart.Core;
 using CandyKart.Gameplay;
+using CandyKart.Systems;
 
 namespace CandyKart.EditorTools
 {
@@ -15,6 +16,9 @@ namespace CandyKart.EditorTools
         private static PartyRace _party;
         private static double _started;
         private static bool _geometryLogged;
+        private static bool _placeMissing;
+        private static int _eliminations;
+        private static readonly int HelmetColorId = Shader.PropertyToID("_HelmetColor");
 
         static PartySmoke()
         {
@@ -34,7 +38,7 @@ namespace CandyKart.EditorTools
         {
             try
             {
-                if (EditorApplication.timeSinceStartup - _started > 45) throw new Exception("Party smoke timed out.");
+                if (EditorApplication.timeSinceStartup - _started > 75) throw new Exception("Party smoke timed out.");
                 if (!EditorApplication.isPlaying || GameManager.Instance == null || GameManager.Instance.State != GameState.Menu) return;
                 if (_party == null)
                 {
@@ -47,8 +51,16 @@ namespace CandyKart.EditorTools
                     bridge.OnGameHubPocketInput("{\"playerSlot\":1,\"input\":{\"control\":\"party\",\"pressed\":true}}");
                     _party = PartyRace.Active;
                     if (_party == null || _party.PlayerCount != 4) throw new Exception("Pocket input did not start a four-seat Party.");
+                    if (!_party.IsCountingDown || _party.IsRunning || Math.Abs(_party.CountdownLeft - 3f) > .01f)
+                        throw new Exception("Party did not open with a three-second countdown.");
+                    _party.SeatEliminated += slot =>
+                    {
+                        _eliminations++;
+                        if (_party.PlaceOf(slot) == 0) _placeMissing = true;
+                    };
                     return;
                 }
+                if (_party.IsCountingDown || !_party.IsRunning) return;
                 GateRowSpawner rows = UnityEngine.Object.FindFirstObjectByType<GateRowSpawner>();
                 GateRow row = rows != null ? rows.CurrentPrompt : null;
                 if (row == null) return;
@@ -60,6 +72,8 @@ namespace CandyKart.EditorTools
                         GameObject kartObject = GameObject.Find($"Party Kart P{seat}");
                         Camera view = GameObject.Find($"Party Camera P{seat}")?.GetComponent<Camera>();
                         AssertKartVisible(kartObject, view);
+                        AssertSeatLook(kartObject, seat);
+                        if (Math.Abs(_party.PaneRect(seat).width - .5f) > .01f) throw new Exception($"Seat {seat} pane rect is wrong.");
                     }
                 }
                 KartController p1 = GameObject.Find("Party Kart P1")?.GetComponent<KartController>();
@@ -85,8 +99,12 @@ namespace CandyKart.EditorTools
                     throw new Exception("Could not arrange passing and failing lanes.");
                 _party.JudgeRow(row);
                 if (!_party.IsOver || _party.WinnerSlot != 1) throw new Exception("Last kart standing did not win.");
+                if (_eliminations != 3 || _placeMissing) throw new Exception("SeatEliminated fired without a decided place.");
+                if (_party.PlaceOf(1) != 1 || _party.PlaceOf(2) != 2 || _party.PlaceOf(3) != 2 || _party.PlaceOf(4) != 2)
+                    throw new Exception("Party standings are wrong after the shared row.");
+                if (_party.Gates(1) != 1 || _party.Gates(2) != 0) throw new Exception("Party gate counts are wrong.");
                 GameHubBridge.Instance.OnGameHubPocketInput("{\"playerSlot\":1,\"input\":{\"control\":\"again\",\"pressed\":true}}");
-                if (!_party.IsRunning || !_party.IsSeatAlive(4)) throw new Exception("Pocket replay did not reset all karts.");
+                if (!_party.IsCountingDown || !_party.IsSeatAlive(4) || _party.PlaceOf(2) != 0) throw new Exception("Pocket replay did not reset all karts.");
                 GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":1}");
                 AssertView(3, "Party Camera P2", 1f / 3f);
                 GameHubBridge.Instance.OnGameHubPocketPlayerLeft("{\"playerSlot\":1}");
@@ -96,7 +114,7 @@ namespace CandyKart.EditorTools
                 if (!_party.IsOver || _party.WinnerSlot != 1) throw new Exception("Leaving phones did not end with the last kart standing.");
                 GameHubBridge.Instance.OnGameHubPocketInput("{\"playerSlot\":1,\"input\":{\"control\":\"home\",\"pressed\":true}}");
                 if (!GameManager.Instance.enabled) throw new Exception("Solo manager was not restored.");
-                Debug.Log("[party-smoke] PASS: four visible kart bodies, shared gate, winner, replay, 3/2/1 visible views, solo restore");
+                Debug.Log("[party-smoke] PASS: countdown, four visible seat-coloured karts, shared gate, standings, winner, replay, 3/2/1 visible views, solo restore");
                 Finish(0);
             }
             catch (Exception e)
@@ -127,6 +145,20 @@ namespace CandyKart.EditorTools
                     GeometryUtility.TestPlanesAABB(planes, sprite.bounds)) bodyArtVisible = true;
             if (viewport.z <= 0 || viewport.y < .02f || viewport.y > .98f || !bodyArtVisible)
                 throw new Exception($"{kart.name} body art is invisible: viewport={viewport}, fov={camera.fieldOfView}.");
+        }
+
+        private static void AssertSeatLook(GameObject kart, int slot)
+        {
+            KartLook look = kart.GetComponentInChildren<KartLook>(true);
+            if (look == null) throw new Exception($"{kart.name} has no KartLook.");
+            SpriteRenderer sprite = look.GetComponent<SpriteRenderer>();
+            var block = new MaterialPropertyBlock();
+            sprite.GetPropertyBlock(block);
+            Color helmet = block.GetColor(HelmetColorId);
+            Color expected = SeatColors.For(slot);
+            if (Mathf.Abs(helmet.r - expected.r) > .01f || Mathf.Abs(helmet.g - expected.g) > .01f || Mathf.Abs(helmet.b - expected.b) > .01f)
+                throw new Exception($"{kart.name} helmet is {helmet}, expected seat colour {expected}.");
+            if (sprite.color != Color.white) throw new Exception($"{kart.name} sprite is tinted {sprite.color}.");
         }
 
         private static void Finish(int code)
