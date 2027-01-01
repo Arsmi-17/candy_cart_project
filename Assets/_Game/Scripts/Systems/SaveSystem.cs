@@ -30,6 +30,8 @@ namespace CandyKart.Systems
         /// <summary>The key the profile is saved under, for saves read outside this class.</summary>
         public const string ProfileKeyName = ProfileKey;
         private const string BackupKey = "candykart.profile.bak";
+        /// <summary>The key of the previous good copy, for saves read outside this class.</summary>
+        public const string BackupKeyName = BackupKey;
 
         private const string LegacyFileName = "candykart.profile.json";
         private const string LegacyBackupSuffix = ".bak";

@@ -18,12 +18,19 @@ namespace CandyKart.Tests
             public readonly List<(int slot, string key, string value)> Sets = new List<(int, string, string)>();
             public readonly List<int> Flushes = new List<int>();
 
-            public void Arrive(int slot, int coins = 0, int xp = 0)
+            public readonly Dictionary<int, string> Backups = new Dictionary<int, string>();
+
+            public static string Profile(int coins, int xp = 0)
             {
                 var p = new PlayerProfile { TotalXp = xp };
                 p.Sanitise();
                 p.AddCoins(coins);
-                Saves[slot] = JsonUtility.ToJson(p);
+                return JsonUtility.ToJson(p);
+            }
+
+            public void Arrive(int slot, int coins = 0, int xp = 0)
+            {
+                Saves[slot] = Profile(coins, xp);
             }
 
             public PlayerProfile Stored(int slot) => SaveSystem.ParseProfile(Saves[slot]);
@@ -31,8 +38,12 @@ namespace CandyKart.Tests
             public bool Ready(int slot) => Saves.ContainsKey(slot);
             public bool SignedIn(int slot) => Ready(slot);
 
-            public string Get(int slot, string key) =>
-                key == SaveSystem.ProfileKeyName && Saves.TryGetValue(slot, out string v) ? v : "";
+            public string Get(int slot, string key)
+            {
+                Dictionary<int, string> map = key == SaveSystem.ProfileKeyName ? Saves
+                    : key == SaveSystem.BackupKeyName ? Backups : null;
+                return map != null && map.TryGetValue(slot, out string v) ? v : "";
+            }
 
             public void Set(int slot, string key, string value)
             {
@@ -172,6 +183,39 @@ namespace CandyKart.Tests
             Assert.AreEqual(30, _store.Stored(4).Coins);
             Assert.AreEqual(40, _store.Stored(4).TotalXp);
             Assert.AreEqual(30, _seats.Get(4).Coins);
+        }
+
+        [Test]
+        public void UnreadableSaveFallsBackToBackup()
+        {
+            _store.Saves[1] = "{not json";
+            _store.Backups[1] = FakeStore.Profile(100);
+            _seats.OnSaveArrived(1);
+
+            _seats.Reward(1, PartyRewards.For(1, 12));
+
+            Assert.AreEqual(1, _store.Sets.Count);
+            Assert.AreEqual(SaveSystem.ProfileKeyName, _store.Sets[0].key);
+            Assert.AreEqual(154, _store.Stored(1).Coins);
+        }
+
+        [Test]
+        public void UnreadableSaveWithoutBackupWritesNothing()
+        {
+            _store.Saves[1] = "{not json";
+            _seats.OnSaveArrived(1);
+
+            _seats.Reward(1, PartyRewards.For(1, 12));
+            Assert.AreEqual(PurchaseResult.Invalid, _seats.Buy(1, Buggy(), 1));
+            Assert.AreEqual(0, _seats.Get(1).Coins);
+            Assert.AreEqual(0, _store.Sets.Count);
+            Assert.AreEqual(0, _store.Flushes.Count);
+
+            _store.Arrive(1, coins: 100);
+            _seats.OnSaveArrived(1);
+
+            Assert.AreEqual(1, _store.Sets.Count);
+            Assert.AreEqual(154, _store.Stored(1).Coins);
         }
 
         [Test]

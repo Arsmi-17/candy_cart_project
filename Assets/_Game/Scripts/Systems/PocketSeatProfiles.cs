@@ -37,7 +37,8 @@ namespace CandyKart.Systems
     /// <summary>
     /// Each party seat's profile, on that phone player's own save (their normal Candy Karts save).
     /// Nothing is written for a seat before its save has arrived, or the player's profile would be
-    /// replaced by an empty one: rewards are held and applied on top of it when it does.
+    /// replaced by an empty one: rewards are held and applied on top of it when it does. The same
+    /// holds for a save that is there but cannot be read, backup included.
     /// </summary>
     public sealed class PocketSeatProfiles
     {
@@ -50,9 +51,11 @@ namespace CandyKart.Systems
 
         public PocketSeatProfiles(ISeatSaveStore store) => _store = store;
 
-        /// <summary>The seat's profile; a fresh one, never written, until its save arrives.</summary>
+        /// <summary>
+        /// The seat's profile; a fresh one, never written, until its save arrives and can be read.
+        /// </summary>
         public PlayerProfile Get(int slot) =>
-            Valid(slot) && _store.Ready(slot) ? Arrived(slot) : Fresh();
+            (Valid(slot) && _store.Ready(slot) ? Arrived(slot) : null) ?? Fresh();
 
         /// <summary>The seat's save arrived or was replaced: re-read it and apply anything held.</summary>
         public void OnSaveArrived(int slot)
@@ -69,12 +72,14 @@ namespace CandyKart.Systems
             ApplyHeld(slot);
         }
 
-        /// <summary>Buys on the seat's own coins; Invalid while its save has not arrived.</summary>
+        /// <summary>Buys on the seat's own coins; Invalid until its save has arrived and can be read.</summary>
         public PurchaseResult Buy(int slot, ShopCatalog.ItemDef item, int level)
         {
             if (!Valid(slot) || !_store.Ready(slot)) return PurchaseResult.Invalid;
             ApplyHeld(slot);
-            PurchaseResult result = ShopRules.TryBuy(Arrived(slot), item, level);
+            PlayerProfile profile = Arrived(slot);
+            if (profile == null) return PurchaseResult.Invalid;
+            PurchaseResult result = ShopRules.TryBuy(profile, item, level);
             if (result == PurchaseResult.Bought) Write(slot);
             return result;
         }
@@ -101,16 +106,27 @@ namespace CandyKart.Systems
             return profile;
         }
 
-        /// <summary>The cached profile of a seat whose save is here.</summary>
-        private PlayerProfile Arrived(int slot) =>
-            _profiles[slot] ??= SaveSystem.ParseProfile(_store.Get(slot, SaveSystem.ProfileKeyName)) ?? Fresh();
+        /// <summary>The cached profile of a seat whose save is here; null when it cannot be read.</summary>
+        private PlayerProfile Arrived(int slot) => _profiles[slot] ??= Read(slot);
+
+        /// <summary>
+        /// The profile, else its backup, else (nothing stored: a guest or a new player) a fresh one.
+        /// Null when something is stored that neither key can give back: writing would destroy it.
+        /// </summary>
+        private PlayerProfile Read(int slot)
+        {
+            string main = _store.Get(slot, SaveSystem.ProfileKeyName);
+            return SaveSystem.ParseProfile(main)
+                   ?? SaveSystem.ParseProfile(_store.Get(slot, SaveSystem.BackupKeyName))
+                   ?? (string.IsNullOrWhiteSpace(main) ? Fresh() : null);
+        }
 
         private void ApplyHeld(int slot)
         {
             if (!_store.Ready(slot)) return;
             PlayerProfile profile = Arrived(slot);
             List<PartyReward> held = _held[slot];
-            if (held == null) return;
+            if (profile == null || held == null) return;
 
             foreach (PartyReward reward in held) PartyRewards.Apply(profile, reward);
             _held[slot] = null;
